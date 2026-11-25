@@ -122,6 +122,8 @@ export async function inspectPhoto(file: File, purpose: Purpose): Promise<Captur
       unit: item.unit ?? 'pcs',
       qty: item.quantity ?? '',
       raw_label: item.raw_label,
+      confidence: Number(item.confidence),
+      price: item.price ?? null,
     })),
   }
 }

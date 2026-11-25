@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
+import { writeJson } from '../lib/api'
 import { sendOrQueue } from '../lib/outbox'
 import { invalidateKitchen, useCatalogAll } from '../lib/queries'
 import { toman, unitLabel } from '../lib/format'
 import { IconCheck, IconPlus, IconSparkle } from '../lib/icons'
 import { tap } from '../lib/native'
-import type { Draft, Purpose, View } from '../lib/types'
+import type { Draft, Ingredient, Purpose, View } from '../lib/types'
 import { Status, Button, EmptyCard } from '../components/ui'
 import { useToast } from '../components/toast'
 
@@ -21,11 +22,21 @@ function complete(draft: Draft): boolean {
   return draft.ingredient_id !== null && Number(draft.qty) > 0
 }
 
+/** How sure the reader was, as a label and a tone for the badge. */
+export function confidenceOf(draft: Draft): { label: string; tone: 'good' | 'warn' | 'bad' } | null {
+  if (draft.confidence === undefined || Number.isNaN(draft.confidence)) return null
+  if (draft.confidence >= 0.9) return { label: 'مطمئن', tone: 'good' }
+  if (draft.confidence >= 0.5) return { label: 'بررسی کن', tone: 'warn' }
+  return { label: 'نامطمئن', tone: 'bad' }
+}
+
 const copy: Record<Purpose, { title: string; action: string; done: View; sent: string }> = {
   product: { title: 'عکس محصول', action: 'به یخچال اضافه کن', done: { name: 'pantry' }, sent: 'به یخچال اضافه شد.' },
   receipt: { title: 'خریدهای رسید', action: 'به یخچال اضافه کن', done: { name: 'pantry' }, sent: 'خریدها به یخچال رفت.' },
   cook: { title: 'مواد پخت', action: 'از موجودی کم کن', done: { name: 'shopping' }, sent: 'از موجودی کم شد.' },
 }
+
+const units = ['pcs', 'g', 'ml', 'kg', 'l']
 
 export function ConfirmView({ purpose, photoId, initialDrafts, note, onOpen }: Props) {
   const [drafts, setDrafts] = useState<Draft[]>(initialDrafts)
@@ -34,6 +45,7 @@ export function ConfirmView({ purpose, photoId, initialDrafts, note, onOpen }: P
   const [error, setError] = useState('')
   const [adderError, setAdderError] = useState('')
   const [pending, setPending] = useState(false)
+  const [creating, setCreating] = useState<{ key: string; name: string; unit: string } | null>(null)
   const catalogQuery = useCatalogAll()
   const catalog = catalogQuery.data ?? []
   const client = useQueryClient()
@@ -42,9 +54,15 @@ export function ConfirmView({ purpose, photoId, initialDrafts, note, onOpen }: P
   const label = copy[purpose]
   const open = drafts.filter((draft) => !complete(draft)).length
   const ready = drafts.length > 0 && open === 0
+  const receiptTotal = drafts.reduce((sum, draft) => sum + (draft.price ? Number(draft.price) : 0), 0)
 
   function patch(key: string, partial: Partial<Draft>) {
     setDrafts((rows) => rows.map((row) => (row.key === key ? { ...row, ...partial } : row)))
+  }
+
+  function choose(key: string, row: Ingredient) {
+    // A line the user fixed by hand is as sure as it gets.
+    patch(key, { ingredient_id: row.ingredient_id, name_fa: row.name_fa, unit: row.unit, confidence: 1 })
   }
 
   function assign(key: string, value: string) {
@@ -53,12 +71,34 @@ export function ConfirmView({ purpose, photoId, initialDrafts, note, onOpen }: P
       return
     }
     const pickedRow = catalog.find((item) => item.ingredient_id === Number(value))
-    if (!pickedRow) return
-    patch(key, { ingredient_id: pickedRow.ingredient_id, name_fa: pickedRow.name_fa, unit: pickedRow.unit })
+    if (pickedRow) choose(key, pickedRow)
   }
 
   function remove(key: string) {
     setDrafts((rows) => rows.filter((row) => row.key !== key))
+  }
+
+  async function createIngredient() {
+    if (!creating) return
+    const name = creating.name.trim()
+    if (!name) {
+      setError('نام مادهٔ تازه لازم است.')
+      return
+    }
+    try {
+      const made = await writeJson<Ingredient>('/api/catalog/ingredients', {
+        name_fa: name,
+        unit: creating.unit,
+        category: 'other',
+      })
+      await client.invalidateQueries({ queryKey: ['catalog'] })
+      choose(creating.key, made)
+      setCreating(null)
+      setError('')
+      toast.show({ message: `«${made.name_fa}» به فهرست مواد اضافه شد.`, tone: 'good' })
+    } catch (caught) {
+      setError(caught instanceof Error && caught.message ? caught.message : 'ماده ساخته نشد')
+    }
   }
 
   function add() {
@@ -131,6 +171,7 @@ export function ConfirmView({ purpose, photoId, initialDrafts, note, onOpen }: P
           {drafts.length === 0
             ? 'هنوز سطری نیست'
             : `${toman(String(drafts.length))} سطر${open > 0 ? ` · ${toman(String(open))} ناقص` : ' · آمادهٔ ثبت'}`}
+          {receiptTotal > 0 ? ` · جمع رسید ${toman(String(receiptTotal))} ریال` : ''}
         </p>
       </section>
 
@@ -147,40 +188,83 @@ export function ConfirmView({ purpose, photoId, initialDrafts, note, onOpen }: P
       {adderError ? <Status>{adderError}</Status> : null}
 
       <ul className="drafts">
-        {drafts.map((draft) => (
-          <li key={draft.key} className={`draft${complete(draft) ? '' : ' open'}`}>
-            <div className="draft-top">
-              <strong>{draft.name_fa}</strong>
-              <small>{draft.raw_label || 'دستی'}</small>
-            </div>
-            <div className="draft-row">
-              <select
-                value={draft.ingredient_id === null ? '' : String(draft.ingredient_id)}
-                onChange={(event) => assign(draft.key, event.target.value)}
-                aria-label="ماده"
-              >
-                <option value="">انتخاب ماده</option>
-                {catalog.map((item) => (
-                  <option key={item.ingredient_id} value={item.ingredient_id}>
-                    {item.name_fa}
-                  </option>
-                ))}
-              </select>
-              <input
-                value={draft.qty}
-                onChange={(event) => patch(draft.key, { qty: event.target.value })}
-                inputMode="decimal"
-                dir="ltr"
-                aria-label="مقدار"
-                placeholder="مقدار"
-              />
-              <button type="button" className="drop" aria-label="حذف سطر" onClick={() => remove(draft.key)}>
-                ×
-              </button>
-            </div>
-            {draft.ingredient_id !== null ? <small className="sub">{unitLabel[draft.unit] ?? draft.unit}</small> : null}
-          </li>
-        ))}
+        {drafts.map((draft) => {
+          const sure = confidenceOf(draft)
+          return (
+            <li key={draft.key} className={`draft${complete(draft) ? '' : ' open'}`}>
+              <div className="draft-top">
+                <strong>{draft.name_fa}</strong>
+                {sure ? (
+                  <span className="chip" data-tone={sure.tone === 'bad' ? 'accent' : sure.tone} data-testid="confidence">
+                    {sure.label}
+                  </span>
+                ) : null}
+              </div>
+              <small className="sub">
+                {draft.raw_label ? `خوانده شد: ${draft.raw_label}` : 'دستی'}
+                {draft.price ? ` · ${toman(draft.price)} ریال` : ''}
+              </small>
+              <div className="draft-row">
+                <select
+                  value={draft.ingredient_id === null ? '' : String(draft.ingredient_id)}
+                  onChange={(event) => assign(draft.key, event.target.value)}
+                  aria-label="ماده"
+                >
+                  <option value="">انتخاب ماده</option>
+                  {catalog.map((item) => (
+                    <option key={item.ingredient_id} value={item.ingredient_id}>
+                      {item.name_fa}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  value={draft.qty}
+                  onChange={(event) => patch(draft.key, { qty: event.target.value })}
+                  inputMode="decimal"
+                  dir="ltr"
+                  aria-label="مقدار"
+                  placeholder="مقدار"
+                />
+                <button type="button" className="drop" aria-label="حذف سطر" onClick={() => remove(draft.key)}>
+                  ×
+                </button>
+              </div>
+              {draft.ingredient_id !== null ? (
+                <small className="sub">{unitLabel[draft.unit] ?? draft.unit}</small>
+              ) : creating?.key === draft.key ? (
+                <div className="draft-row">
+                  <input
+                    value={creating.name}
+                    onChange={(event) => setCreating({ ...creating, name: event.target.value })}
+                    aria-label="نام مادهٔ تازه"
+                  />
+                  <select
+                    value={creating.unit}
+                    onChange={(event) => setCreating({ ...creating, unit: event.target.value })}
+                    aria-label="واحد مادهٔ تازه"
+                  >
+                    {units.map((unit) => (
+                      <option key={unit} value={unit}>
+                        {unitLabel[unit] ?? unit}
+                      </option>
+                    ))}
+                  </select>
+                  <Button tone="accent" onClick={() => void createIngredient()}>
+                    بساز
+                  </Button>
+                </div>
+              ) : (
+                <Button
+                  tone="plain"
+                  onClick={() => setCreating({ key: draft.key, name: draft.raw_label.replace(/[\d.,٬،x×*]+/g, ' ').trim(), unit: 'pcs' })}
+                >
+                  <IconPlus size={13} />
+                  ساخت مادهٔ تازه از این سطر
+                </Button>
+              )}
+            </li>
+          )
+        })}
       </ul>
 
       {drafts.length === 0 ? <EmptyCard title="چیزی خوانده نشد" body="میتوانی قلمها را دستی اضافه کنی." /> : null}

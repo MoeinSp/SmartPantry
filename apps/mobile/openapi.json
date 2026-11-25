@@ -476,6 +476,17 @@
             ],
             "title": "Name Fa"
           },
+          "price": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price"
+          },
           "quantity": {
             "anyOf": [
               {
@@ -1114,6 +1125,11 @@
           "photo_id": {
             "title": "Photo Id",
             "type": "integer"
+          },
+          "provider": {
+            "default": "none",
+            "title": "Provider",
+            "type": "string"
           },
           "status": {
             "enum": [

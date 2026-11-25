@@ -1,5 +1,22 @@
 # Changelog
 
+## Phase 7: machine vision (part 1, OCR and confirmation)
+
+### API
+- OCR providers you can swap through settings: Tesseract (`fas+eng`) in the Linux
+  Docker image, an LLM vision provider as a second option, and winrt for Windows
+  dev only.
+- Receipt matching: fuzzy names against the catalog, unit conversion, the line
+  price, and a confidence score from 0 to 1 for each line. The inspect response
+  says which provider read the photo.
+
+### Mobile
+- The confirm screen shows a confidence badge on each line (sure / check / unsure),
+  the text that was read, the line price and the receipt total.
+- A line the reader didn't recognise can become a new catalog ingredient right
+  there (the name comes from the receipt text), and then it is selected on that line.
+- A line fixed by hand counts as sure.
+
 ## Phase 6: shopping and budget
 
 ### API

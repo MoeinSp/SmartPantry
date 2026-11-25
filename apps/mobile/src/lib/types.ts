@@ -9,6 +9,10 @@ export type Draft = {
   unit: string
   qty: string
   raw_label: string
+  /** 0..1 from OCR matching; undefined for a line the user added. */
+  confidence?: number
+  /** Line price read from a receipt, as printed. */
+  price?: string | null
 }
 
 export type View =

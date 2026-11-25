@@ -1253,6 +1253,8 @@ export interface components {
             ingredient_id: number | null;
             /** Name Fa */
             name_fa: string | null;
+            /** Price */
+            price?: string | null;
             /** Quantity */
             quantity: string | null;
             /** Raw Label */
@@ -1466,6 +1468,11 @@ export interface components {
             note: string;
             /** Photo Id */
             photo_id: number;
+            /**
+             * Provider
+             * @default none
+             */
+            provider: string;
             /**
              * Status
              * @enum {string}
