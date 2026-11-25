@@ -1,4 +1,4 @@
-from fastapi import Header, HTTPException, Request
+from fastapi import Depends, Header, HTTPException, Request
 
 from app.shared.config import get_settings
 from app.shared.passwords import hash_password
@@ -35,3 +35,23 @@ def _bearer(authorization: str | None) -> str | None:
     if scheme.lower() != "bearer" or not token.strip():
         return None
     return token.strip()
+
+
+def household_reader(request: Request, user_id: int = Depends(current_user)) -> int:
+    """The id the user's shared data is kept under: the household's, if any."""
+    return _data_owner(request, user_id)[0]
+
+
+def household_writer(request: Request, user_id: int = Depends(current_user)) -> int:
+    """Like household_reader, but read-only guests are refused."""
+    owner, role = _data_owner(request, user_id)
+    if role == "guest":
+        raise HTTPException(status_code=403, detail="مهمان خانوار فقط می‌تواند ببیند")
+    return owner
+
+
+def _data_owner(request: Request, user_id: int) -> tuple[int, str | None]:
+    households = getattr(request.app.state, "household", None)
+    if households is None:
+        return user_id, None
+    return households.data_owner(user_id)

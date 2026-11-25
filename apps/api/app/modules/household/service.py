@@ -54,6 +54,22 @@ class HouseholdService:
     def membership(self, user_id: int) -> Member | None:
         return self._store.membership(user_id)
 
+    def data_owner(self, user_id: int) -> tuple[int, str | None]:
+        """Whose rows a request reads and writes, and the caller's role.
+
+        Shared data (pantry, lists, recipes, plan) stays keyed by the creator's
+        user id, so no table changes and nothing moves on join or leave. A
+        member's own data is hidden while they are in a household and back
+        when they leave.
+        """
+        member = self._store.membership(user_id)
+        if member is None:
+            return user_id, None
+        household = self._store.household(member.household_id)
+        if household is None:
+            return user_id, None
+        return household.created_by, member.role
+
     def mine(self, user_id: int) -> MyHouseholdOut:
         member = self._store.membership(user_id)
         return MyHouseholdOut(household=None if member is None else self._view(member))
@@ -135,6 +151,11 @@ class HouseholdService:
 
     def leave(self, user_id: int) -> MyHouseholdOut:
         member = self._member(user_id)
+        household = self._store.household(member.household_id)
+        others = len(self._store.members(member.household_id)) > 1
+        if household is not None and household.created_by == user_id and others:
+            # The shared data is kept under the creator's account.
+            raise BadRequestError("سازندهٔ خانوار تا وقتی عضو دیگری هست نمیتواند خارج شود")
         if member.role == "owner":
             if len(self._store.members(member.household_id)) > 1:
                 raise BadRequestError("اول مالکیت خانوار را به عضو دیگری بده")

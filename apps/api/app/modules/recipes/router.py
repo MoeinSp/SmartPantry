@@ -23,7 +23,7 @@ from app.modules.recipes.schemas import (
 from app.modules.recipes.service import RecipeService
 from app.shared.module_routes import attach_boundary
 from app.shared.pagination import PageParams
-from app.shared.users import current_user
+from app.shared.users import current_user, household_reader, household_writer
 
 router = APIRouter()
 attach_boundary(router, "recipes")
@@ -51,7 +51,7 @@ def list_recipes(
     favorites: bool = Query(default=False),
     mine: bool = Query(default=False),
     page: PageParams = Depends(),
-    user_id: int = Depends(current_user),
+    user_id: int = Depends(household_reader),
 ) -> list[RecipeSummaryOut]:
     rows = _service(request).list_recipes(
         max_cook_time_min,
@@ -80,7 +80,7 @@ def list_recipes(
 def suggestions(
     request: Request,
     limit: int = Query(default=10, ge=1, le=50),
-    user_id: int = Depends(current_user),
+    user_id: int = Depends(household_reader),
 ) -> list[SuggestionOut]:
     return _service(request).suggest(user_id, limit)
 
@@ -89,12 +89,12 @@ def suggestions(
 
 
 @router.get("/cooks", response_model=list[CookEventOut])
-def list_cooks(request: Request, user_id: int = Depends(current_user)) -> list[CookEventOut]:
+def list_cooks(request: Request, user_id: int = Depends(household_reader)) -> list[CookEventOut]:
     return _service(request).list_cooks(user_id)
 
 
 @router.post("/cooks/{event_id}/undo", response_model=CookEventOut)
-def undo_cook(event_id: int, request: Request, user_id: int = Depends(current_user)) -> CookEventOut:
+def undo_cook(event_id: int, request: Request, user_id: int = Depends(household_writer)) -> CookEventOut:
     return _service(request).undo_cook(user_id, event_id)
 
 
@@ -102,7 +102,7 @@ def undo_cook(event_id: int, request: Request, user_id: int = Depends(current_us
 
 
 @router.post("", response_model=RecipeOut, status_code=201)
-def add_recipe(body: RecipeIn, request: Request, user_id: int = Depends(current_user)) -> RecipeOut:
+def add_recipe(body: RecipeIn, request: Request, user_id: int = Depends(household_writer)) -> RecipeOut:
     return _service(request).add_recipe(user_id, body)
 
 
@@ -111,26 +111,26 @@ def get_recipe(
     recipe_id: int,
     request: Request,
     servings: int | None = _SERVINGS,
-    user_id: int = Depends(current_user),
+    user_id: int = Depends(household_reader),
 ) -> RecipeOut:
     return _service(request).get_recipe(recipe_id, user_id, servings)
 
 
 @router.put("/{recipe_id}", response_model=RecipeOut)
 def update_recipe(
-    recipe_id: int, body: RecipeIn, request: Request, user_id: int = Depends(current_user)
+    recipe_id: int, body: RecipeIn, request: Request, user_id: int = Depends(household_writer)
 ) -> RecipeOut:
     return _service(request).update_recipe(user_id, recipe_id, body)
 
 
 @router.delete("/{recipe_id}", status_code=204)
-def delete_recipe(recipe_id: int, request: Request, user_id: int = Depends(current_user)) -> Response:
+def delete_recipe(recipe_id: int, request: Request, user_id: int = Depends(household_writer)) -> Response:
     _service(request).delete_recipe(user_id, recipe_id)
     return Response(status_code=204)
 
 
 @router.patch("/{recipe_id}/meta", response_model=MetaOut)
-def set_meta(recipe_id: int, body: MetaIn, request: Request, user_id: int = Depends(current_user)) -> MetaOut:
+def set_meta(recipe_id: int, body: MetaIn, request: Request, user_id: int = Depends(household_writer)) -> MetaOut:
     return _service(request).set_meta(user_id, recipe_id, body)
 
 
@@ -142,14 +142,14 @@ def preview_cook(
     recipe_id: int,
     request: Request,
     servings: int | None = _SERVINGS,
-    user_id: int = Depends(current_user),
+    user_id: int = Depends(household_reader),
 ) -> CookPreviewOut:
     return _service(request).preview_cook(user_id, recipe_id, servings)
 
 
 @router.post("/{recipe_id}/cook", response_model=CookEventOut, status_code=201)
 def cook(
-    recipe_id: int, request: Request, body: ServingsIn | None = None, user_id: int = Depends(current_user)
+    recipe_id: int, request: Request, body: ServingsIn | None = None, user_id: int = Depends(household_writer)
 ) -> CookEventOut:
     return _service(request).cook(user_id, recipe_id, body.servings if body else None)
 
@@ -163,7 +163,7 @@ def missing(
     request: Request,
     servings: int | None = _SERVINGS,
     include_optional: bool = Query(default=False),
-    user_id: int = Depends(current_user),
+    user_id: int = Depends(household_reader),
 ) -> list[MissingOut]:
     return _service(request).missing(user_id, recipe_id, servings, include_optional)
 
@@ -174,7 +174,7 @@ def add_missing_to_shopping(
     request: Request,
     body: ServingsIn | None = None,
     include_optional: bool = Query(default=False),
-    user_id: int = Depends(current_user),
+    user_id: int = Depends(household_writer),
 ) -> list[MissingOut]:
     return _service(request).add_missing_to_shopping(
         user_id, recipe_id, body.servings if body else None, include_optional

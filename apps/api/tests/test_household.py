@@ -102,7 +102,8 @@ def test_roles_change_and_ownership_moves() -> None:
     handed = owner.patch(f"/api/household/members/{sara_id}", json={"role": "owner"}).json()
     assert handed["my_role"] == "member"
     assert sara.get("/api/household").json()["household"]["my_role"] == "owner"
-    assert owner.post("/api/household/leave").json() == {"household": None}
+    # The creator keeps the shared data, so even after handing over they stay.
+    assert owner.post("/api/household/leave").status_code == 422
 
 
 def test_owner_removes_a_member_and_the_last_owner_closes_the_household() -> None:
