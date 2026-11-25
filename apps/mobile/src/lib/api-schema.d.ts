@@ -175,6 +175,108 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/pantry/barcodes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Link Barcode */
+        put: operations["link_barcode_api_pantry_barcodes_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pantry/barcodes/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lookup Barcode */
+        get: operations["lookup_barcode_api_pantry_barcodes__code__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pantry/batches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Batches */
+        get: operations["list_batches_api_pantry_batches_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pantry/batches/bulk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Bulk Batches */
+        post: operations["bulk_batches_api_pantry_batches_bulk_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pantry/batches/{batch_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Batch */
+        patch: operations["update_batch_api_pantry_batches__batch_id__patch"];
+        trace?: never;
+    };
+    "/api/pantry/batches/{batch_id}/discard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Discard Batch */
+        post: operations["discard_batch_api_pantry_batches__batch_id__discard_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/pantry/boundary": {
         parameters: {
             query?: never;
@@ -207,6 +309,42 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/pantry/locations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Locations */
+        get: operations["list_locations_api_pantry_locations_get"];
+        put?: never;
+        /** Add Location */
+        post: operations["add_location_api_pantry_locations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pantry/locations/{location_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove Location */
+        delete: operations["remove_location_api_pantry_locations__location_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Location */
+        patch: operations["update_location_api_pantry_locations__location_id__patch"];
         trace?: never;
     };
     "/api/pantry/restocks": {
@@ -243,6 +381,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/pantry/stocks/{ingredient_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Adjust Stock */
+        put: operations["adjust_stock_api_pantry_stocks__ingredient_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/pantry/transactions": {
         parameters: {
             query?: never;
@@ -252,6 +407,40 @@ export interface paths {
         };
         /** List Transactions */
         get: operations["list_transactions_api_pantry_transactions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pantry/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Usage */
+        get: operations["usage_api_pantry_usage_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pantry/waste": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Waste */
+        get: operations["waste_api_pantry_waste_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -502,6 +691,31 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AdjustIn */
+        AdjustIn: {
+            /** Min Threshold */
+            min_threshold?: string | null;
+            /** Note */
+            note?: string | null;
+            /** Quantity */
+            quantity: string;
+        };
+        /** BarcodeIn */
+        BarcodeIn: {
+            /** Code */
+            code: string;
+            /** Ingredient Id */
+            ingredient_id: number;
+        };
+        /** BarcodeOut */
+        BarcodeOut: {
+            /** Code */
+            code: string;
+            /** Ingredient Id */
+            ingredient_id: number | null;
+            /** Name Fa */
+            name_fa: string | null;
+        };
         /** BasketOut */
         BasketOut: {
             /** Available Items Count */
@@ -515,10 +729,69 @@ export interface components {
             /** Total Basket Cost */
             total_basket_cost: string;
         };
+        /** BatchOut */
+        BatchOut: {
+            /** Batch Id */
+            batch_id: number;
+            /** Category */
+            category: string;
+            /** Days Left */
+            days_left: number | null;
+            /** Expires On */
+            expires_on: string | null;
+            /** Ingredient Id */
+            ingredient_id: number;
+            /** Location Id */
+            location_id: number;
+            /** Name Fa */
+            name_fa: string;
+            /** Purchased On */
+            purchased_on: string | null;
+            /** Quantity */
+            quantity: string;
+            /** Unit */
+            unit: string;
+        };
+        /** BatchPatch */
+        BatchPatch: {
+            /**
+             * Clear Expiry
+             * @default false
+             */
+            clear_expiry: boolean;
+            /** Expires On */
+            expires_on?: string | null;
+            /** Location Id */
+            location_id?: number | null;
+            /** Purchased On */
+            purchased_on?: string | null;
+            /** Qty */
+            qty?: string | null;
+        };
         /** Body_upload_photo_api_media_photos_post */
         Body_upload_photo_api_media_photos_post: {
             /** File */
             file: string;
+        };
+        /** BulkIn */
+        BulkIn: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "discard" | "move";
+            /** Batch Ids */
+            batch_ids: number[];
+            /** Location Id */
+            location_id?: number | null;
+            /** Note */
+            note?: string | null;
+            /**
+             * Reason
+             * @default WASTE
+             * @enum {string}
+             */
+            reason: "WASTE" | "MANUAL";
         };
         /** CandidateOut */
         CandidateOut: {
@@ -543,6 +816,17 @@ export interface components {
             photo_id?: number | null;
             /** Recipe Id */
             recipe_id?: number | null;
+        };
+        /** DiscardIn */
+        DiscardIn: {
+            /** Note */
+            note?: string | null;
+            /**
+             * Reason
+             * @default WASTE
+             * @enum {string}
+             */
+            reason: "WASTE" | "MANUAL";
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -597,8 +881,14 @@ export interface components {
         };
         /** ItemIn */
         ItemIn: {
+            /** Expires On */
+            expires_on?: string | null;
             /** Ingredient Id */
             ingredient_id: number;
+            /** Location Id */
+            location_id?: number | null;
+            /** Purchased On */
+            purchased_on?: string | null;
             /** Qty */
             qty: string;
         };
@@ -615,6 +905,35 @@ export interface components {
             /** Unit */
             unit: string;
         };
+        /** LocationIn */
+        LocationIn: {
+            /**
+             * Kind
+             * @default custom
+             * @enum {string}
+             */
+            kind: "fridge" | "freezer" | "cabinet" | "custom";
+            /** Name */
+            name: string;
+        };
+        /** LocationOut */
+        LocationOut: {
+            /** Batch Count */
+            batch_count: number;
+            /** Kind */
+            kind: string;
+            /** Location Id */
+            location_id: number;
+            /** Name */
+            name: string;
+        };
+        /** LocationPatch */
+        LocationPatch: {
+            /** Kind */
+            kind?: ("fridge" | "freezer" | "cabinet" | "custom") | null;
+            /** Name */
+            name?: string | null;
+        };
         /** LoginIn */
         LoginIn: {
             /** Email */
@@ -624,12 +943,18 @@ export interface components {
         };
         /** MovementOut */
         MovementOut: {
+            /** At */
+            at?: string | null;
+            /** Batch Id */
+            batch_id?: number | null;
             /** Delta Qty */
             delta_qty: string;
             /** Ingredient Id */
             ingredient_id: number;
             /** Name Fa */
             name_fa: string;
+            /** Note */
+            note?: string | null;
             /** Photo Id */
             photo_id: number | null;
             /** Reason */
@@ -739,6 +1064,8 @@ export interface components {
         RestockIn: {
             /** Items */
             items: components["schemas"]["ItemIn"][];
+            /** Note */
+            note?: string | null;
             /** Photo Id */
             photo_id?: number | null;
             /**
@@ -765,16 +1092,34 @@ export interface components {
         };
         /** StockOut */
         StockOut: {
+            /**
+             * Batch Count
+             * @default 0
+             */
+            batch_count: number;
+            /** Category */
+            category: string;
             /** Expires On */
             expires_on?: string | null;
             /** Ingredient Id */
             ingredient_id: number;
+            /**
+             * Location Ids
+             * @default []
+             */
+            location_ids: number[];
             /** Min Threshold */
             min_threshold: string;
             /** Name Fa */
             name_fa: string;
             /** Quantity */
             quantity: string;
+            /**
+             * Status
+             * @default ok
+             * @enum {string}
+             */
+            status: "ok" | "low" | "expiring" | "expired";
             /** Unit */
             unit: string;
         };
@@ -802,6 +1147,20 @@ export interface components {
             /** Unit Price */
             unit_price: string;
         };
+        /** UsagePoint */
+        UsagePoint: {
+            /** Added */
+            added: string;
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Used */
+            used: string;
+            /** Wasted */
+            wasted: string;
+        };
         /** ValidationError */
         ValidationError: {
             /** Context */
@@ -814,6 +1173,28 @@ export interface components {
             msg: string;
             /** Error Type */
             type: string;
+        };
+        /** WasteLine */
+        WasteLine: {
+            /** Ingredient Id */
+            ingredient_id: number;
+            /** Name Fa */
+            name_fa: string;
+            /** Quantity */
+            quantity: string;
+            /** Times */
+            times: number;
+            /** Unit */
+            unit: string;
+        };
+        /** WasteOut */
+        WasteOut: {
+            /** Days */
+            days: number;
+            /** Events */
+            events: number;
+            /** Lines */
+            lines: components["schemas"]["WasteLine"][];
         };
     };
     responses: never;
@@ -1161,6 +1542,216 @@ export interface operations {
             };
         };
     };
+    link_barcode_api_pantry_barcodes_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BarcodeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BarcodeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lookup_barcode_api_pantry_barcodes__code__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BarcodeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_batches_api_pantry_batches_get: {
+        parameters: {
+            query?: {
+                ingredient_id?: number | null;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BatchOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    bulk_batches_api_pantry_batches_bulk_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulkIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_batch_api_pantry_batches__batch_id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                batch_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BatchPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BatchOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    discard_batch_api_pantry_batches__batch_id__discard_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                batch_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DiscardIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     show_boundary_api_pantry_boundary_get: {
         parameters: {
             query?: never;
@@ -1218,6 +1809,142 @@ export interface operations {
             };
         };
     };
+    list_locations_api_pantry_locations_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocationOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_location_api_pantry_locations_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LocationIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_location_api_pantry_locations__location_id__delete: {
+        parameters: {
+            query?: {
+                move_to?: number | null;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                location_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_location_api_pantry_locations__location_id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                location_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LocationPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     restock_api_pantry_restocks_post: {
         parameters: {
             query?: never;
@@ -1256,6 +1983,10 @@ export interface operations {
     list_stocks_api_pantry_stocks_get: {
         parameters: {
             query?: {
+                status?: ("ok" | "low" | "expiring" | "expired") | null;
+                location_id?: number | null;
+                category?: string | null;
+                q?: string | null;
                 limit?: number;
                 offset?: number;
                 sort?: string | null;
@@ -1289,9 +2020,49 @@ export interface operations {
             };
         };
     };
+    adjust_stock_api_pantry_stocks__ingredient_id__put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                ingredient_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdjustIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_transactions_api_pantry_transactions_get: {
         parameters: {
             query?: {
+                reason?: ("PHOTO_COOK" | "RESTOCK_PHOTO" | "RECEIPT" | "MANUAL" | "WASTE") | null;
+                ingredient_id?: number | null;
+                since?: string | null;
                 limit?: number;
                 offset?: number;
                 sort?: string | null;
@@ -1312,6 +2083,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MovementOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    usage_api_pantry_usage_get: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UsagePoint"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    waste_api_pantry_waste_get: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WasteOut"];
                 };
             };
             /** @description Validation Error */

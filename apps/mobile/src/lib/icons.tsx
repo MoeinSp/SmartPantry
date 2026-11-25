@@ -4,7 +4,12 @@
  * around it carries the accessible name.
  */
 import {
+  ArrowLeftRight,
   BookOpen,
+  History,
+  MapPin,
+  Pencil,
+  ScanBarcode,
   Check,
   ChevronLeft,
   Clock,
@@ -71,3 +76,8 @@ export const IconRefresh = wrap(RefreshCw)
 export const IconDownload = wrap(Download)
 export const IconClose = wrap(X)
 export const IconTrash = wrap(Trash2)
+export const IconScan = wrap(ScanBarcode)
+export const IconMove = wrap(ArrowLeftRight)
+export const IconHistory = wrap(History)
+export const IconPin = wrap(MapPin)
+export const IconEdit = wrap(Pencil)

@@ -16,6 +16,9 @@ import { GateView } from './views/GateView'
 import { HomeView } from './views/HomeView'
 import { PantryView } from './views/PantryView'
 import { IngredientsView } from './views/IngredientsView'
+import { StockDetailView } from './views/StockDetailView'
+import { HistoryView } from './views/HistoryView'
+import { LocationsView } from './views/LocationsView'
 import { RecipesView } from './views/RecipesView'
 import { RecipeDetailView } from './views/RecipeDetailView'
 import { ShoppingView } from './views/ShoppingView'
@@ -30,7 +33,7 @@ import { SearchSheet } from './components/SearchSheet'
 import { PullIndicator, usePullToRefresh } from './components/PullToRefresh'
 
 function tabOf(view: View): Tab {
-  if (view.name === 'pantry' || view.name === 'ingredients') return 'pantry'
+  if (['pantry', 'ingredients', 'stock', 'history', 'locations'].includes(view.name)) return 'pantry'
   if (view.name === 'recipes' || view.name === 'recipe') return 'recipes'
   if (view.name === 'shopping') return 'shopping'
   if (view.name === 'confirm') return view.purpose === 'receipt' ? 'shopping' : 'pantry'
@@ -40,7 +43,8 @@ function tabOf(view: View): Tab {
 /** کجا برمیگردیم وقتی فلش عقب را میزنند. */
 function backTo(view: View): { label: string; go: View } | null {
   if (view.name === 'recipe') return { label: 'دستورها', go: { name: 'recipes' } }
-  if (view.name === 'ingredients') return { label: 'یخچال', go: { name: 'pantry' } }
+  if (view.name === 'ingredients' || view.name === 'stock' || view.name === 'history' || view.name === 'locations')
+    return { label: 'یخچال', go: { name: 'pantry' } }
   if (view.name === 'settings') return { label: 'خانه', go: { name: 'home' } }
   if (view.name === 'gallery') return { label: 'تنظیمات', go: { name: 'settings' } }
   if (view.name === 'confirm') {
@@ -53,6 +57,7 @@ function backTo(view: View): { label: string; go: View } | null {
 
 function stageKey(view: View): string {
   if (view.name === 'recipe') return `recipe-${view.id}`
+  if (view.name === 'stock') return `stock-${view.id}`
   if (view.name === 'confirm') return `confirm-${view.purpose}-${view.photoId}`
   return view.name
 }
@@ -373,6 +378,9 @@ function Shell() {
             {view.name === 'home' ? <HomeView who={who} onOpen={setView} /> : null}
             {view.name === 'pantry' ? <PantryView onOpen={setView} /> : null}
             {view.name === 'ingredients' ? <IngredientsView /> : null}
+            {view.name === 'stock' ? <StockDetailView id={view.id} onOpen={setView} /> : null}
+            {view.name === 'history' ? <HistoryView /> : null}
+            {view.name === 'locations' ? <LocationsView /> : null}
             {view.name === 'recipes' ? <RecipesView onOpen={setView} /> : null}
             {view.name === 'recipe' ? <RecipeDetailView id={view.id} onOpen={setView} /> : null}
             {view.name === 'shopping' ? <ShoppingView onOpen={setView} /> : null}

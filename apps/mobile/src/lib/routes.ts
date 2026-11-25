@@ -18,6 +18,12 @@ export function pathOf(view: View): string {
       return `/recipes/${view.id}`
     case 'ingredients':
       return '/pantry/catalog'
+    case 'stock':
+      return `/pantry/items/${view.id}`
+    case 'history':
+      return '/pantry/history'
+    case 'locations':
+      return '/pantry/locations'
     case 'gallery':
       return '/settings/gallery'
     case 'confirm':
@@ -48,6 +54,10 @@ export function viewOf(pathname: string, state?: unknown): View | null {
       return { name: 'pantry' }
     case '/pantry/catalog':
       return { name: 'ingredients' }
+    case '/pantry/history':
+      return { name: 'history' }
+    case '/pantry/locations':
+      return { name: 'locations' }
     case '/recipes':
       return { name: 'recipes' }
     case '/shopping':
@@ -57,6 +67,8 @@ export function viewOf(pathname: string, state?: unknown): View | null {
     case '/settings/gallery':
       return { name: 'gallery' }
   }
+  const stock = /^\/pantry\/items\/(\d+)$/.exec(path)
+  if (stock) return { name: 'stock', id: Number(stock[1]) }
   const recipe = /^\/recipes\/(\d+)$/.exec(path)
   if (recipe) return { name: 'recipe', id: Number(recipe[1]) }
   const confirm = /^\/confirm\/([a-z]+)$/.exec(path)
