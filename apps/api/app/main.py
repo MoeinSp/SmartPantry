@@ -8,6 +8,7 @@ from app.composition import build_services
 from app.modules.assistant import router as assistant_router
 from app.modules.assistant.models import OpenAiChatModel
 from app.modules.catalog import router as catalog_router
+from app.modules.household import router as household_router
 from app.modules.identity import router as identity_router
 from app.modules.media import router as media_router
 from app.modules.pantry import router as pantry_router
@@ -24,6 +25,7 @@ from app.shared.pagination import TOTAL_COUNT_HEADER
 
 _ROUTERS = {
     "identity": identity_router,
+    "household": household_router,
     "catalog": catalog_router,
     "media": media_router,
     "vision": vision_router,
@@ -64,6 +66,7 @@ def create_app(repository: Literal["memory", "postgres"] | None = None) -> FastA
     app.state.accounts = services.accounts
     app.state.planner = services.planner
     app.state.assistant = services.assistant
+    app.state.household = services.household
 
     install_error_handlers(app)
     # Added last so it runs first: CORS headers must wrap every response,

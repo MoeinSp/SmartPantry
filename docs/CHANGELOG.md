@@ -1,5 +1,22 @@
 # Changelog
 
+## Phase 8: households (part 1)
+
+### API
+- New `household` module (`/api/household`). Create a household, invite with a
+  short code or a `/join/<code>` link, preview an invite, join, leave.
+- Roles: owner (manages members and invites), member, and read-only guest.
+  The owner changes roles, removes members and can hand over ownership; an
+  owner can't leave while others remain. Each user is in one household at most.
+- Invites expire (1 to 30 days), have a seat count (1 to 20) and can be revoked.
+  Codes avoid look-alike characters and accept lower case, dashes, spaces and
+  Persian digits when typed.
+- Errors from role checks come back as 403 with `code: forbidden`.
+- Migration `0007` (`db/household.sql`).
+
+### Mobile
+- API types regenerated from the backend contract.
+
 ## Phase 7: meal plan and chat assistant (part 2)
 
 ### API

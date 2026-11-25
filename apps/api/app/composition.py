@@ -5,6 +5,9 @@ from typing import Literal
 from app.modules.identity.memory import MemoryAccountDirectory
 from app.modules.identity.postgres import PostgresAccountDirectory
 from app.modules.identity.service import IdentityService
+from app.modules.household.memory import MemoryHouseholdStore
+from app.modules.household.postgres import PostgresHouseholdStore
+from app.modules.household.service import HouseholdService
 from app.modules.catalog.memory import MemoryIngredientCatalog
 from app.modules.catalog.postgres import PostgresIngredientCatalog
 from app.modules.catalog.service import CatalogService
@@ -47,6 +50,7 @@ class Services:
     accounts: IdentityService
     planner: PlannerService
     assistant: AssistantService
+    household: HouseholdService
 
     def __iter__(self):
         # The first seven unpack as before, for callers that predate the planner.
@@ -70,6 +74,7 @@ def build_services(
         photos = MemoryPhotoStore()
         accounts = IdentityService(MemoryAccountDirectory())
         meals = MemoryMealPlan()
+        households = MemoryHouseholdStore()
     elif kind == "postgres":
         catalog_repo = PostgresIngredientCatalog(database_url)
         recipe_repo = PostgresRecipeBook(database_url)
@@ -79,6 +84,7 @@ def build_services(
         photos = PostgresPhotoStore(database_url, photo_dir)
         accounts = IdentityService(PostgresAccountDirectory(database_url))
         meals = PostgresMealPlan(database_url)
+        households = PostgresHouseholdStore(database_url)
     else:
         raise ValueError(f"unknown repository {kind}")
     catalog = CatalogService(catalog_repo, photos)
@@ -97,4 +103,13 @@ def build_services(
     model = chat_model if chat_model is not None else RuleChatModel()
     model_name = "llm" if isinstance(model, OpenAiChatModel) else "rules"
     assistant = AssistantService(model, KitchenToolbox(pantry, recipes, planner, shopping), model_name)
-    return Services(catalog, recipes, shopping, pantry, media, vision, accounts, planner, assistant)
+    household = HouseholdService(households, _display_names(accounts))
+    return Services(catalog, recipes, shopping, pantry, media, vision, accounts, planner, assistant, household)
+
+
+def _display_names(accounts: IdentityService):
+    def name(user_id: int) -> str:
+        account = accounts.by_id(user_id)
+        return account.display_name if account is not None else "کاربر"
+
+    return name

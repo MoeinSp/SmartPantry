@@ -10,7 +10,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from app.shared.errors import BadRequestError, ConflictError, NotFoundError
+from app.shared.errors import BadRequestError, ConflictError, ForbiddenError, NotFoundError
 from app.shared.observability import REQUEST_ID_HEADER, current_request_id, logger
 
 _CODES = {
@@ -59,6 +59,10 @@ def install_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(BadRequestError)
     async def _bad(_: Request, exc: BadRequestError) -> JSONResponse:
         return error_body(422, exc.detail)
+
+    @app.exception_handler(ForbiddenError)
+    async def _forbidden(_: Request, exc: ForbiddenError) -> JSONResponse:
+        return error_body(403, exc.detail)
 
     @app.exception_handler(ConflictError)
     async def _conflict(_: Request, exc: ConflictError) -> JSONResponse:

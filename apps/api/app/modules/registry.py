@@ -27,6 +27,12 @@ MODULES: tuple[ModuleBoundary, ...] = (
         "Accounts and sessions.",
     ),
     ModuleBoundary(
+        "household",
+        ("household.households", "household.members", "household.invites"),
+        ("identity",),
+        "Households, members with roles (owner, member, read-only guest) and invite codes.",
+    ),
+    ModuleBoundary(
         "media",
         ("media.photos",),
         ("identity",),
