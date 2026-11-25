@@ -1,9 +1,13 @@
-import { useEffect, useState } from 'react'
-import { readJson, sendJson } from '../lib/api'
+import { useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
+import { sendOrQueue } from '../lib/outbox'
+import { invalidateKitchen, useCatalogAll } from '../lib/queries'
 import { toman, unitLabel } from '../lib/format'
 import { IconCheck, IconPlus, IconSparkle } from '../lib/icons'
-import type { Draft, Ingredient, Purpose, View } from '../lib/types'
-import { Status, Button } from '../components/ui'
+import { tap } from '../lib/native'
+import type { Draft, Purpose, View } from '../lib/types'
+import { Status, Button, EmptyCard } from '../components/ui'
+import { useToast } from '../components/toast'
 
 type Props = {
   purpose: Purpose
@@ -17,34 +21,23 @@ function complete(draft: Draft): boolean {
   return draft.ingredient_id !== null && Number(draft.qty) > 0
 }
 
-const copy: Record<Purpose, { title: string; action: string; done: View }> = {
-  product: { title: 'عکس محصول', action: 'به یخچال اضافه کن', done: { name: 'pantry' } },
-  receipt: { title: 'خریدهای رسید', action: 'به یخچال اضافه کن', done: { name: 'pantry' } },
-  cook: { title: 'مواد پخت', action: 'از موجودی کم کن', done: { name: 'shopping' } },
+const copy: Record<Purpose, { title: string; action: string; done: View; sent: string }> = {
+  product: { title: 'عکس محصول', action: 'به یخچال اضافه کن', done: { name: 'pantry' }, sent: 'به یخچال اضافه شد.' },
+  receipt: { title: 'خریدهای رسید', action: 'به یخچال اضافه کن', done: { name: 'pantry' }, sent: 'خریدها به یخچال رفت.' },
+  cook: { title: 'مواد پخت', action: 'از موجودی کم کن', done: { name: 'shopping' }, sent: 'از موجودی کم شد.' },
 }
 
 export function ConfirmView({ purpose, photoId, initialDrafts, note, onOpen }: Props) {
   const [drafts, setDrafts] = useState<Draft[]>(initialDrafts)
-  const [catalog, setCatalog] = useState<Ingredient[]>([])
   const [picked, setPicked] = useState('')
   const [pickedQty, setPickedQty] = useState('')
   const [error, setError] = useState('')
   const [adderError, setAdderError] = useState('')
   const [pending, setPending] = useState(false)
-
-  useEffect(() => {
-    let active = true
-    readJson<Ingredient[]>('/api/catalog/ingredients')
-      .then((rows) => {
-        if (active) setCatalog(rows)
-      })
-      .catch(() => {
-        if (active) setError('فهرست مواد خوانده نشد.')
-      })
-    return () => {
-      active = false
-    }
-  }, [])
+  const catalogQuery = useCatalogAll()
+  const catalog = catalogQuery.data ?? []
+  const client = useQueryClient()
+  const toast = useToast()
 
   const label = copy[purpose]
   const open = drafts.filter((draft) => !complete(draft)).length
@@ -94,6 +87,7 @@ export function ConfirmView({ purpose, photoId, initialDrafts, note, onOpen }: P
         raw_label: '',
       },
     ])
+    setPicked('')
     setPickedQty('')
   }
 
@@ -105,21 +99,29 @@ export function ConfirmView({ purpose, photoId, initialDrafts, note, onOpen }: P
       draft.ingredient_id === null ? [] : [{ ingredient_id: draft.ingredient_id, qty: draft.qty }],
     )
     try {
-      if (purpose === 'cook') {
-        await sendJson('/api/pantry/cooks', { photo_id: photoId, items })
+      const outcome =
+        purpose === 'cook'
+          ? await sendOrQueue('/api/pantry/cooks', { photo_id: photoId, items }, label.title)
+          : await sendOrQueue(
+              '/api/pantry/restocks',
+              { photo_id: photoId, reason: purpose === 'receipt' ? 'RECEIPT' : 'RESTOCK_PHOTO', items },
+              label.title,
+            )
+      if (outcome === 'sent') {
+        void invalidateKitchen(client)
+        tap('success')
+        toast.show({ message: label.sent, tone: 'good' })
       } else {
-        await sendJson('/api/pantry/restocks', {
-          photo_id: photoId,
-          reason: purpose === 'receipt' ? 'RECEIPT' : 'RESTOCK_PHOTO',
-          items,
-        })
+        toast.show({ message: 'آفلاینی؛ با وصل شدن اینترنت ثبت میشود.', tone: 'warn' })
       }
       onOpen(label.done)
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : 'ثبت انجام نشد')
+      setError(caught instanceof Error && caught.message ? caught.message : 'ثبت انجام نشد')
       setPending(false)
     }
   }
+
+  const catalogMissing = catalogQuery.isError && catalogQuery.data === undefined
 
   return (
     <>
@@ -133,6 +135,14 @@ export function ConfirmView({ purpose, photoId, initialDrafts, note, onOpen }: P
       </section>
 
       {note ? <p className="cook-note">{note}</p> : null}
+      {catalogMissing ? (
+        <Status>
+          فهرست مواد خوانده نشد.{' '}
+          <Button tone="plain" onClick={() => void catalogQuery.refetch()}>
+            تلاش دوباره
+          </Button>
+        </Status>
+      ) : null}
       {error ? <Status>{error}</Status> : null}
       {adderError ? <Status>{adderError}</Status> : null}
 
@@ -168,21 +178,12 @@ export function ConfirmView({ purpose, photoId, initialDrafts, note, onOpen }: P
                 ×
               </button>
             </div>
-            {draft.ingredient_id !== null ? (
-              <small className="sub">
-                {unitLabel[draft.unit] ?? draft.unit}
-              </small>
-            ) : null}
+            {draft.ingredient_id !== null ? <small className="sub">{unitLabel[draft.unit] ?? draft.unit}</small> : null}
           </li>
         ))}
       </ul>
 
-      {drafts.length === 0 ? (
-        <div className="empty-card">
-          <strong>چیزی خوانده نشد</strong>
-          <p>می‌توانی قلم‌ها را دستی اضافه کنی.</p>
-        </div>
-      ) : null}
+      {drafts.length === 0 ? <EmptyCard title="چیزی خوانده نشد" body="میتوانی قلمها را دستی اضافه کنی." /> : null}
 
       <div className="composer">
         <div className="composer-head">
@@ -213,10 +214,7 @@ export function ConfirmView({ purpose, photoId, initialDrafts, note, onOpen }: P
         </Button>
       </div>
 
-      <Button tone="accent" block size="lg"
-        disabled={!ready || pending}
-        onClick={() => void submit()}
-      >
+      <Button tone="accent" block size="lg" disabled={!ready || pending} onClick={() => void submit()}>
         {pending ? 'در حال ثبت' : ready ? label.action : 'سطرهای ناقص را کامل کن'}
         {ready && !pending ? <IconCheck size={17} /> : <IconSparkle size={17} />}
       </Button>

@@ -1,52 +1,50 @@
-import { useEffect, useState } from 'react'
-import { readJson, sendJson } from '../lib/api'
+import { useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
+import { sendOrQueue } from '../lib/outbox'
+import { invalidateKitchen, keys, useBaskets, useLines } from '../lib/queries'
+import { tap } from '../lib/native'
 import { toman, unitLabel } from '../lib/format'
 import { IconCheck, IconReceipt, IconStore } from '../lib/icons'
 import { CaptureButton } from '../components/CaptureButton'
-import { BlockHead, LoadingStack, Status } from '../components/ui'
-import { EmptyState, ErrorState } from '../components/controls'
+import { BlockHead, Status } from '../components/ui'
+import { EmptyState } from '../components/controls'
+import { QueryState } from '../components/QueryState'
 import { usePrefs } from '../prefs'
-import type { Basket, ShoppingLine, View } from '../lib/types'
-
-type Data = {
-  lines: ShoppingLine[]
-  baskets: Basket[]
-}
+import type { ShoppingLine, View } from '../lib/types'
 
 export function ShoppingView({ onOpen }: { onOpen: (view: View) => void }) {
   const prefs = usePrefs()
-  const [data, setData] = useState<Data | null>(null)
-  const [failed, setFailed] = useState(false)
+  const linesQuery = useLines()
+  const basketsQuery = useBaskets()
+  const client = useQueryClient()
+  const data =
+    linesQuery.data !== undefined && basketsQuery.data !== undefined
+      ? { lines: linesQuery.data, baskets: basketsQuery.data }
+      : null
   const [busyId, setBusyId] = useState<number | null>(null)
   const [actionError, setActionError] = useState('')
-
-  function load() {
-    return Promise.all([
-      readJson<ShoppingLine[]>('/api/shopping/lines'),
-      readJson<Basket[]>('/api/shopping/baskets'),
-    ])
-      .then(([lines, baskets]) => {
-        setData({ lines, baskets })
-        setFailed(false)
-      })
-      .catch(() => setFailed(true))
-  }
-
-  useEffect(() => {
-    void load()
-  }, [])
 
   const lines = data?.lines ?? []
   const baskets = data?.baskets ?? []
   const best = baskets[0]
   const rest = baskets.slice(1)
 
+  /** Optimistic: the line leaves the list at once and comes back if the server refuses. */
   function markBought(ingredientId: number) {
     setActionError('')
     setBusyId(ingredientId)
-    void sendJson(`/api/shopping/lines/${ingredientId}/bought`, {})
-      .then(() => load())
-      .catch(() => setActionError('این قلم از لیست برداشته نشد.'))
+    const before = client.getQueryData<ShoppingLine[]>(keys.lines)
+    const line = before?.find((row) => row.ingredient_id === ingredientId)
+    client.setQueryData<ShoppingLine[]>(keys.lines, (rows) => rows?.filter((row) => row.ingredient_id !== ingredientId))
+    sendOrQueue(`/api/shopping/lines/${ingredientId}/bought`, {}, line ? `خرید «${line.name_fa}»` : 'خرید')
+      .then((outcome) => {
+        tap('light')
+        if (outcome === 'sent') void invalidateKitchen(client)
+      })
+      .catch(() => {
+        client.setQueryData(keys.lines, before)
+        setActionError('این قلم از لیست برداشته نشد.')
+      })
       .finally(() => setBusyId(null))
   }
 
@@ -65,16 +63,7 @@ export function ShoppingView({ onOpen }: { onOpen: (view: View) => void }) {
         </div>
       </div>
 
-      {failed ? (
-        <ErrorState
-          body="لیست خرید را نتوانستیم بخوانیم."
-          onRetry={() => {
-            setFailed(false)
-            void load()
-          }}
-        />
-      ) : null}
-      {data === null && !failed ? <LoadingStack rows={4} /> : null}
+      <QueryState queries={[linesQuery, basketsQuery]} rows={4} errorBody="لیست خرید را نتوانستیم بخوانیم." />
 
       {data ? (
         <>

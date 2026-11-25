@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react'
-import { readJson } from '../lib/api'
+import { useState } from 'react'
 import { difficultyLabel, toman } from '../lib/format'
 import { IconClock, IconFlame } from '../lib/icons'
-import { LoadingStack, Ring, Segment } from '../components/ui'
-import { ErrorState } from '../components/controls'
+import { Ring, Segment } from '../components/ui'
+import { QueryState } from '../components/QueryState'
+import { useRecipes } from '../lib/queries'
 import type { RecipeSummary, View } from '../lib/types'
 
 function ready(recipe: RecipeSummary): boolean {
@@ -17,25 +17,10 @@ function meta(recipe: RecipeSummary): string {
 type Filter = 'all' | 'quick' | 'ready'
 
 export function RecipesView({ onOpen }: { onOpen: (view: View) => void }) {
-  const [recipes, setRecipes] = useState<RecipeSummary[] | null>(null)
-  const [failed, setFailed] = useState(false)
-  const [attempt, setAttempt] = useState(0)
+  const recipesQuery = useRecipes()
+  const recipes = recipesQuery.data ?? null
   const [filter, setFilter] = useState<Filter>('all')
   const [query, setQuery] = useState('')
-
-  useEffect(() => {
-    let active = true
-    readJson<RecipeSummary[]>('/api/recipes')
-      .then((rows) => {
-        if (active) setRecipes(rows)
-      })
-      .catch(() => {
-        if (active) setFailed(true)
-      })
-    return () => {
-      active = false
-    }
-  }, [attempt])
 
   const needle = query.trim()
   const visible = (recipes ?? []).filter((recipe) => {
@@ -61,16 +46,7 @@ export function RecipesView({ onOpen }: { onOpen: (view: View) => void }) {
         </div>
       </div>
 
-      {failed ? (
-        <ErrorState
-          body="دستورها را نتوانستیم بخوانیم."
-          onRetry={() => {
-            setFailed(false)
-            setAttempt((n) => n + 1)
-          }}
-        />
-      ) : null}
-      {recipes === null && !failed ? <LoadingStack rows={4} /> : null}
+      <QueryState queries={[recipesQuery]} rows={4} errorBody="دستورها را نتوانستیم بخوانیم." />
 
       {recipes ? (
         <>

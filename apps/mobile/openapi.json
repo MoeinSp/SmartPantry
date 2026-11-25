@@ -750,6 +750,18 @@
       },
       "StockOut": {
         "properties": {
+          "expires_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires On"
+          },
           "ingredient_id": {
             "title": "Ingredient Id",
             "type": "integer"

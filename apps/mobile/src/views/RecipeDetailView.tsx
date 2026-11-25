@@ -1,11 +1,15 @@
-import { useEffect, useState } from 'react'
-import { readJson, sendJson } from '../lib/api'
+import { useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
+import { sendOrQueue } from '../lib/outbox'
+import { invalidateKitchen, useRecipe } from '../lib/queries'
+import { tap } from '../lib/native'
+import { useToast } from '../components/toast'
 import { difficultyLabel, toman, unitLabel } from '../lib/format'
 import { IconAlert, IconCheck, IconFlame, IconLeaf } from '../lib/icons'
-import { BlockHead, LoadingStack, Ring, Status, Button } from '../components/ui'
-import { ErrorState } from '../components/controls'
+import { BlockHead, Ring, Status, Button } from '../components/ui'
+import { QueryState } from '../components/QueryState'
 import { loadPrefs } from '../prefs'
-import type { RecipeDetail, RecipeItem, View } from '../lib/types'
+import type { RecipeItem, View } from '../lib/types'
 
 function hasEnough(item: RecipeItem): boolean {
   return Number(item.on_hand_qty) >= Number(item.required_qty)
@@ -26,30 +30,13 @@ function steps(text: string): string[] {
 }
 
 export function RecipeDetailView({ id, onOpen }: { id: number; onOpen: (view: View) => void }) {
-  const [loaded, setLoaded] = useState<{ id: number; row: RecipeDetail } | null>(null)
-  const [failure, setFailure] = useState<number | null>(null)
-  const [attempt, setAttempt] = useState(0)
+  const recipeQuery = useRecipe(id)
+  const recipe = recipeQuery.data ?? null
+  const client = useQueryClient()
+  const toast = useToast()
   const [error, setError] = useState('')
   const [pending, setPending] = useState(false)
   const [armed, setArmed] = useState(false)
-
-  useEffect(() => {
-    let active = true
-    readJson<RecipeDetail>(`/api/recipes/${id}`)
-      .then((row) => {
-        if (active) setLoaded({ id, row })
-      })
-      .catch(() => {
-        if (active) setFailure(id)
-      })
-    return () => {
-      active = false
-    }
-  }, [id, attempt])
-
-  /** فقط دستور همین شناسه نمایش داده می‌شود؛ تا رسیدن داده، پوستهٔ بارگذاری می‌ماند. */
-  const recipe = loaded && loaded.id === id ? loaded.row : null
-  const failed = failure === id
 
   const missing = recipe?.items.filter((item) => !item.is_optional && !hasEnough(item)) ?? []
   const needed = recipe?.items.filter((item) => !item.is_optional) ?? []
@@ -66,8 +53,17 @@ export function RecipeDetailView({ id, onOpen }: { id: number; onOpen: (view: Vi
     setError('')
     setPending(true)
     const items = needed.map((item) => ({ ingredient_id: item.ingredient_id, qty: item.required_qty }))
-    void sendJson('/api/pantry/cooks', { recipe_id: recipe.recipe_id, items })
-      .then(() => onOpen({ name: 'shopping' }))
+    sendOrQueue('/api/pantry/cooks', { recipe_id: recipe.recipe_id, items }, recipe.title)
+      .then((outcome) => {
+        if (outcome === 'sent') {
+          void invalidateKitchen(client)
+          tap('success')
+          toast.show({ message: `«${recipe.title}» پخته شد؛ موجودی کم شد.`, tone: 'good' })
+        } else {
+          toast.show({ message: 'آفلاینی؛ پخت با وصل شدن اینترنت ثبت میشود.', tone: 'warn' })
+        }
+        onOpen({ name: 'shopping' })
+      })
       .catch((caught: unknown) => {
         const message = caught instanceof Error ? caught.message : ''
         setError(message === 'موجودی برای این کسر کافی نیست' ? message : 'موجودی برای این دستور کافی نیست')
@@ -78,16 +74,7 @@ export function RecipeDetailView({ id, onOpen }: { id: number; onOpen: (view: Vi
 
   return (
     <>
-      {failed ? (
-        <ErrorState
-          body="این دستور را نتوانستیم بخوانیم."
-          onRetry={() => {
-            setFailure(null)
-            setAttempt((n) => n + 1)
-          }}
-        />
-      ) : null}
-      {recipe === null && !failed ? <LoadingStack rows={3} /> : null}
+      <QueryState queries={[recipeQuery]} rows={3} errorBody="این دستور را نتوانستیم بخوانیم." />
 
       {recipe ? (
         <>

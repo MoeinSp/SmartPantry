@@ -8,6 +8,9 @@ export function api(path: string): string {
 
 export const TOKEN_KEY = 'smartpantry.token'
 
+/** The message every request throws when the session has expired. */
+export const SESSION_ERROR = 'وارد حساب شو'
+
 export function authHeader(): Record<string, string> {
   const token = localStorage.getItem(TOKEN_KEY)
   return token ? { Authorization: `Bearer ${token}` } : {}
@@ -26,10 +29,25 @@ export async function readJson<T>(path: string): Promise<T> {
   const response = await fetch(api(path), { headers: authHeader() })
   if (response.status === 401) {
     dropSession()
-    throw new Error('وارد حساب شو')
+    throw new Error(SESSION_ERROR)
   }
   if (!response.ok) throw new Error('request failed')
   return response.json() as Promise<T>
+}
+
+export type Page<T> = { rows: T[]; total: number }
+
+/** A list endpoint read a page at a time; the total comes from X-Total-Count. */
+export async function readPage<T>(path: string): Promise<Page<T>> {
+  const response = await fetch(api(path), { headers: authHeader() })
+  if (response.status === 401) {
+    dropSession()
+    throw new Error(SESSION_ERROR)
+  }
+  if (!response.ok) throw new Error('request failed')
+  const rows = (await response.json()) as T[]
+  const header = Number(response.headers.get('X-Total-Count'))
+  return { rows, total: Number.isFinite(header) && header > 0 ? header : rows.length }
 }
 
 export async function sendJson(path: string, body: unknown): Promise<void> {
@@ -42,7 +60,7 @@ export async function sendJson(path: string, body: unknown): Promise<void> {
     const payload = (await response.json().catch(() => ({}))) as { detail?: unknown }
     if (response.status === 401) {
       dropSession()
-      throw new Error('وارد حساب شو')
+      throw new Error(SESSION_ERROR)
     }
     if (response.status === 409) throw new Error('موجودی برای این کسر کافی نیست')
     throw new Error(errorText(payload, 'ثبت انجام نشد'))
@@ -58,7 +76,7 @@ export async function writeJson<T>(path: string, body: unknown, method = 'POST')
   const payload = (await response.json().catch(() => ({}))) as { detail?: unknown }
   if (response.status === 401 && path !== '/api/identity/password') {
     dropSession()
-    throw new Error('وارد حساب شو')
+    throw new Error(SESSION_ERROR)
   }
   if (!response.ok) throw new Error(errorText(payload, 'ثبت انجام نشد'))
   return payload as T
@@ -77,7 +95,7 @@ export async function inspectPhoto(file: File, purpose: Purpose): Promise<Captur
   const uploaded = await fetch(api('/api/media/photos'), { method: 'POST', body, headers: authHeader() })
   if (uploaded.status === 401) {
     dropSession()
-    throw new Error('وارد حساب شو')
+    throw new Error(SESSION_ERROR)
   }
   if (!uploaded.ok) throw new Error('عکس فرستاده نشد')
   const photo = (await uploaded.json()) as { photo_id: number }
@@ -89,7 +107,7 @@ export async function inspectPhoto(file: File, purpose: Purpose): Promise<Captur
   })
   if (inspected.status === 401) {
     dropSession()
-    throw new Error('وارد حساب شو')
+    throw new Error(SESSION_ERROR)
   }
   if (!inspected.ok) throw new Error('عکس خوانده نشد')
   const inspection = (await inspected.json()) as Inspection

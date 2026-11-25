@@ -1,17 +1,12 @@
-import { useEffect, useState } from 'react'
-import { readJson } from '../lib/api'
 import { relativeFreshness, reasonLabel, tintForName, toman, unitLabel } from '../lib/format'
 import { IconChevronLeft, IconMinus, IconPlus } from '../lib/icons'
-import { BlockHead, LoadingStack, Meter } from '../components/ui'
-import { EmptyState, ErrorState } from '../components/controls'
+import { BlockHead, Meter } from '../components/ui'
+import { EmptyState } from '../components/controls'
+import { QueryState } from '../components/QueryState'
+import { useLedger, useStocks } from '../lib/queries'
 import { CaptureButton } from '../components/CaptureButton'
 import { usePrefs } from '../prefs'
-import type { Movement, Stock, View } from '../lib/types'
-
-type Data = {
-  stocks: Stock[]
-  ledger: Movement[]
-}
+import type { Stock, View } from '../lib/types'
 
 /** سه طبقه؛ هر قلم یک‌بار روی طبقه‌اش می‌نشیند. */
 function shelfRows(stocks: Stock[]): Stock[][] {
@@ -24,24 +19,12 @@ function shelfRows(stocks: Stock[]): Stock[][] {
 
 export function PantryView({ onOpen }: { onOpen: (view: View) => void }) {
   const prefs = usePrefs()
-  const [data, setData] = useState<Data | null>(null)
-  const [failed, setFailed] = useState(false)
-
-  function load() {
-    return Promise.all([
-      readJson<Stock[]>('/api/pantry/stocks'),
-      readJson<Movement[]>('/api/pantry/transactions'),
-    ])
-      .then(([stocks, ledger]) => {
-        setData({ stocks, ledger })
-        setFailed(false)
-      })
-      .catch(() => setFailed(true))
-  }
-
-  useEffect(() => {
-    void load()
-  }, [])
+  const stocksQuery = useStocks()
+  const ledgerQuery = useLedger()
+  const data =
+    stocksQuery.data !== undefined && ledgerQuery.data !== undefined
+      ? { stocks: stocksQuery.data, ledger: ledgerQuery.data }
+      : null
 
   const low = data?.stocks.filter((stock) => Number(stock.quantity) <= Number(stock.min_threshold)) ?? []
   const rows = shelfRows(data?.stocks ?? [])
@@ -84,16 +67,7 @@ export function PantryView({ onOpen }: { onOpen: (view: View) => void }) {
         </CaptureButton>
       </div>
 
-      {failed ? (
-        <ErrorState
-          body="یخچال را نتوانستیم بخوانیم."
-          onRetry={() => {
-            setFailed(false)
-            void load()
-          }}
-        />
-      ) : null}
-      {data === null && !failed ? <LoadingStack rows={4} /> : null}
+      <QueryState queries={[stocksQuery, ledgerQuery]} rows={4} errorBody="یخچال را نتوانستیم بخوانیم." />
 
       {data ? (
         <>

@@ -1,5 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { readJson, writeJson } from '../lib/api'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { writeJson } from '../lib/api'
+import { fetchMe, keys, type Me } from '../lib/queries'
 import { installedVersion } from '../update'
 import {
   accents,
@@ -45,7 +47,6 @@ export function SettingsView({
   onAskUpdate: () => Promise<string>
 }) {
   const prefs = usePrefs()
-  const [email, setEmail] = useState('')
   const [name, setName] = useState(who)
   const [currentPassword, setCurrentPassword] = useState('')
   const [nextPassword, setNextPassword] = useState('')
@@ -54,17 +55,23 @@ export function SettingsView({
   const [version, setVersion] = useState('1.2')
   const [checking, setChecking] = useState(false)
 
+  const client = useQueryClient()
+  const meQuery = useQuery({ queryKey: keys.me, queryFn: fetchMe })
+  const email = meQuery.data?.email ?? ''
+  // Seed the editable name once the account arrives (React's "adjust state on prop change" pattern).
+  const [seededFrom, setSeededFrom] = useState<Me | undefined>(undefined)
+  if (meQuery.data && meQuery.data !== seededFrom) {
+    setSeededFrom(meQuery.data)
+    setName(meQuery.data.display_name)
+  }
+  const [reportedFailure, setReportedFailure] = useState(false)
+  if (meQuery.isError && !meQuery.data && !reportedFailure) {
+    setReportedFailure(true)
+    setError('حساب خوانده نشد.')
+  }
+
   useEffect(() => {
     let active = true
-    readJson<{ display_name: string; email: string }>('/api/identity/me')
-      .then((me) => {
-        if (!active) return
-        setEmail(me.email)
-        setName(me.display_name)
-      })
-      .catch(() => {
-        if (active) setError('حساب خوانده نشد.')
-      })
     void installedVersion().then((value) => {
       if (active) setVersion(value)
     })
@@ -83,6 +90,7 @@ export function SettingsView({
     setNote('')
     try {
       const me = await writeJson<{ display_name: string }>('/api/identity/me', { display_name: name }, 'PATCH')
+      client.setQueryData<Me>(keys.me, (old) => (old ? { ...old, display_name: me.display_name } : old))
       onRename(me.display_name)
       setNote('نام ذخیره شد.')
     } catch (caught) {

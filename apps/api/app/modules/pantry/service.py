@@ -1,3 +1,4 @@
+from datetime import date
 from decimal import Decimal, InvalidOperation
 from typing import Literal
 
@@ -24,6 +25,7 @@ class StockOut(BaseModel):
     unit: str
     quantity: str
     min_threshold: str
+    expires_on: date | None = None
 
 
 class MovementOut(BaseModel):
@@ -65,6 +67,7 @@ class PantryService:
                     unit=ingredient.unit,
                     quantity=exact_number(row.quantity) or "0",
                     min_threshold=exact_number(row.min_threshold) or "0",
+                    expires_on=row.expires_on,
                 )
             )
         named.sort(key=lambda item: item.name_fa)

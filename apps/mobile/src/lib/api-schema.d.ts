@@ -765,6 +765,8 @@ export interface components {
         };
         /** StockOut */
         StockOut: {
+            /** Expires On */
+            expires_on?: string | null;
             /** Ingredient Id */
             ingredient_id: number;
             /** Min Threshold */

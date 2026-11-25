@@ -1,10 +1,17 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, MotionConfig, motion } from 'motion/react'
+import { useLocation, useNavigate } from 'react-router'
+import { useQueryClient } from '@tanstack/react-query'
 import { installRelease, lookForUpdate, type Release } from './update'
-import { dropSession, readJson, TOKEN_KEY } from './lib/api'
+import { dropSession, TOKEN_KEY } from './lib/api'
 import type { Tab, View } from './lib/types'
-import { IconBag, IconBook, IconChevronLeft, IconDownload, IconFridge, IconGear, IconHome, type Icon } from './lib/icons'
+import { IconBag, IconBook, IconChevronLeft, IconDownload, IconFridge, IconGear, IconHome, IconSearch, type Icon } from './lib/icons'
 import { loadPrefs, subscribePrefs, type MotionChoice } from './prefs'
+import { pathFromUrl, pathOf, stateOf, viewOf } from './lib/routes'
+import { fetchMe, keys, type Me } from './lib/queries'
+import { clearCache } from './lib/query'
+import { clearOutbox, flush } from './lib/outbox'
+import { hideSplash, setupNative, tap } from './lib/native'
 import { GateView } from './views/GateView'
 import { HomeView } from './views/HomeView'
 import { PantryView } from './views/PantryView'
@@ -18,6 +25,9 @@ import { GalleryView } from './views/GalleryView'
 import { Button, Status } from './components/ui'
 import { IconButton } from './components/controls'
 import { Dialog, ToastProvider } from './components/overlays'
+import { NetworkBar } from './components/NetworkBar'
+import { SearchSheet } from './components/SearchSheet'
+import { PullIndicator, usePullToRefresh } from './components/PullToRefresh'
 
 function tabOf(view: View): Tab {
   if (view.name === 'pantry' || view.name === 'ingredients') return 'pantry'
@@ -130,10 +140,47 @@ export default function App() {
   )
 }
 
+/** The current screen comes from the URL; unknown paths fall back to home. */
+function useView(): { view: View; setView: (next: View, replace?: boolean) => void; goBack: () => boolean } {
+  const location = useLocation()
+  const navigate = useNavigate()
+  const parsed = viewOf(location.pathname, location.state)
+  const view: View = parsed ?? { name: 'home' }
+  const unknown = parsed === null
+
+  useEffect(() => {
+    if (unknown) void navigate('/', { replace: true })
+  }, [unknown, navigate])
+
+  function setView(next: View, replace = false) {
+    const path = pathOf(next)
+    if (path === location.pathname && !replace && next.name !== 'confirm') return
+    void navigate(path, { state: stateOf(next), replace })
+  }
+
+  /** Back through history when there is any, else up to the parent screen. */
+  function goBack(): boolean {
+    const index = (window.history.state as { idx?: number } | null)?.idx ?? 0
+    if (index > 0) {
+      void navigate(-1)
+      return true
+    }
+    const parent = backTo(view)
+    if (parent) {
+      setView(parent.go, true)
+      return true
+    }
+    return false
+  }
+
+  return { view, setView, goBack }
+}
+
 function Shell() {
-  const [view, setViewRaw] = useState<View>({ name: 'home' })
-  const [direction, setDirection] = useState(0)
-  const [who, setWho] = useState('')
+  const client = useQueryClient()
+  const navigate = useNavigate()
+  const { view, setView, goBack } = useView()
+  const [who, setWho] = useState(() => client.getQueryData<Me>(keys.me)?.display_name ?? '')
   const [session, setSession] = useState<'checking' | 'in' | 'out'>(() =>
     localStorage.getItem(TOKEN_KEY) ? 'checking' : 'out',
   )
@@ -141,11 +188,20 @@ function Shell() {
   const [updateDismissed, setUpdateDismissed] = useState(false)
   const [installing, setInstalling] = useState(false)
   const [installError, setInstallError] = useState('')
+  const [searching, setSearching] = useState(false)
+  const screen = useRef<HTMLDivElement>(null)
+  const handlers = useRef({ goBack, navigate, searching, closeSearch: () => setSearching(false) })
 
-  function setView(next: View) {
-    setDirection(Math.sign(depthOf(next) - depthOf(view)))
-    setViewRaw(next)
+  // Direction of the page transition, worked out when the screen changes.
+  const stage = stageKey(view)
+  const [last, setLast] = useState({ stage, depth: depthOf(view), direction: 0 })
+  if (last.stage !== stage) {
+    setLast({ stage, depth: depthOf(view), direction: Math.sign(depthOf(view) - last.depth) })
   }
+
+  useEffect(() => {
+    handlers.current = { goBack, navigate, searching, closeSearch: () => setSearching(false) }
+  })
 
   useEffect(() => {
     let active = true
@@ -157,6 +213,28 @@ function Shell() {
     }
   }, [])
 
+  useEffect(
+    () =>
+      setupNative({
+        onBack: () => {
+          if (handlers.current.searching) {
+            handlers.current.closeSearch()
+            return true
+          }
+          return handlers.current.goBack()
+        },
+        onUrl: (url) => {
+          const path = pathFromUrl(url)
+          if (path) void handlers.current.navigate(path)
+        },
+      }),
+    [],
+  )
+
+  useEffect(() => {
+    if (session !== 'checking') hideSplash()
+  }, [session])
+
   useEffect(() => {
     const onDrop = () => setSession('out')
     window.addEventListener('smartpantry-session', onDrop)
@@ -166,35 +244,50 @@ function Shell() {
   useEffect(() => {
     if (session !== 'checking') return
     let active = true
-    readJson<{ display_name: string }>('/api/identity/me')
+    client
+      .fetchQuery({ queryKey: keys.me, queryFn: fetchMe, staleTime: 0 })
       .then((me) => {
         if (!active) return
         setWho(me.display_name)
         setSession('in')
       })
       .catch(() => {
-        if (active) setSession(localStorage.getItem(TOKEN_KEY) ? 'in' : 'out')
+        // Offline: keep the saved session and the last name we knew.
+        if (!active) return
+        setWho(client.getQueryData<Me>(keys.me)?.display_name ?? '')
+        setSession(localStorage.getItem(TOKEN_KEY) ? 'in' : 'out')
       })
     return () => {
       active = false
     }
-  }, [session])
+  }, [session, client])
 
   useEffect(() => {
-    document.querySelector('.screen')?.scrollTo(0, 0)
-  }, [view])
+    screen.current?.scrollTo(0, 0)
+  }, [stage])
+
+  const pull = usePullToRefresh(screen, async () => {
+    await flush()
+    await client.refetchQueries({ type: 'active' })
+  })
+
+  async function forget() {
+    await Promise.all([clearCache(), clearOutbox()])
+  }
 
   function enter(token: string, name: string) {
+    void forget()
     localStorage.setItem(TOKEN_KEY, token)
     setWho(name)
-    setViewRaw({ name: 'home' })
+    setView({ name: 'home' }, true)
     setSession('in')
   }
 
   function logout() {
     dropSession()
+    void forget()
     setWho('')
-    setViewRaw({ name: 'home' })
+    setView({ name: 'home' }, true)
     setUpdateDismissed(false)
     setSession('out')
   }
@@ -235,14 +328,15 @@ function Shell() {
 
   const back = backTo(view)
   const tab = tabOf(view)
-  const stage = stageKey(view)
 
   return (
     <main>
-      <div className="screen">
+      <NetworkBar />
+      <div className="screen" ref={screen}>
+        <PullIndicator {...pull} />
         <header className="topbar">
           {back ? (
-            <button type="button" className="back head-back" onClick={() => setView(back.go)}>
+            <button type="button" className="back head-back" onClick={() => goBack()}>
               <IconChevronLeft size={14} />
               {back.label}
             </button>
@@ -250,25 +344,26 @@ function Shell() {
             <p className="brand">SmartPantry</p>
           )}
 
-          {view.name === 'home' ? (
-            <span className="topbar-actions">
-              <span className="who">{who}</span>
-              <IconButton icon={IconGear} label="تنظیمات" onClick={() => setView({ name: 'settings' })} />
-            </span>
-          ) : null}
-
           {view.name === 'settings' ? (
             <span className="topbar-actions">
               <span className="who">{who}</span>
             </span>
-          ) : null}
+          ) : back ? null : (
+            <span className="topbar-actions">
+              {view.name === 'home' ? <span className="who">{who}</span> : null}
+              <IconButton icon={IconSearch} label="جستجو" onClick={() => setSearching(true)} />
+              {view.name === 'home' ? (
+                <IconButton icon={IconGear} label="تنظیمات" onClick={() => setView({ name: 'settings' })} />
+              ) : null}
+            </span>
+          )}
         </header>
 
-        <AnimatePresence mode="wait" initial={false} custom={direction}>
+        <AnimatePresence mode="wait" initial={false} custom={last.direction}>
           <motion.div
             className="stage"
             key={stage}
-            custom={direction}
+            custom={last.direction}
             variants={stageMotion}
             initial="enter"
             animate="center"
@@ -304,7 +399,7 @@ function Shell() {
                 photoId={view.photoId}
                 initialDrafts={view.drafts}
                 note={view.note}
-                onOpen={setView}
+                onOpen={(next) => setView(next, true)}
               />
             ) : null}
           </motion.div>
@@ -323,7 +418,11 @@ function Shell() {
               aria-current={current ? 'page' : undefined}
               whileTap={{ scale: 0.92 }}
               onClick={() => {
-                if (!current) navigator.vibrate?.(8)
+                if (current && view.name === item.go.name) {
+                  screen.current?.scrollTo({ top: 0, behavior: 'smooth' })
+                  return
+                }
+                tap('light')
                 setView(item.go)
               }}
             >
@@ -334,6 +433,7 @@ function Shell() {
         })}
       </nav>
 
+      <SearchSheet open={searching} onClose={() => setSearching(false)} onOpen={setView} />
       {updateOffer}
     </main>
   )

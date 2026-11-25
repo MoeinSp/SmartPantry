@@ -1,3 +1,4 @@
+from datetime import date
 from dataclasses import dataclass
 from decimal import Decimal
 from typing import Protocol
@@ -8,6 +9,7 @@ class StockRow:
     ingredient_id: int
     quantity: Decimal
     min_threshold: Decimal
+    expires_on: date | None = None
 
 
 @dataclass(frozen=True)

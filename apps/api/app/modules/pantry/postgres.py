@@ -13,14 +13,14 @@ class PostgresPantryLedger:
 
     def list_stocks(self, user_id: int) -> list[StockRow]:
         query = """
-            SELECT ingredient_id, quantity, min_threshold
+            SELECT ingredient_id, quantity, min_threshold, expiration_date
             FROM pantry.stocks
             WHERE user_id = %(user_id)s
         """
         with self._connect() as conn:
             rows = conn.execute(query, {"user_id": user_id}).fetchall()
         return [
-            StockRow(row["ingredient_id"], row["quantity"], row["min_threshold"])
+            StockRow(row["ingredient_id"], row["quantity"], row["min_threshold"], row["expiration_date"])
             for row in rows
         ]
 

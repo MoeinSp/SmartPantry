@@ -1,0 +1,147 @@
+/* ---------- network strip ---------- */
+
+.netbar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 30px;
+  padding: calc(4px + env(safe-area-inset-top)) var(--pad, 16px) 4px;
+  font-size: calc(11.5px * var(--t));
+  font-weight: 650;
+  color: var(--ink-2);
+  background: var(--surface-3, var(--paper));
+  border-bottom: 1px solid var(--line);
+}
+
+.netbar[data-state='off'] { color: var(--warn); background: var(--warn-soft); }
+.netbar[data-state='sync'] { color: var(--accent-deep); background: var(--accent-soft); }
+
+.netbar-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.spin { animation: spin 0.9s linear infinite; }
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* ---------- pull to refresh ---------- */
+
+.ptr {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  color: var(--accent-deep);
+  transition: height 0.18s var(--ease);
+}
+
+.ptr[data-refreshing] svg { animation: spin 0.9s linear infinite; }
+
+/* ---------- global search ---------- */
+
+.search-sheet { display: grid; gap: 14px; }
+
+.search-sheet input {
+  width: 100%;
+  min-height: 46px;
+  padding: 0 14px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: calc(14px * var(--t));
+}
+
+.search-sheet input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+.search-group h3 {
+  margin: 0 0 6px;
+  font-size: calc(11.5px * var(--t));
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.search-group ul { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+
+.search-hit {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  box-shadow: var(--sh-1);
+  color: var(--ink);
+  text-align: start;
+}
+
+.search-hit:active { transform: scale(0.985); }
+.search-hit small { color: var(--muted); font-size: calc(11.5px * var(--t)); }
+
+/* ---------- keyboard ---------- */
+
+/* With the on-screen keyboard up the tab bar would sit on top of inputs. */
+.keyboard-open .tabbar { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .spin,
+  .ptr[data-refreshing] svg { animation: none; }
+  .ptr { transition: none; }
+}
+
+/* ---------- home: shortcuts and expiry ---------- */
+
+.shortcuts {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-block: 4px 14px;
+}
+
+.shortcut {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  min-height: 64px;
+  padding: 10px 4px;
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  box-shadow: var(--sh-1);
+  color: var(--ink-2);
+  font-size: calc(11.5px * var(--t));
+  font-weight: 650;
+}
+
+.shortcut:active { transform: scale(0.96); }
+
+.shortcut-mark {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  color: var(--accent-deep);
+  background: var(--accent-soft);
+}
+
+.b-title { display: block; font-size: calc(17px * var(--t)); letter-spacing: -0.03em; }
+.b-sub { color: inherit; opacity: 0.76; }
+
+.expiry-list li { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.expiry-list li span:first-child { display: inline-flex; align-items: center; gap: 6px; color: var(--warn); }
+.expiry-when { color: var(--muted); font-size: calc(12px * var(--t)); }
+.expiry-list li[data-past] .expiry-when { color: var(--warn); font-weight: 700; }
+
+.peek-more { margin-top: 10px; }

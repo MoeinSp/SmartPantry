@@ -32,7 +32,8 @@ class MemoryPantryLedger:
             current = self._stocks.get(key)
             quantity = qty if current is None else current.quantity + qty
             threshold = Decimal("1") if current is None else current.min_threshold
-            self._stocks[key] = StockRow(ingredient_id, quantity, threshold)
+            expires_on = None if current is None else current.expires_on
+            self._stocks[key] = StockRow(ingredient_id, quantity, threshold, expires_on)
             self._record(user_id, ingredient_id, None, qty, photo_id, reason)
 
     def apply_cook(
@@ -58,6 +59,7 @@ class MemoryPantryLedger:
                 ingredient_id,
                 current.quantity - qty,
                 current.min_threshold,
+                current.expires_on,
             )
             self._record(user_id, ingredient_id, recipe_id, -qty, photo_id, "PHOTO_COOK")
 
