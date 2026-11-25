@@ -19,6 +19,7 @@ export type View =
   | { name: 'pantry' }
   | { name: 'shopping' }
   | { name: 'settings' }
+  | { name: 'gallery' }
   | { name: 'confirm'; purpose: Purpose; photoId: number; drafts: Draft[]; note: string }
 
 export type Tab = 'home' | 'pantry' | 'recipes' | 'shopping'

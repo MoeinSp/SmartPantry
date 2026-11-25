@@ -3,6 +3,7 @@ import { readJson, sendJson } from '../lib/api'
 import { toman, unitLabel } from '../lib/format'
 import { IconCheck, IconPlus, IconSparkle } from '../lib/icons'
 import type { Draft, Ingredient, Purpose, View } from '../lib/types'
+import { Status, Button } from '../components/ui'
 
 type Props = {
   purpose: Purpose
@@ -132,8 +133,8 @@ export function ConfirmView({ purpose, photoId, initialDrafts, note, onOpen }: P
       </section>
 
       {note ? <p className="cook-note">{note}</p> : null}
-      {error ? <p className="status">{error}</p> : null}
-      {adderError ? <p className="status">{adderError}</p> : null}
+      {error ? <Status>{error}</Status> : null}
+      {adderError ? <Status>{adderError}</Status> : null}
 
       <ul className="drafts">
         {drafts.map((draft) => (
@@ -206,21 +207,19 @@ export function ConfirmView({ purpose, photoId, initialDrafts, note, onOpen }: P
             aria-label="مقدار"
           />
         </div>
-        <button type="button" className="btn btn-ghost btn-block" onClick={add}>
+        <Button tone="ghost" block onClick={add}>
           <IconPlus size={15} />
           افزودن به فهرست
-        </button>
+        </Button>
       </div>
 
-      <button
-        type="button"
-        className="btn btn-accent btn-block btn-lg"
+      <Button tone="accent" block size="lg"
         disabled={!ready || pending}
         onClick={() => void submit()}
       >
         {pending ? 'در حال ثبت' : ready ? label.action : 'سطرهای ناقص را کامل کن'}
         {ready && !pending ? <IconCheck size={17} /> : <IconSparkle size={17} />}
-      </button>
+      </Button>
     </>
   )
 }

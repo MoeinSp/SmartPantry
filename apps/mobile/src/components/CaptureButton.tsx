@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { inspectPhoto } from '../lib/api'
 import type { Purpose, View } from '../lib/types'
+import { Status } from './ui'
 
 /**
  * لیبلِ عکس‌برداری: فایل را می‌فرستد، بینایی می‌خواند و
@@ -55,7 +56,7 @@ export function CaptureButton({
           }}
         />
       </label>
-      {failed ? <p className="status">عکس خوانده نشد. یک بار دیگر امتحان کن.</p> : null}
+      {failed ? <Status>عکس خوانده نشد. یک بار دیگر امتحان کن.</Status> : null}
     </>
   )
 }

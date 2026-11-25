@@ -3,7 +3,8 @@ import { readJson, sendJson } from '../lib/api'
 import { toman, unitLabel } from '../lib/format'
 import { IconCheck, IconReceipt, IconStore } from '../lib/icons'
 import { CaptureButton } from '../components/CaptureButton'
-import { BlockHead, EmptyCard, LoadingStack } from '../components/ui'
+import { BlockHead, LoadingStack, Status } from '../components/ui'
+import { EmptyState, ErrorState } from '../components/controls'
 import { usePrefs } from '../prefs'
 import type { Basket, ShoppingLine, View } from '../lib/types'
 
@@ -64,7 +65,15 @@ export function ShoppingView({ onOpen }: { onOpen: (view: View) => void }) {
         </div>
       </div>
 
-      {failed ? <p className="status">لیست خرید را نتوانستیم بخوانیم.</p> : null}
+      {failed ? (
+        <ErrorState
+          body="لیست خرید را نتوانستیم بخوانیم."
+          onRetry={() => {
+            setFailed(false)
+            void load()
+          }}
+        />
+      ) : null}
       {data === null && !failed ? <LoadingStack rows={4} /> : null}
 
       {data ? (
@@ -81,10 +90,10 @@ export function ShoppingView({ onOpen }: { onOpen: (view: View) => void }) {
             </CaptureButton>
           </div>
 
-          {actionError ? <p className="status">{actionError}</p> : null}
+          {actionError ? <Status>{actionError}</Status> : null}
 
           {lines.length === 0 ? (
-            <EmptyCard
+            <EmptyState
               title="سبد خالی است"
               body="وقتی موجودی به آستانه برسد یا چیزی بپزی، قلم‌ها اینجا می‌آیند."
             />

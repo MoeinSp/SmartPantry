@@ -22,7 +22,7 @@ import {
   IconRefresh,
   IconType,
 } from '../lib/icons'
-import { Choice, Swatches, Toggle } from '../components/ui'
+import { Choice, Swatches, Toggle, Status, Button, FloatField } from '../components/ui'
 
 const swatchDemo: Record<AccentChoice, string> = {
   pomegranate: 'linear-gradient(160deg, #e0664a, #8c2a16)',
@@ -35,11 +35,13 @@ export function SettingsView({
   who,
   onRename,
   onLogout,
+  onOpenGallery,
   onAskUpdate,
 }: {
   who: string
   onRename: (name: string) => void
   onLogout: () => void
+  onOpenGallery: () => void
   onAskUpdate: () => Promise<string>
 }) {
   const prefs = usePrefs()
@@ -114,7 +116,7 @@ export function SettingsView({
         </span>
       </div>
 
-      {error ? <p className="status">{error}</p> : null}
+      {error ? <Status>{error}</Status> : null}
       {note ? <p className="ok-note">{note}</p> : null}
 
       <section className="setting-group">
@@ -122,46 +124,31 @@ export function SettingsView({
           <IconLeaf size={13} /> حساب
         </h2>
         <form className="card setting-form" onSubmit={saveName}>
-          <label className="float">
-            <input value={name} onChange={(event) => setName(event.target.value)} placeholder=" " required minLength={2} />
-            <span>نام نمایشی</span>
-          </label>
-          <button type="submit" className="btn btn-ghost btn-block">
+          <FloatField label="نام نمایشی" value={name} onChange={(event) => setName(event.target.value)} required minLength={2} />
+          <Button tone="ghost" block type="submit">
             ذخیرهٔ نام
-          </button>
+          </Button>
         </form>
         <form className="card setting-form" onSubmit={savePassword}>
           <p className="quiet" dir="ltr">
             {email}
           </p>
-          <label className="float">
-            <input
-              value={currentPassword}
+          <FloatField label="رمز فعلی" value={currentPassword}
               onChange={(event) => setCurrentPassword(event.target.value)}
               type="password"
-              placeholder=" "
               autoComplete="current-password"
               dir="ltr"
-              required
-            />
-            <span>رمز فعلی</span>
-          </label>
-          <label className="float">
-            <input
-              value={nextPassword}
+              required />
+          <FloatField label="رمز تازه" value={nextPassword}
               onChange={(event) => setNextPassword(event.target.value)}
               type="password"
-              placeholder=" "
               autoComplete="new-password"
               dir="ltr"
               minLength={8}
-              required
-            />
-            <span>رمز تازه</span>
-          </label>
-          <button type="submit" className="btn btn-ghost btn-block">
+              required />
+          <Button tone="ghost" block type="submit">
             عوض کردن رمز
-          </button>
+          </Button>
         </form>
       </section>
 
@@ -274,9 +261,7 @@ export function SettingsView({
           <span>نسخهٔ نصب‌شده</span>
           <b>{version}</b>
         </div>
-        <button
-          type="button"
-          className="btn btn-ghost btn-block"
+        <Button tone="ghost" block
           disabled={checking}
           onClick={() => {
             setChecking(true)
@@ -292,7 +277,11 @@ export function SettingsView({
         >
           <IconDownload size={16} />
           {checking ? 'در حال بررسی' : 'بررسی به‌روزرسانی'}
-        </button>
+        </Button>
+        <Button tone="plain" block onClick={onOpenGallery}>
+          <IconPalette size={16} />
+          نمونهٔ اجزای طراحی
+        </Button>
         <button type="button" className="logout" onClick={onLogout}>
           <IconLogout size={17} />
           خروج از حساب

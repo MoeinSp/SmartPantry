@@ -194,8 +194,8 @@
   transition: transform .24s var(--ease-back);
 }
 
-.toggle[aria-pressed='true'] i { background: linear-gradient(180deg, var(--accent), var(--accent-deep)); }
-.toggle[aria-pressed='true'] i::after { transform: translateX(-20px); }
+.toggle[aria-checked='true'] i { background: linear-gradient(180deg, var(--accent), var(--accent-deep)); }
+.toggle[aria-checked='true'] i::after { transform: translateX(-20px); }
 
 :root[data-theme='dark'] .toggle i { background: #2a231c; }
 :root[data-theme='dark'] .toggle i::after { background: linear-gradient(180deg, #4a4036, #2e271f); }

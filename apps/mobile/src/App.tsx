@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
+import { AnimatePresence, MotionConfig, motion } from 'motion/react'
 import { installRelease, lookForUpdate, type Release } from './update'
 import { dropSession, readJson, TOKEN_KEY } from './lib/api'
 import type { Tab, View } from './lib/types'
-import { IconBag, IconBook, IconChevronLeft, IconDownload, IconFridge, IconHome } from './lib/icons'
+import { IconBag, IconBook, IconChevronLeft, IconDownload, IconFridge, IconGear, IconHome, type Icon } from './lib/icons'
+import { loadPrefs, subscribePrefs, type MotionChoice } from './prefs'
 import { GateView } from './views/GateView'
 import { HomeView } from './views/HomeView'
 import { PantryView } from './views/PantryView'
@@ -12,6 +14,10 @@ import { RecipeDetailView } from './views/RecipeDetailView'
 import { ShoppingView } from './views/ShoppingView'
 import { SettingsView } from './views/SettingsView'
 import { ConfirmView } from './views/ConfirmView'
+import { GalleryView } from './views/GalleryView'
+import { Button, Status } from './components/ui'
+import { IconButton } from './components/controls'
+import { Dialog, ToastProvider } from './components/overlays'
 
 function tabOf(view: View): Tab {
   if (view.name === 'pantry' || view.name === 'ingredients') return 'pantry'
@@ -21,11 +27,12 @@ function tabOf(view: View): Tab {
   return 'home'
 }
 
-/** کجا برمی‌گردیم وقتی فلش عقب را می‌زنند. */
+/** کجا برمیگردیم وقتی فلش عقب را میزنند. */
 function backTo(view: View): { label: string; go: View } | null {
   if (view.name === 'recipe') return { label: 'دستورها', go: { name: 'recipes' } }
   if (view.name === 'ingredients') return { label: 'یخچال', go: { name: 'pantry' } }
   if (view.name === 'settings') return { label: 'خانه', go: { name: 'home' } }
+  if (view.name === 'gallery') return { label: 'تنظیمات', go: { name: 'settings' } }
   if (view.name === 'confirm') {
     return view.purpose === 'receipt'
       ? { label: 'خرید', go: { name: 'shopping' } }
@@ -38,6 +45,29 @@ function stageKey(view: View): string {
   if (view.name === 'recipe') return `recipe-${view.id}`
   if (view.name === 'confirm') return `confirm-${view.purpose}-${view.photoId}`
   return view.name
+}
+
+/** Top-level tab screens are depth 0; anything with a back arrow sits deeper. */
+function depthOf(view: View): number {
+  if (view.name === 'gallery') return 2
+  return backTo(view) ? 1 : 0
+}
+
+/** Follows the in-app «حرکت» setting as well as the system preference. */
+function useMotionChoice(): MotionChoice {
+  const [choice, setChoice] = useState<MotionChoice>(() => loadPrefs().motion)
+  useEffect(() => subscribePrefs(() => setChoice(loadPrefs().motion)), [])
+  return choice
+}
+
+/*
+ * Page transition. Going deeper the new screen slides in from the left
+ * (forward in RTL); going back it comes from the right. Tab switches fade.
+ */
+const stageMotion = {
+  enter: (dir: number) => ({ opacity: 0, x: dir === 0 ? 0 : dir > 0 ? -28 : 28, y: dir === 0 ? 8 : 0 }),
+  center: { opacity: 1, x: 0, y: 0 },
+  leave: (dir: number) => ({ opacity: 0, x: dir === 0 ? 0 : dir > 0 ? 20 : -20 }),
 }
 
 function UpdateOffer({
@@ -54,29 +84,33 @@ function UpdateOffer({
   onLater: () => void
 }) {
   return (
-    <div className="update-offer" role="dialog" aria-modal="true" aria-labelledby="update-title">
-      <section className="update-card">
-        <p className="brand flag">نسخهٔ {release.versionName}</p>
-        <h2 id="update-title">
-          <IconDownload size={19} /> به‌روزرسانی آماده است
-        </h2>
-        <p>{release.notes}</p>
-        {error ? <p className="status">{error}</p> : null}
-        <button type="button" className="gate-submit" onClick={onInstall} disabled={busy}>
-          {busy ? 'در حال دریافت' : 'نصب'}
-        </button>
-        <button type="button" className="update-later" onClick={onLater} disabled={busy}>
-          فعلاً نه
-        </button>
-      </section>
-    </div>
+    <Dialog
+      open
+      onClose={busy ? () => {} : onLater}
+      title="بهروزرسانی آماده است"
+      actions={
+        <>
+          <Button tone="plain" onClick={onLater} disabled={busy}>
+            فعلاً نه
+          </Button>
+          <Button tone="accent" onClick={onInstall} disabled={busy}>
+            <IconDownload size={16} />
+            {busy ? 'در حال دریافت' : 'نصب'}
+          </Button>
+        </>
+      }
+    >
+      <p className="brand">نسخهٔ {release.versionName}</p>
+      <p>{release.notes}</p>
+      {error ? <Status>{error}</Status> : null}
+    </Dialog>
   )
 }
 
 const tabItems: {
   id: Tab
   label: string
-  icon: typeof IconHome
+  icon: Icon
   go: View
 }[] = [
   { id: 'home', label: 'خانه', icon: IconHome, go: { name: 'home' } },
@@ -86,7 +120,19 @@ const tabItems: {
 ]
 
 export default function App() {
-  const [view, setView] = useState<View>({ name: 'home' })
+  const motionChoice = useMotionChoice()
+  return (
+    <MotionConfig reducedMotion={motionChoice === 'reduce' ? 'always' : 'user'}>
+      <ToastProvider>
+        <Shell />
+      </ToastProvider>
+    </MotionConfig>
+  )
+}
+
+function Shell() {
+  const [view, setViewRaw] = useState<View>({ name: 'home' })
+  const [direction, setDirection] = useState(0)
   const [who, setWho] = useState('')
   const [session, setSession] = useState<'checking' | 'in' | 'out'>(() =>
     localStorage.getItem(TOKEN_KEY) ? 'checking' : 'out',
@@ -95,6 +141,11 @@ export default function App() {
   const [updateDismissed, setUpdateDismissed] = useState(false)
   const [installing, setInstalling] = useState(false)
   const [installError, setInstallError] = useState('')
+
+  function setView(next: View) {
+    setDirection(Math.sign(depthOf(next) - depthOf(view)))
+    setViewRaw(next)
+  }
 
   useEffect(() => {
     let active = true
@@ -136,14 +187,14 @@ export default function App() {
   function enter(token: string, name: string) {
     localStorage.setItem(TOKEN_KEY, token)
     setWho(name)
-    setView({ name: 'home' })
+    setViewRaw({ name: 'home' })
     setSession('in')
   }
 
   function logout() {
     dropSession()
     setWho('')
-    setView({ name: 'home' })
+    setViewRaw({ name: 'home' })
     setUpdateDismissed(false)
     setSession('out')
   }
@@ -202,9 +253,7 @@ export default function App() {
           {view.name === 'home' ? (
             <span className="topbar-actions">
               <span className="who">{who}</span>
-              <button type="button" className="text-action" onClick={() => setView({ name: 'settings' })}>
-                تنظیمات
-              </button>
+              <IconButton icon={IconGear} label="تنظیمات" onClick={() => setView({ name: 'settings' })} />
             </span>
           ) : null}
 
@@ -215,38 +264,51 @@ export default function App() {
           ) : null}
         </header>
 
-        <div className="stage" key={stage}>
-          {view.name === 'home' ? <HomeView who={who} onOpen={setView} /> : null}
-          {view.name === 'pantry' ? <PantryView onOpen={setView} /> : null}
-          {view.name === 'ingredients' ? <IngredientsView /> : null}
-          {view.name === 'recipes' ? <RecipesView onOpen={setView} /> : null}
-          {view.name === 'recipe' ? <RecipeDetailView id={view.id} onOpen={setView} /> : null}
-          {view.name === 'shopping' ? <ShoppingView onOpen={setView} /> : null}
-          {view.name === 'settings' ? (
-            <SettingsView
-              who={who}
-              onRename={setWho}
-              onLogout={logout}
-              onAskUpdate={async () => {
-                const found = await lookForUpdate()
-                if (!found) return 'همین نسخه آخر است.'
-                setInstallError('')
-                setRelease(found)
-                setUpdateDismissed(false)
-                return ''
-              }}
-            />
-          ) : null}
-          {view.name === 'confirm' ? (
-            <ConfirmView
-              purpose={view.purpose}
-              photoId={view.photoId}
-              initialDrafts={view.drafts}
-              note={view.note}
-              onOpen={setView}
-            />
-          ) : null}
-        </div>
+        <AnimatePresence mode="wait" initial={false} custom={direction}>
+          <motion.div
+            className="stage"
+            key={stage}
+            custom={direction}
+            variants={stageMotion}
+            initial="enter"
+            animate="center"
+            exit="leave"
+            transition={{ type: 'spring', stiffness: 520, damping: 42, mass: 0.7 }}
+          >
+            {view.name === 'home' ? <HomeView who={who} onOpen={setView} /> : null}
+            {view.name === 'pantry' ? <PantryView onOpen={setView} /> : null}
+            {view.name === 'ingredients' ? <IngredientsView /> : null}
+            {view.name === 'recipes' ? <RecipesView onOpen={setView} /> : null}
+            {view.name === 'recipe' ? <RecipeDetailView id={view.id} onOpen={setView} /> : null}
+            {view.name === 'shopping' ? <ShoppingView onOpen={setView} /> : null}
+            {view.name === 'settings' ? (
+              <SettingsView
+                who={who}
+                onRename={setWho}
+                onLogout={logout}
+                onOpenGallery={() => setView({ name: 'gallery' })}
+                onAskUpdate={async () => {
+                  const found = await lookForUpdate()
+                  if (!found) return 'همین نسخه آخر است.'
+                  setInstallError('')
+                  setRelease(found)
+                  setUpdateDismissed(false)
+                  return ''
+                }}
+              />
+            ) : null}
+            {view.name === 'gallery' ? <GalleryView /> : null}
+            {view.name === 'confirm' ? (
+              <ConfirmView
+                purpose={view.purpose}
+                photoId={view.photoId}
+                initialDrafts={view.drafts}
+                note={view.note}
+                onOpen={setView}
+              />
+            ) : null}
+          </motion.div>
+        </AnimatePresence>
       </div>
 
       <nav className="tabbar">
@@ -254,16 +316,20 @@ export default function App() {
           const Glyph = item.icon
           const current = tab === item.id
           return (
-            <button
+            <motion.button
               key={item.id}
               type="button"
               className="tab"
               aria-current={current ? 'page' : undefined}
-              onClick={() => setView(item.go)}
+              whileTap={{ scale: 0.92 }}
+              onClick={() => {
+                if (!current) navigator.vibrate?.(8)
+                setView(item.go)
+              }}
             >
               <Glyph size={21} />
               {item.label}
-            </button>
+            </motion.button>
           )
         })}
       </nav>

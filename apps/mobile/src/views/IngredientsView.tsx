@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { readJson } from '../lib/api'
 import { categoryLabel, tintFor, toman, unitLabel } from '../lib/format'
 import { IconSearch } from '../lib/icons'
-import { EmptyCard, LoadingStack } from '../components/ui'
+import { LoadingStack } from '../components/ui'
+import { EmptyState, ErrorState } from '../components/controls'
 import type { Ingredient } from '../lib/types'
 
 const categories = Object.keys(categoryLabel)
@@ -13,6 +14,7 @@ export function IngredientsView() {
   const [query, setQuery] = useState('')
   const [loaded, setLoaded] = useState<{ category: string; rows: Ingredient[] } | null>(null)
   const [failure, setFailure] = useState<string | null>(null)
+  const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     let active = true
@@ -27,7 +29,7 @@ export function IngredientsView() {
     return () => {
       active = false
     }
-  }, [category])
+  }, [category, attempt])
 
   /** فقط وقتی دادهٔ همین دسته رسیده باشد نمایش داده می‌شود؛ وگرنه در حال بارگذاری. */
   const items = loaded && loaded.category === category ? loaded.rows : null
@@ -59,7 +61,15 @@ export function IngredientsView() {
         </div>
       </div>
 
-      {failed ? <p className="status">مواد را نتوانستیم بخوانیم.</p> : null}
+      {failed ? (
+        <ErrorState
+          body="مواد را نتوانستیم بخوانیم."
+          onRetry={() => {
+            setFailure(null)
+            setAttempt((n) => n + 1)
+          }}
+        />
+      ) : null}
       {items === null && !failed ? <LoadingStack rows={4} /> : null}
 
       {items ? (
@@ -90,7 +100,7 @@ export function IngredientsView() {
           </div>
 
           {visible.length === 0 ? (
-            <EmptyCard
+            <EmptyState
               title="ماده‌ای پیدا نشد"
               body={query.trim() ? 'عبارت دیگری را امتحان کن.' : 'در این دسته هنوز ماده‌ای ثبت نشده.'}
             />

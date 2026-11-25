@@ -6,7 +6,7 @@
 :root {
   color-scheme: light;
 
-  --font: Vazirmatn, "Segoe UI", Tahoma, sans-serif;
+  --font: "Vazirmatn Variable", Vazirmatn, "Segoe UI", Tahoma, sans-serif;
   --t: 1;
 
   --r-xs: 8px;

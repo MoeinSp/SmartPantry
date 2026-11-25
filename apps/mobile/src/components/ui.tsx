@@ -1,4 +1,53 @@
+import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from 'react'
 import { toman } from '../lib/format'
+
+/* ---------- button ---------- */
+
+type ButtonTone = 'accent' | 'ink' | 'ghost' | 'plain'
+
+export function Button({
+  tone,
+  block,
+  size,
+  className,
+  type = 'button',
+  ...rest
+}: ButtonHTMLAttributes<HTMLButtonElement> & {
+  tone?: ButtonTone
+  block?: boolean
+  size?: 'lg'
+}) {
+  const classes = ['btn', tone && `btn-${tone}`, block && 'btn-block', size && `btn-${size}`, className]
+    .filter(Boolean)
+    .join(' ')
+  return <button type={type} className={classes} {...rest} />
+}
+
+/* ---------- status line ---------- */
+
+export function Status({ children }: { children: ReactNode }) {
+  return (
+    <p className="status" role="alert">
+      {children}
+    </p>
+  )
+}
+
+/* ---------- floating-label field ---------- */
+
+export function FloatField({
+  label,
+  as = 'label',
+  ...input
+}: InputHTMLAttributes<HTMLInputElement> & { label: string; as?: 'label' | 'span' }) {
+  const Wrap = as
+  return (
+    <Wrap className="float">
+      <input placeholder=" " {...input} />
+      <span>{label}</span>
+    </Wrap>
+  )
+}
 
 /* ---------- ring gauge ---------- */
 

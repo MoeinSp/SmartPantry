@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { api, errorText } from '../lib/api'
-import { IconEye } from '../lib/icons'
+import { IconEye, IconEyeOff } from '../lib/icons'
+import { Status, Button, FloatField } from '../components/ui'
 
 type Mode = 'login' | 'register'
 
@@ -93,62 +94,44 @@ export function GateView({ onEnter }: { onEnter: (token: string, name: string) =
         </div>
 
         {mode === 'register' ? (
-          <label className="float">
-            <input
-              value={name}
+          <FloatField label="نام" value={name}
               onChange={(event) => setName(event.target.value)}
-              placeholder=" "
               autoComplete="name"
               required
-              minLength={2}
-            />
-            <span>نام</span>
-          </label>
+              minLength={2} />
         ) : null}
 
-        <label className="float">
-          <input
-            value={email}
+        <FloatField label="ایمیل" value={email}
             onChange={(event) => setEmail(event.target.value)}
             type="email"
-            placeholder=" "
             autoComplete="email"
             inputMode="email"
             dir="ltr"
-            required
-          />
-          <span>ایمیل</span>
-        </label>
+            required />
 
         <label className="secret">
-          <span className="float">
-            <input
-              value={password}
+          <FloatField label="رمز" as="span" value={password}
               onChange={(event) => setPassword(event.target.value)}
               type={shown ? 'text' : 'password'}
-              placeholder=" "
               autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
               dir="ltr"
               required
-              minLength={8}
-            />
-            <span>رمز</span>
-          </span>
+              minLength={8} />
           <button
             type="button"
             className="peek"
             aria-label={shown ? 'پنهان کردن رمز' : 'نمایش رمز'}
             onClick={() => setShown((current) => !current)}
           >
-            <IconEye off={shown} />
+            {shown ? <IconEyeOff /> : <IconEye />}
           </button>
         </label>
 
-        {error ? <p className="status">{error}</p> : null}
+        {error ? <Status>{error}</Status> : null}
 
-        <button type="submit" className="btn btn-accent btn-block btn-lg gate-submit" disabled={busy}>
+        <Button tone="accent" block size="lg" className="gate-submit" type="submit" disabled={busy}>
           {busy ? 'در حال بررسی' : mode === 'login' ? 'ورود به آشپزخانه' : 'ساختن حساب'}
-        </button>
+        </Button>
       </form>
     </div>
   )

@@ -89,3 +89,11 @@ export function relativeFreshness(quantity: string, threshold: string): number {
   const span = Math.max(min * 2.2, qty, 1)
   return clamp01(qty / span)
 }
+
+/** Two letters for an avatar: first letters of the first and last word. */
+export function initials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean)
+  if (parts.length === 0) return '?'
+  if (parts.length === 1) return parts[0].slice(0, 2)
+  return `${parts[0][0]}‌${parts[parts.length - 1][0]}`
+}

@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { readJson } from '../lib/api'
 import { relativeFreshness, shapeFor, tintForName, toman, unitLabel, difficultyLabel } from '../lib/format'
 import { IconBag, IconChevronLeft, IconFridge, IconLeaf, IconSparkle, IconClock } from '../lib/icons'
-import { Ring, BlockHead, LoadingStack, Meter } from '../components/ui'
+import { Ring, BlockHead, LoadingStack, Meter, Button } from '../components/ui'
+import { ErrorState } from '../components/controls'
 import { usePrefs } from '../prefs'
 import type { RecipeSummary, ShoppingLine, Stock, View } from '../lib/types'
 
@@ -26,6 +27,7 @@ export function HomeView({ who, onOpen }: { who: string; onOpen: (view: View) =>
   const prefs = usePrefs()
   const [data, setData] = useState<Data | null>(null)
   const [failed, setFailed] = useState(false)
+  const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     let active = true
@@ -43,7 +45,7 @@ export function HomeView({ who, onOpen }: { who: string; onOpen: (view: View) =>
     return () => {
       active = false
     }
-  }, [])
+  }, [attempt])
 
   const best = data?.recipes[0] ?? null
   const next = data?.recipes.slice(1, 7) ?? []
@@ -64,7 +66,15 @@ export function HomeView({ who, onOpen }: { who: string; onOpen: (view: View) =>
         <p className="sub lead">یخچال را نگاه کن؛ چه داری، چه زود تمام می‌شود، و امروز چه می‌شود پخت.</p>
       </section>
 
-      {failed ? <p className="status">خانه را نتوانستیم از سرور بخوانیم.</p> : null}
+      {failed ? (
+        <ErrorState
+          body="خانه را نتوانستیم از سرور بخوانیم."
+          onRetry={() => {
+            setFailed(false)
+            setAttempt((n) => n + 1)
+          }}
+        />
+      ) : null}
 
       {data === null && !failed ? <LoadingStack rows={3} /> : null}
 
@@ -231,15 +241,13 @@ export function HomeView({ who, onOpen }: { who: string; onOpen: (view: View) =>
                 ))}
               </div>
             )}
-            <button
-              type="button"
-              className="btn btn-ghost btn-block"
+            <Button tone="ghost" block
               style={{ marginTop: 10 }}
               onClick={() => onOpen({ name: 'shopping' })}
             >
               دیدن سبد
               <IconChevronLeft size={15} />
-            </button>
+            </Button>
           </section>
         </>
       ) : null}

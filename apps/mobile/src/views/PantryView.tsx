@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { readJson } from '../lib/api'
 import { relativeFreshness, reasonLabel, tintForName, toman, unitLabel } from '../lib/format'
 import { IconChevronLeft, IconMinus, IconPlus } from '../lib/icons'
-import { BlockHead, EmptyCard, LoadingStack, Meter } from '../components/ui'
+import { BlockHead, LoadingStack, Meter } from '../components/ui'
+import { EmptyState, ErrorState } from '../components/controls'
 import { CaptureButton } from '../components/CaptureButton'
 import { usePrefs } from '../prefs'
 import type { Movement, Stock, View } from '../lib/types'
@@ -83,13 +84,21 @@ export function PantryView({ onOpen }: { onOpen: (view: View) => void }) {
         </CaptureButton>
       </div>
 
-      {failed ? <p className="status">یخچال را نتوانستیم بخوانیم.</p> : null}
+      {failed ? (
+        <ErrorState
+          body="یخچال را نتوانستیم بخوانیم."
+          onRetry={() => {
+            setFailed(false)
+            void load()
+          }}
+        />
+      ) : null}
       {data === null && !failed ? <LoadingStack rows={4} /> : null}
 
       {data ? (
         <>
           {data.stocks.length === 0 ? (
-            <EmptyCard title="یخچال خالی است" body="با عکس محصول اولین قلم‌ها را اضافه کن." />
+            <EmptyState title="یخچال خالی است" body="با عکس محصول اولین قلم‌ها را اضافه کن." />
           ) : (
             <div className="shelves">
               {rows.map((row, index) => (

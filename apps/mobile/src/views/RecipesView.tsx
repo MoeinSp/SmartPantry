@@ -3,6 +3,7 @@ import { readJson } from '../lib/api'
 import { difficultyLabel, toman } from '../lib/format'
 import { IconClock, IconFlame } from '../lib/icons'
 import { LoadingStack, Ring, Segment } from '../components/ui'
+import { ErrorState } from '../components/controls'
 import type { RecipeSummary, View } from '../lib/types'
 
 function ready(recipe: RecipeSummary): boolean {
@@ -18,6 +19,7 @@ type Filter = 'all' | 'quick' | 'ready'
 export function RecipesView({ onOpen }: { onOpen: (view: View) => void }) {
   const [recipes, setRecipes] = useState<RecipeSummary[] | null>(null)
   const [failed, setFailed] = useState(false)
+  const [attempt, setAttempt] = useState(0)
   const [filter, setFilter] = useState<Filter>('all')
   const [query, setQuery] = useState('')
 
@@ -33,7 +35,7 @@ export function RecipesView({ onOpen }: { onOpen: (view: View) => void }) {
     return () => {
       active = false
     }
-  }, [])
+  }, [attempt])
 
   const needle = query.trim()
   const visible = (recipes ?? []).filter((recipe) => {
@@ -59,7 +61,15 @@ export function RecipesView({ onOpen }: { onOpen: (view: View) => void }) {
         </div>
       </div>
 
-      {failed ? <p className="status">دستورها را نتوانستیم بخوانیم.</p> : null}
+      {failed ? (
+        <ErrorState
+          body="دستورها را نتوانستیم بخوانیم."
+          onRetry={() => {
+            setFailed(false)
+            setAttempt((n) => n + 1)
+          }}
+        />
+      ) : null}
       {recipes === null && !failed ? <LoadingStack rows={4} /> : null}
 
       {recipes ? (

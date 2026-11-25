@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { readJson, sendJson } from '../lib/api'
 import { difficultyLabel, toman, unitLabel } from '../lib/format'
 import { IconAlert, IconCheck, IconFlame, IconLeaf } from '../lib/icons'
-import { BlockHead, LoadingStack, Ring } from '../components/ui'
+import { BlockHead, LoadingStack, Ring, Status, Button } from '../components/ui'
+import { ErrorState } from '../components/controls'
 import { loadPrefs } from '../prefs'
 import type { RecipeDetail, RecipeItem, View } from '../lib/types'
 
@@ -27,6 +28,7 @@ function steps(text: string): string[] {
 export function RecipeDetailView({ id, onOpen }: { id: number; onOpen: (view: View) => void }) {
   const [loaded, setLoaded] = useState<{ id: number; row: RecipeDetail } | null>(null)
   const [failure, setFailure] = useState<number | null>(null)
+  const [attempt, setAttempt] = useState(0)
   const [error, setError] = useState('')
   const [pending, setPending] = useState(false)
   const [armed, setArmed] = useState(false)
@@ -43,7 +45,7 @@ export function RecipeDetailView({ id, onOpen }: { id: number; onOpen: (view: Vi
     return () => {
       active = false
     }
-  }, [id])
+  }, [id, attempt])
 
   /** فقط دستور همین شناسه نمایش داده می‌شود؛ تا رسیدن داده، پوستهٔ بارگذاری می‌ماند. */
   const recipe = loaded && loaded.id === id ? loaded.row : null
@@ -76,7 +78,15 @@ export function RecipeDetailView({ id, onOpen }: { id: number; onOpen: (view: Vi
 
   return (
     <>
-      {failed ? <p className="status">این دستور را نتوانستیم بخوانیم.</p> : null}
+      {failed ? (
+        <ErrorState
+          body="این دستور را نتوانستیم بخوانیم."
+          onRetry={() => {
+            setFailure(null)
+            setAttempt((n) => n + 1)
+          }}
+        />
+      ) : null}
       {recipe === null && !failed ? <LoadingStack rows={3} /> : null}
 
       {recipe ? (
@@ -162,18 +172,15 @@ export function RecipeDetailView({ id, onOpen }: { id: number; onOpen: (view: Vi
             </ul>
           </section>
 
-          {error ? <p className="status">{error}</p> : null}
+          {error ? <Status>{error}</Status> : null}
 
           <div className="block">
-            <button
-              type="button"
-              className="btn btn-accent btn-block btn-lg"
+            <Button tone="accent" block size="lg"
               disabled={!canCook || pending}
-              onClick={cook}
-            >
+              onClick={cook}>
               <IconFlame size={17} />
               {pending ? 'در حال ثبت' : armed ? 'حتماً بپز' : canCook ? 'با این مقدار بپز' : 'مواد لازم کامل نیست'}
-            </button>
+            </Button>
             <p className="cook-note" style={{ marginTop: 10 }}>
               {canCook
                 ? 'فقط مواد لازم از یخچال کم می‌شود؛ هرچه زیر آستانه برود خودش به سبد خرید می‌رود.'
