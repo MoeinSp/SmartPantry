@@ -26,14 +26,13 @@ from app.modules.vision.ocr import OcrTextReader
 from app.modules.vision.service import VisionService
 from app.seed.checks import validate_seed
 
-_PHOTO_DIR = Path(__file__).resolve().parents[1] / "data" / "photos"
-
-
 def build_services(
     kind: Literal["memory", "postgres"],
     database_url: str,
+    media_dir: Path | None = None,
 ) -> tuple[CatalogService, RecipeService, ShoppingService, PantryService, MediaService, VisionService, IdentityService]:
     validate_seed()
+    photo_dir = media_dir or Path(__file__).resolve().parents[1] / "data" / "photos"
     if kind == "memory":
         catalog_repo = MemoryIngredientCatalog()
         recipe_repo = MemoryRecipeBook()
@@ -48,7 +47,7 @@ def build_services(
         store_repo = PostgresStoreDirectory(database_url)
         lines = PostgresShoppingList(database_url)
         ledger = PostgresPantryLedger(database_url)
-        photos = PostgresPhotoStore(database_url, _PHOTO_DIR)
+        photos = PostgresPhotoStore(database_url, photo_dir)
         accounts = IdentityService(PostgresAccountDirectory(database_url))
     else:
         raise ValueError(f"unknown repository {kind}")

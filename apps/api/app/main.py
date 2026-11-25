@@ -2,6 +2,7 @@ from typing import Literal
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from app.composition import build_services
 from app.modules.catalog import router as catalog_router
@@ -12,7 +13,10 @@ from app.modules.recipes import router as recipes_router
 from app.modules.registry import MODULES
 from app.modules.shopping import router as shopping_router
 from app.modules.vision import router as vision_router
-from app.shared.config import get_settings
+from app.shared.config import APP_VERSION, get_settings
+from app.shared.error_handlers import install_error_handlers
+from app.shared.observability import REQUEST_ID_HEADER, RequestContextMiddleware, configure_logging
+from app.shared.pagination import TOTAL_COUNT_HEADER
 
 _ROUTERS = {
     "identity": identity_router,
@@ -27,11 +31,16 @@ _ROUTERS = {
 
 def create_app(repository: Literal["memory", "postgres"] | None = None) -> FastAPI:
     settings = get_settings()
+    configure_logging(settings.log_level, settings.log_json)
+    kind = repository or settings.repository
     catalog, recipes, shopping, pantry, media, vision, accounts = build_services(
-        repository or settings.repository,
+        kind,
         settings.database_url,
+        settings.media_dir,
     )
-    app = FastAPI(title="SmartPantry", version="0.1.0")
+    app = FastAPI(title="SmartPantry", version=APP_VERSION)
+    app.state.repository = kind
+    app.state.database_url = settings.database_url
     app.state.catalog = catalog
     app.state.recipes = recipes
     app.state.shopping = shopping
@@ -39,27 +48,35 @@ def create_app(repository: Literal["memory", "postgres"] | None = None) -> FastA
     app.state.media = media
     app.state.vision = vision
     app.state.accounts = accounts
+
+    install_error_handlers(app)
+    # Added last so it runs first: CORS headers must wrap every response,
+    # and the request id must exist before any handler logs.
+    app.add_middleware(RequestContextMiddleware)
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=[
-            "http://localhost:5173",
-            "http://localhost",
-            "https://localhost",
-            "capacitor://localhost",
-            "https://test1.spayerx.ir",
-            "http://test1.spayerx.ir",
-        ],
+        allow_origins=settings.cors_origin_list,
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
+        expose_headers=[REQUEST_ID_HEADER, TOTAL_COUNT_HEADER],
     )
 
     for module in MODULES:
         app.include_router(_ROUTERS[module.name], prefix=f"/api/{module.name}", tags=[module.name])
 
     @app.get("/health")
-    def health() -> dict:
-        return {"status": "ok"}
+    def health() -> JSONResponse:
+        checks = {"database": _database_check(kind, settings.database_url)}
+        healthy = all(value in ("ok", "skipped") for value in checks.values())
+        return JSONResponse(
+            status_code=200 if healthy else 503,
+            content={"status": "ok" if healthy else "degraded", "checks": checks},
+        )
+
+    @app.get("/version")
+    def version() -> dict:
+        return {"version": APP_VERSION, "environment": settings.environment, "repository": kind}
 
     @app.get("/architecture")
     def architecture() -> dict:
@@ -70,6 +87,19 @@ def create_app(repository: Literal["memory", "postgres"] | None = None) -> FastA
         }
 
     return app
+
+
+def _database_check(kind: str, database_url: str) -> str:
+    if kind != "postgres":
+        return "skipped"
+    try:
+        import psycopg
+
+        with psycopg.connect(database_url, connect_timeout=2) as conn:
+            conn.execute("SELECT 1")
+        return "ok"
+    except Exception:  # noqa: BLE001 - any failure means the dependency is down
+        return "error"
 
 
 app = create_app()

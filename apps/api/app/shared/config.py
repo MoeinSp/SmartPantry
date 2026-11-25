@@ -1,7 +1,25 @@
+from functools import cached_property
 from pathlib import Path
 from typing import Literal
 
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+APP_VERSION = "0.2.0"
+
+_DEV_SECRET = "smartpantry-dev-secret"
+_DEFAULT_ORIGINS = ",".join(
+    [
+        "http://localhost:5173",
+        "http://localhost",
+        "https://localhost",
+        "capacitor://localhost",
+        "https://test1.spayerx.ir",
+        "http://test1.spayerx.ir",
+    ]
+)
+_API_ROOT = Path(__file__).resolve().parents[2]
+
 
 def _env_files() -> tuple[str, ...]:
     here = Path(__file__).resolve()
@@ -13,14 +31,31 @@ def _env_files() -> tuple[str, ...]:
 
 
 class Settings(BaseSettings):
+    environment: Literal["development", "test", "production"] = "development"
     database_url: str = "postgresql://smartpantry:smartpantry@localhost:5432/smartpantry"
     repository: Literal["memory", "postgres"] = "memory"
-    auth_secret: str = "smartpantry-dev-secret"
+    auth_secret: str = _DEV_SECRET
+    # Comma-separated so it stays readable in .env files and compose.
+    cors_origins: str = _DEFAULT_ORIGINS
+    log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
+    log_json: bool = True
+    media_dir: Path = _API_ROOT / "data" / "photos"
 
     model_config = SettingsConfigDict(
         env_file=_env_files(),
         extra="ignore",
     )
+
+    @model_validator(mode="after")
+    def _production_needs_real_secret(self) -> "Settings":
+        # A shared default secret would let anyone mint tokens for any user.
+        if self.environment == "production" and (self.auth_secret == _DEV_SECRET or len(self.auth_secret) < 32):
+            raise ValueError("AUTH_SECRET must be set to at least 32 characters in production")
+        return self
+
+    @cached_property
+    def cors_origin_list(self) -> list[str]:
+        return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
 
 
 def get_settings() -> Settings:

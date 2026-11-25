@@ -1,12 +1,13 @@
 from typing import Literal
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import BaseModel
 
 from app.shared.users import current_user
 from app.modules.pantry.service import ItemIn, MovementOut, PantryService, StockOut
 from app.shared.errors import BadRequestError, ConflictError, NotFoundError
 from app.shared.module_routes import attach_boundary
+from app.shared.pagination import PageParams
 from fastapi import Depends
 
 router = APIRouter()
@@ -40,18 +41,30 @@ def _http(exc: Exception) -> None:
 
 
 @router.get("/stocks", response_model=list[StockOut])
-def list_stocks(request: Request, user_id: int = Depends(current_user)) -> list[StockOut]:
+def list_stocks(
+    request: Request,
+    response: Response,
+    page: PageParams = Depends(),
+    user_id: int = Depends(current_user),
+) -> list[StockOut]:
     try:
-        return _service(request).list_stocks(user_id)
+        rows = _service(request).list_stocks(user_id)
+        return page.apply(rows, response, {"name": lambda r: r.name_fa, "quantity": lambda r: float(r.quantity)})
     except (NotFoundError, BadRequestError, ConflictError) as exc:
         _http(exc)
         raise
 
 
 @router.get("/transactions", response_model=list[MovementOut])
-def list_transactions(request: Request, user_id: int = Depends(current_user)) -> list[MovementOut]:
+def list_transactions(
+    request: Request,
+    response: Response,
+    page: PageParams = Depends(),
+    user_id: int = Depends(current_user),
+) -> list[MovementOut]:
     try:
-        return _service(request).list_transactions(user_id)
+        rows = _service(request).list_transactions(user_id)
+        return page.apply(rows, response, {"id": lambda r: r.tx_id, "name": lambda r: r.name_fa})
     except (NotFoundError, BadRequestError, ConflictError) as exc:
         _http(exc)
         raise

@@ -1,8 +1,9 @@
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 
 from app.modules.shopping.service import BasketOut, LineOut, ShoppingService, StoreOut, StorePriceOut
 from app.shared.errors import NotFoundError
 from app.shared.module_routes import attach_boundary
+from app.shared.pagination import PageParams
 from app.shared.users import current_user
 
 router = APIRouter()
@@ -27,8 +28,14 @@ def list_prices(store_id: int, request: Request) -> list[StorePriceOut]:
 
 
 @router.get("/lines", response_model=list[LineOut])
-def list_lines(request: Request, user_id: int = Depends(current_user)) -> list[LineOut]:
-    return _service(request).list_lines(user_id)
+def list_lines(
+    request: Request,
+    response: Response,
+    page: PageParams = Depends(),
+    user_id: int = Depends(current_user),
+) -> list[LineOut]:
+    rows = _service(request).list_lines(user_id)
+    return page.apply(rows, response, {"name": lambda r: r.name_fa})
 
 
 @router.get("/baskets", response_model=list[BasketOut])

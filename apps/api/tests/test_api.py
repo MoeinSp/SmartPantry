@@ -7,7 +7,7 @@ from app.modules.registry import MODULES
 def test_health() -> None:
     response = TestClient(create_app()).get("/health")
     assert response.status_code == 200
-    assert response.json() == {"status": "ok"}
+    assert response.json() == {"status": "ok", "checks": {"database": "skipped"}}
 
 
 def test_architecture_lists_modules_in_dependency_order() -> None:
