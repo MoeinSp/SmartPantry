@@ -40,6 +40,13 @@ class Settings(BaseSettings):
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
     log_json: bool = True
     media_dir: Path = _API_ROOT / "data" / "photos"
+    # OCR: auto | tesseract | llm | winrt | none. Docker uses tesseract (fas+eng).
+    ocr_provider: Literal["auto", "tesseract", "llm", "winrt", "none"] = "auto"
+    ocr_languages: str = "fas+eng"
+    # OpenAI-compatible endpoint for the llm OCR provider and the assistant.
+    llm_base_url: str | None = None
+    llm_api_key: str | None = None
+    llm_model: str = "gpt-4o-mini"
 
     model_config = SettingsConfigDict(
         env_file=_env_files(),

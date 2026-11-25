@@ -69,3 +69,37 @@ def test_a_printed_english_label_is_matched_without_changing_stock() -> None:
 def test_english_names_do_not_match_inside_other_words() -> None:
     found = match_text("price 10\nrice 2", list(INGREDIENTS), "receipt")
     assert [item.ingredient_id for item in found] == [None, BY_KEY["rice"].ingredient_id]
+
+
+def test_units_are_converted_to_the_ingredient_unit() -> None:
+    rice = match_text("برنج ۲ کیلو", list(INGREDIENTS), "receipt")
+    assert rice[0].ingredient_id == BY_KEY["rice"].ingredient_id
+    assert rice[0].quantity == Decimal("2000")
+
+    milk = match_text("شیر 1.5 لیتر", list(INGREDIENTS), "receipt")
+    assert milk[0].quantity == Decimal("1500")
+
+    # Grams can't become pieces, so the quantity is left for the user.
+    eggs = match_text("تخم مرغ 500 گرم", list(INGREDIENTS), "receipt")
+    assert eggs[0].ingredient_id == BY_KEY["egg"].ingredient_id
+    assert eggs[0].quantity is None
+
+
+def test_receipt_prices_are_not_quantities() -> None:
+    found = match_text("ماست ۹۰۰ گرم ۸۵٬۰۰۰\nنان 3 x 12000\nپنیر 250000", list(INGREDIENTS), "receipt")
+    yogurt, bread, cheese = found
+    assert (yogurt.quantity, yogurt.price) == (Decimal("900"), Decimal("85000"))
+    assert (bread.quantity, bread.price) == (Decimal("3"), Decimal("12000"))
+    assert (cheese.quantity, cheese.price) == (None, Decimal("250000"))
+
+
+def test_misspelled_names_match_with_lower_confidence() -> None:
+    found = match_text("زعفرن 2", list(INGREDIENTS), "receipt")
+    assert found[0].ingredient_id == BY_KEY["saffron"].ingredient_id
+    assert 0.3 < found[0].confidence < 0.95
+
+
+def test_half_space_and_arabic_letters_are_folded() -> None:
+    found = match_text("سيب‌زميني 4", list(INGREDIENTS), "receipt")
+    assert found[0].ingredient_id == BY_KEY["potato"].ingredient_id
+    assert found[0].quantity == Decimal("4")

@@ -8,6 +8,7 @@ from app.modules.media.contracts import PhotoStore
 from app.modules.media.images import require_image
 from app.modules.vision.contracts import DetectedItem, DetectionKind
 from app.modules.vision.matching import match_text
+from app.modules.vision.providers import provider_label
 from app.shared.errors import BadRequestError, NotFoundError
 from app.shared.numbers import exact_number
 
@@ -26,6 +27,7 @@ class CandidateOut(BaseModel):
     quantity: str | None
     unit: str | None
     confidence: str
+    price: str | None = None
 
 
 class InspectionOut(BaseModel):
@@ -33,6 +35,7 @@ class InspectionOut(BaseModel):
     kind: DetectionKind
     status: InspectionStatus
     note: str
+    provider: str = "none"
     items: list[CandidateOut]
 
 
@@ -58,7 +61,14 @@ class VisionService:
         text, failed = self._read(photo.content)
         items = [_candidate(detected, self._catalog) for detected in match_text(text, self._catalog.list_ingredients(), kind)]
         status, note = _status(kind, items, failed)
-        return InspectionOut(photo_id=photo_id, kind=kind, status=status, note=note, items=items)
+        return InspectionOut(
+            photo_id=photo_id,
+            kind=kind,
+            status=status,
+            note=note,
+            provider=provider_label(self._reader),
+            items=items,
+        )
 
     def _read(self, content: bytes) -> tuple[str, bool]:
         if self._reader is None:
@@ -78,6 +88,7 @@ def _candidate(detected: DetectedItem, catalog: IngredientCatalog) -> CandidateO
         quantity=exact_number(detected.quantity),
         unit=None if ingredient is None else ingredient.unit,
         confidence=exact_number(Decimal(str(detected.confidence))) or "0",
+        price=exact_number(detected.price),
     )
 
 

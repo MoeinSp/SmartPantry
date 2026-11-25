@@ -22,7 +22,7 @@ from app.modules.shopping.memory_lines import MemoryShoppingList
 from app.modules.shopping.postgres import PostgresStoreDirectory
 from app.modules.shopping.postgres_lines import PostgresShoppingList
 from app.modules.shopping.service import ShoppingService
-from app.modules.vision.ocr import OcrTextReader
+from app.modules.vision.providers import build_reader
 from app.modules.vision.service import VisionService
 from app.seed.checks import validate_seed
 from app.shopping_ports import PantryReceiver, RecipeBookSource
@@ -31,6 +31,7 @@ def build_services(
     kind: Literal["memory", "postgres"],
     database_url: str,
     media_dir: Path | None = None,
+    reader=None,
 ) -> tuple[CatalogService, RecipeService, ShoppingService, PantryService, MediaService, VisionService, IdentityService]:
     validate_seed()
     photo_dir = media_dir or Path(__file__).resolve().parents[1] / "data" / "photos"
@@ -63,5 +64,5 @@ def build_services(
     )
     recipes = RecipeService(recipe_repo, catalog_repo, ledger, photos, ShoppingLowStockSink(lines))
     media = MediaService(photos)
-    vision = VisionService(photos, catalog_repo, OcrTextReader())
+    vision = VisionService(photos, catalog_repo, reader if reader is not None else build_reader("auto"))
     return catalog, recipes, shopping, pantry, media, vision, accounts

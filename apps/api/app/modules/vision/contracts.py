@@ -13,6 +13,8 @@ class DetectedItem:
     unit: str | None
     confidence: float
     kind: DetectionKind
+    # Line price read from a receipt, in rials as printed. None when not found.
+    price: Decimal | None = None
 
 
 class VisionPipeline(Protocol):

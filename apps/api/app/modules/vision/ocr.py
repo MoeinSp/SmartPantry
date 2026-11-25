@@ -16,14 +16,14 @@ class OcrTextReader:
         return self._engine is not None
 
     def read(self, content: bytes) -> str:
-        if not _worth_reading(content):
+        if not worth_reading(content):
             return ""
         if self._engine is None:
             raise RuntimeError("ocr engine is not available")
         return self._engine(content).strip()
 
 
-def _worth_reading(content: bytes) -> bool:
+def worth_reading(content: bytes) -> bool:
     try:
         require_image(content, _content_type(content))
         with Image.open(io.BytesIO(content)) as image:

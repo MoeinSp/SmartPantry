@@ -13,6 +13,7 @@ from app.modules.recipes import router as recipes_router
 from app.modules.registry import MODULES
 from app.modules.shopping import router as shopping_router
 from app.modules.vision import router as vision_router
+from app.modules.vision.providers import build_reader
 from app.shared.config import APP_VERSION, get_settings
 from app.shared.error_handlers import install_error_handlers
 from app.shared.observability import REQUEST_ID_HEADER, RequestContextMiddleware, configure_logging
@@ -37,6 +38,13 @@ def create_app(repository: Literal["memory", "postgres"] | None = None) -> FastA
         kind,
         settings.database_url,
         settings.media_dir,
+        build_reader(
+            settings.ocr_provider,
+            tesseract_languages=settings.ocr_languages,
+            llm_base_url=settings.llm_base_url,
+            llm_api_key=settings.llm_api_key,
+            llm_model=settings.llm_model,
+        ),
     )
     app = FastAPI(title="SmartPantry", version=APP_VERSION)
     app.state.repository = kind
