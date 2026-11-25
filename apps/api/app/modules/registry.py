@@ -46,9 +46,9 @@ MODULES: tuple[ModuleBoundary, ...] = (
     ),
     ModuleBoundary(
         "pantry",
-        ("pantry.stocks", "pantry.inventory_transactions"),
+        ("pantry.stocks", "pantry.inventory_transactions", "pantry.locations", "pantry.batches", "pantry.barcodes"),
         ("identity", "catalog", "media"),
-        "On-hand stock and the atomic inventory ledger.",
+        "Storage locations, dated stock batches (FEFO), barcodes and the atomic inventory ledger.",
     ),
     ModuleBoundary(
         "recipes",

@@ -3,11 +3,13 @@ from pathlib import Path
 
 from app.modules.registry import MODULES
 
-_SCHEMA = Path(__file__).resolve().parents[1] / "db" / "schema.sql"
+_DB = Path(__file__).resolve().parents[1] / "db"
+# Schema files in migration order; seed.sql holds data only.
+_SCHEMA_FILES = ("schema.sql", "pantry_pro.sql")
 
 
 def _sql() -> str:
-    return _SCHEMA.read_text(encoding="utf-8")
+    return "\n".join((_DB / name).read_text(encoding="utf-8") for name in _SCHEMA_FILES)
 
 
 def test_every_owned_table_is_created() -> None:
@@ -49,3 +51,9 @@ def test_coverage_view_keeps_missing_ingredients() -> None:
     assert "CREATE OR REPLACE VIEW recipes.vw_recipe_pantry_coverage" in sql
     assert "LEFT JOIN pantry.stocks" in sql
     assert "shopping.fn_lowest_baskets" in sql
+
+
+def test_batches_cannot_hold_nothing_and_waste_removes_stock() -> None:
+    sql = _sql()
+    assert "quantity NUMERIC(12, 3) NOT NULL CHECK (quantity > 0)" in sql
+    assert "(reason::text = 'WASTE' AND delta_qty < 0)" in sql

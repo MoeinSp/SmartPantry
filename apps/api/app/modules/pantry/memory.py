@@ -1,78 +1,94 @@
-from decimal import Decimal
+"""In-memory pantry storage for tests and the demo. Same rules as Postgres via PantryState."""
 
-from app.modules.pantry.ledger import Movement, StockRow
+import copy
+import threading
+from collections.abc import Callable
+from decimal import Decimal
+from typing import TypeVar
+
+from app.modules.pantry.engine import DEFAULT_LOCATIONS, PantryState
+from app.modules.pantry.ledger import Batch, Location, Movement, StockRow
 from app.modules.pantry.seed_data import DEMO_STOCKS
-from app.shared.errors import ConflictError, NotFoundError
+
+T = TypeVar("T")
 
 
 class MemoryPantryLedger:
     def __init__(self) -> None:
-        self._stocks: dict[tuple[int, int], StockRow] = {
-            (user_id, ingredient_id): StockRow(ingredient_id, quantity, threshold)
-            for user_id, ingredient_id, quantity, threshold in DEMO_STOCKS
-        }
+        self._lock = threading.RLock()
+        self._counters = {"location": 0, "batch": 0, "tx": 0}
+        self._locations: dict[int, dict[int, Location]] = {}
+        self._batches: dict[int, dict[int, Batch]] = {}
+        self._thresholds: dict[int, dict[int, Decimal]] = {}
+        self._barcodes: dict[int, dict[str, int]] = {}
         self._movements: list[Movement] = []
-        self._next_tx = 1
+        for user_id, ingredient_id, quantity, threshold in DEMO_STOCKS:
+            locations = self._ensure_locations(user_id)
+            fridge = min(loc.location_id for loc in locations.values() if loc.kind == "fridge")
+            batch_id = self._allocate("batch")
+            self._batches.setdefault(user_id, {})[batch_id] = Batch(
+                batch_id, user_id, ingredient_id, fridge, quantity, None, None
+            )
+            self._thresholds.setdefault(user_id, {})[ingredient_id] = threshold
+
+    def _allocate(self, kind: str) -> int:
+        self._counters[kind] += 1
+        return self._counters[kind]
+
+    def _ensure_locations(self, user_id: int) -> dict[int, Location]:
+        locations = self._locations.setdefault(user_id, {})
+        if not locations:
+            for name, kind in DEFAULT_LOCATIONS:
+                location_id = self._allocate("location")
+                locations[location_id] = Location(location_id, user_id, name, kind)
+        return locations
+
+    def _state(self, user_id: int, allocate: Callable[[str], int]) -> PantryState:
+        return PantryState(
+            user_id=user_id,
+            locations=dict(self._locations.get(user_id, {})),
+            batches=dict(self._batches.get(user_id, {})),
+            thresholds=dict(self._thresholds.get(user_id, {})),
+            barcodes=dict(self._barcodes.get(user_id, {})),
+            allocate=allocate,
+        )
+
+    # ---- reads -----------------------------------------------------------
+
+    def snapshot(self, user_id: int) -> PantryState:
+        with self._lock:
+            self._ensure_locations(user_id)
+
+            def refuse(kind: str) -> int:
+                raise RuntimeError("a snapshot is read-only")
+
+            return self._state(user_id, refuse)
 
     def list_stocks(self, user_id: int) -> list[StockRow]:
-        return [row for (owner, _), row in self._stocks.items() if owner == user_id]
+        return self.snapshot(user_id).stock_rows()
 
     def list_transactions(self, user_id: int) -> list[Movement]:
-        return [row for row in reversed(self._movements) if row.user_id == user_id]
+        with self._lock:
+            return [row for row in reversed(self._movements) if row.user_id == user_id]
 
-    def apply_restock(
-        self,
-        user_id: int,
-        photo_id: int | None,
-        reason: str,
-        items: list[tuple[int, Decimal]],
-    ) -> None:
-        for ingredient_id, qty in items:
-            key = (user_id, ingredient_id)
-            current = self._stocks.get(key)
-            quantity = qty if current is None else current.quantity + qty
-            threshold = Decimal("1") if current is None else current.min_threshold
-            expires_on = None if current is None else current.expires_on
-            self._stocks[key] = StockRow(ingredient_id, quantity, threshold, expires_on)
-            self._record(user_id, ingredient_id, None, qty, photo_id, reason)
+    # ---- writes ----------------------------------------------------------
 
-    def apply_cook(
-        self,
-        user_id: int,
-        recipe_id: int | None,
-        photo_id: int | None,
-        items: list[tuple[int, Decimal]],
-    ) -> None:
-        planned: list[tuple[int, Decimal, StockRow]] = []
-        for ingredient_id, qty in items:
-            current = self._stocks.get((user_id, ingredient_id))
-            if current is None:
-                raise NotFoundError(f"ingredient {ingredient_id} is not in the pantry")
-            if current.quantity < qty:
-                raise ConflictError(
-                    f"insufficient stock for ingredient {ingredient_id} "
-                    f"(have {current.quantity}, need {qty})"
-                )
-            planned.append((ingredient_id, qty, current))
-        for ingredient_id, qty, current in planned:
-            self._stocks[(user_id, ingredient_id)] = StockRow(
-                ingredient_id,
-                current.quantity - qty,
-                current.min_threshold,
-                current.expires_on,
-            )
-            self._record(user_id, ingredient_id, recipe_id, -qty, photo_id, "PHOTO_COOK")
+    def change(self, user_id: int, apply: Callable[[PantryState], T]) -> T:
+        with self._lock:
+            self._ensure_locations(user_id)
+            counters = copy.copy(self._counters)
 
-    def _record(
-        self,
-        user_id: int,
-        ingredient_id: int,
-        recipe_id: int | None,
-        delta_qty: Decimal,
-        photo_id: int | None,
-        reason: str,
-    ) -> None:
-        self._movements.append(
-            Movement(self._next_tx, user_id, ingredient_id, recipe_id, delta_qty, photo_id, reason)
-        )
-        self._next_tx += 1
+            def allocate(kind: str) -> int:
+                counters[kind] += 1
+                return counters[kind]
+
+            state = self._state(user_id, allocate)
+            result = apply(state)
+            # apply succeeded: commit everything at once.
+            self._counters = counters
+            self._locations[user_id] = state.locations
+            self._batches[user_id] = state.batches
+            self._thresholds[user_id] = state.thresholds
+            self._barcodes[user_id] = state.barcodes
+            self._movements.extend(state.movements)
+            return result
