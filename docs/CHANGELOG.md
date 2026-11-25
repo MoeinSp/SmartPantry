@@ -1,5 +1,18 @@
 # Changelog
 
+## Phase 5: recipes and catalog (mobile)
+
+- Recipes screen with search and filters (time, difficulty, tags, "only with what
+  I have", favorites, mine) and smart suggestions on the home screen.
+- Recipe detail: pantry coverage, servings stepper that rescales quantities,
+  nutrition per serving, favorite, rating and note, missing items to the cart.
+- "I cooked it" with a preview of what leaves the pantry, and Undo from the toast.
+- Cooking mode: one step at a time in large type, several timers at once that
+  keep time from the wall clock, and the screen kept awake (Wake Lock).
+- Personal recipe form: create, edit and delete, with ingredients, steps and
+  step timers.
+- Timer clocks follow the user's Persian/Latin digit setting.
+
 ## Phase 5: recipes and catalog (API)
 
 ### Catalog
