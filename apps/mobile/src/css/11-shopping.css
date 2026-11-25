@@ -1,0 +1,95 @@
+/* Phase 6 shopping: list tabs, grouped items with animated checks, sheets, budget and price chart. */
+
+.sh-lists { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin-bottom: 10px; }
+.sh-lists button {
+  display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+  padding: 7px 14px; border: 0; border-radius: 999px; cursor: pointer;
+  background: var(--surface-2, var(--line)); color: var(--ink-2);
+  font: inherit; font-size: calc(12.5px * var(--t)); font-weight: 650;
+}
+.sh-lists button[aria-selected='true'] { background: var(--accent); color: var(--on-accent); }
+.sh-lists button em { font-style: normal; font-size: calc(11px * var(--t)); opacity: .8; }
+.sh-lists .sh-new { padding: 7px 10px; }
+
+.sh-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: var(--gap); }
+.sh-actions .btn { display: inline-flex; align-items: center; gap: 4px; }
+
+.sh-plans { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: var(--gap); }
+.sh-plans > span {
+  display: inline-flex; align-items: center; gap: 4px; padding: 3px 4px 3px 10px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent-deep); font-size: calc(11.5px * var(--t)); font-weight: 650;
+}
+.sh-plans button { border: 0; background: none; color: inherit; cursor: pointer; padding: 2px; display: inline-flex; }
+
+.sh-group h2 { margin: var(--gap) 0 6px; font-size: calc(12px * var(--t)); font-weight: 700; color: var(--muted); }
+.sh-item { display: flex !important; align-items: center; gap: 10px; }
+.sh-item.done .sh-name strong { text-decoration: line-through; color: var(--muted); }
+.sh-name { flex: 1; display: grid; gap: 2px; min-width: 0; }
+.sh-name small { font-size: calc(11px * var(--t)); color: var(--muted); }
+.sh-check {
+  flex: 0 0 24px; width: 24px; height: 24px; display: grid; place-items: center; cursor: pointer;
+  border-radius: 8px; border: 2px solid var(--line-strong); background: transparent; color: var(--on-accent);
+  transition: background .18s var(--ease), border-color .18s var(--ease);
+}
+.sh-item.done .sh-check { background: var(--good); border-color: var(--good); }
+.sh-icon {
+  display: inline-grid; place-items: center; width: 30px; height: 30px; border: 0; border-radius: 10px;
+  background: transparent; color: var(--muted); cursor: pointer;
+}
+.sh-price {
+  border: 0; background: var(--surface-3, var(--line)); color: var(--ink-2); cursor: pointer; border-radius: 8px;
+  padding: 3px 8px; font: inherit; font-size: calc(11.5px * var(--t)); font-weight: 650;
+}
+
+.sh-footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: var(--gap); }
+.sh-footer-actions { display: flex; gap: 6px; }
+.sh-footer .btn { display: inline-flex; align-items: center; gap: 4px; }
+
+.sh-hits, .sh-stores, .sh-checkout, .sh-cats { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.sh-hits button {
+  width: 100%; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 8px; text-align: start;
+  padding: 10px 12px; border: 0; border-radius: var(--r-md); cursor: pointer;
+  background: var(--surface); box-shadow: 0 0 0 1px var(--line); color: var(--ink); font: inherit;
+}
+.sh-hits small { grid-column: 1; font-size: calc(11px * var(--t)); color: var(--muted); }
+.sh-hits svg { grid-row: 1 / span 2; grid-column: 2; color: var(--accent); }
+
+.sh-stores li {
+  display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: var(--r-md);
+  background: var(--surface); box-shadow: 0 0 0 1px var(--line);
+}
+.sh-stores li.best { box-shadow: 0 0 0 2px var(--accent); }
+.sh-store-name { flex: 1; display: grid; gap: 2px; }
+.sh-store-name small { font-size: calc(11px * var(--t)); color: var(--muted); }
+
+.sh-checkout li {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 6px 8px; padding: 10px 12px; border-radius: var(--r-md);
+  background: var(--surface); box-shadow: 0 0 0 1px var(--line);
+}
+.sh-checkout li > strong { grid-column: 1 / -1; }
+.sh-checkout label { display: grid; gap: 3px; font-size: calc(11px * var(--t)); color: var(--muted); }
+.sh-checkout .field { width: 100%; }
+.sh-toggle { display: flex !important; align-items: center; gap: 6px; }
+.sh-total { margin: 4px 0 0; text-align: end; }
+
+.sh-budget { display: grid; gap: 6px; padding: 14px; border-radius: var(--r-md); background: var(--accent-soft); color: var(--accent-deep); }
+.sh-budget small { font-size: calc(11.5px * var(--t)); }
+.sh-meter { height: 8px; border-radius: 999px; background: var(--surface); overflow: hidden; }
+.sh-meter span { display: block; height: 100%; background: var(--accent); border-radius: inherit; transition: width .3s var(--ease); }
+.sh-meter span.over { background: var(--warn); }
+.sh-inline { display: flex; gap: 6px; }
+.sh-inline .field { flex: 1; }
+.sh-cats li { display: flex; justify-content: space-between; gap: 8px; padding: 6px 2px; border-bottom: 1px solid var(--line); font-size: calc(12.5px * var(--t)); }
+.sh-cats li:last-child { border-bottom: 0; }
+
+.sh-bars { display: flex; align-items: flex-end; gap: 8px; height: 110px; padding-top: 6px; }
+.sh-bars > div { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; }
+.sh-bars span { width: 100%; max-width: 28px; border-radius: 6px 6px 2px 2px; background: var(--accent); }
+.sh-bars small { font-size: calc(10.5px * var(--t)); color: var(--muted); }
+
+.sh-chart { width: 100%; height: 90px; }
+.sh-chart path { fill: none; stroke: var(--accent); stroke-width: 1.6; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sh-check, .sh-meter span { transition: none; }
+}

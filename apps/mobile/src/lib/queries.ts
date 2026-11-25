@@ -1,7 +1,20 @@
 /* Query keys and hooks for every server read, in one place. */
 import { keepPreviousData, useInfiniteQuery, useQuery, type QueryClient } from '@tanstack/react-query'
 import { readJson, readPage } from './api'
-import type { Basket, Ingredient, Movement, RecipeDetail, RecipeSummary, ShoppingLine, Stock } from './types'
+import type {
+  Basket,
+  Budget,
+  Ingredient,
+  ListDetail,
+  Movement,
+  PriceHistory,
+  RecipeDetail,
+  RecipeSummary,
+  ShoppingLine,
+  ShoppingList,
+  SpendingMonth,
+  Stock,
+} from './types'
 
 export type Me = { display_name: string; email: string }
 
@@ -15,6 +28,12 @@ export const keys = {
   recipe: (id: number) => ['recipes', 'detail', id] as const,
   lines: ['shopping', 'lines'] as const,
   baskets: ['shopping', 'baskets'] as const,
+  listBaskets: (listId: number) => ['shopping', 'baskets', listId] as const,
+  lists: ['shopping', 'lists'] as const,
+  list: (listId: number) => ['shopping', 'list', listId] as const,
+  budget: ['shopping', 'budget'] as const,
+  spending: ['shopping', 'spending'] as const,
+  priceHistory: (ingredientId: number) => ['shopping', 'price', ingredientId] as const,
   catalogAll: ['catalog', 'all'] as const,
   catalogPages: (category: string, q: string) => ['catalog', 'pages', category, q] as const,
   catalogSearch: (q: string) => ['catalog', 'search', q] as const,
@@ -38,6 +57,35 @@ export const useLines = () =>
 
 export const useBaskets = () =>
   useQuery({ queryKey: keys.baskets, queryFn: () => readJson<Basket[]>('/api/shopping/baskets') })
+
+export const useLists = () =>
+  useQuery({ queryKey: keys.lists, queryFn: () => readJson<ShoppingList[]>('/api/shopping/lists') })
+
+export const useListDetail = (listId: number | null) =>
+  useQuery({
+    queryKey: keys.list(listId ?? 0),
+    queryFn: () => readJson<ListDetail>(`/api/shopping/lists/${listId}`),
+    enabled: listId !== null,
+  })
+
+export const useListBaskets = (listId: number | null) =>
+  useQuery({
+    queryKey: keys.listBaskets(listId ?? 0),
+    queryFn: () => readJson<Basket[]>(`/api/shopping/baskets?list_id=${listId}`),
+    enabled: listId !== null,
+  })
+
+export const useBudget = () => useQuery({ queryKey: keys.budget, queryFn: () => readJson<Budget>('/api/shopping/budget') })
+
+export const useSpending = () =>
+  useQuery({ queryKey: keys.spending, queryFn: () => readJson<SpendingMonth[]>('/api/shopping/spending?months=6') })
+
+export const usePriceHistory = (ingredientId: number | null) =>
+  useQuery({
+    queryKey: keys.priceHistory(ingredientId ?? 0),
+    queryFn: () => readJson<PriceHistory>(`/api/shopping/prices/${ingredientId}/history`),
+    enabled: ingredientId !== null,
+  })
 
 export const useCatalogAll = () =>
   useQuery({

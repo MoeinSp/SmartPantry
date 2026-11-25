@@ -1,5 +1,34 @@
 # Changelog
 
+## Phase 6: shopping and budget
+
+### API
+- Several shopping lists per user (daily, weekly, party, custom). The default list
+  can't be deleted. Items carry a quantity, a note and a check box. Deleting an
+  item returns it so the client can offer Undo.
+- Planned recipes on a list, with a servings count. "Fill" adds what is below
+  threshold in the pantry and what the planned recipes still need, without
+  duplicating lines.
+- Store comparison per list (the existing basket logic), with store coordinates
+  for a map link.
+- Purchases: the price actually paid, the store, and a direct move into the
+  pantry with a suggested expiry date (today plus shelf life). Bought items are
+  checked off the list.
+- Price history per ingredient: points, store prices, latest, average and change.
+- Monthly budget, plus spending by category and by month (Jalali months).
+- List sharing: a read-only link and plain text, which can be revoked.
+- Migration `0005` (`db/shopping_pro.sql`). Shopping reaches recipes and the
+  pantry only through ports wired in the composition root.
+
+### Mobile
+- List tabs, a new-list sheet, add from catalog search, and items grouped by
+  category with an animated check box and Undo on delete.
+- "Fill from shortages", planning a recipe with a servings count, sharing (system
+  share sheet or copy).
+- Checkout sheet: price paid, quantity, store, to-pantry and expiry for each item.
+- Store comparison with a map link, a price-history chart, and a budget sheet with
+  a meter, a per-category breakdown and a six-month chart.
+
 ## Phase 5: recipes and catalog (mobile)
 
 - Recipes screen with search and filters (time, difficulty, tags, "only with what
