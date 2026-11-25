@@ -1,0 +1,126 @@
+/* ==========================================================================
+   SmartPantry · 06 extras
+   Loading stacks, receipt banner, shop lines, update sheet.
+   ========================================================================== */
+
+.loading-stack {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.capture-slot { display: grid; gap: 8px; }
+
+.capture.cook {
+  background:
+    radial-gradient(120% 92% at 84% -12%, color-mix(in oklab, var(--warn) 46%, transparent), transparent 60%),
+    linear-gradient(168deg, color-mix(in oklab, var(--ink) 84%, var(--warn)), var(--ink));
+}
+
+.receipt-banner { margin-bottom: var(--gap); }
+.receipt-banner .capture { min-height: 96px; }
+
+.shop-lines {
+  display: grid;
+  margin: 0 0 var(--gap);
+  padding: 0;
+  list-style: none;
+}
+
+.shop-lines > li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 10px;
+  align-items: baseline;
+  padding: 11px 0;
+  border-bottom: 1px dashed var(--line-strong);
+}
+
+.shop-lines > li:last-child { border-bottom: 0; }
+.shop-lines .b-name { font-size: calc(13px * var(--t)); font-weight: 680; }
+.shop-lines .b-name small {
+  display: block;
+  margin-top: 2px;
+  color: var(--faint);
+  font-size: calc(10px * var(--t));
+  font-weight: 650;
+}
+.shop-lines .qty {
+  font-size: calc(11.5px * var(--t));
+  font-weight: 700;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.shop-note {
+  padding: 11px 14px;
+  border-radius: var(--r-sm);
+  background: var(--surface-3);
+  color: var(--muted);
+  font-size: calc(11.5px * var(--t));
+  line-height: 1.7;
+  box-shadow: var(--sh-sink);
+}
+
+/* ---------- update sheet ---------- */
+
+.update-offer {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  padding: 22px;
+  background: rgb(12 9 7 / 62%);
+  backdrop-filter: blur(6px);
+  animation: rise .3s var(--ease) both;
+}
+
+.update-card {
+  width: 100%;
+  max-width: 360px;
+  display: grid;
+  gap: 11px;
+  padding: 20px 18px 17px;
+  border-radius: var(--r-lg);
+  background: linear-gradient(180deg, var(--surface), var(--paper) 70%, var(--bg));
+  box-shadow: 0 30px 60px -26px rgb(0 0 0 / 62%), 0 0 0 1px var(--line);
+  text-align: right;
+}
+
+.update-card h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: calc(16px * var(--t));
+  font-weight: 800;
+  letter-spacing: -.025em;
+}
+
+.update-card h2 svg { width: 19px; height: 19px; color: var(--accent); }
+.update-card p { color: var(--muted); font-size: calc(12.5px * var(--t)); line-height: 1.7; }
+
+.update-card .flag {
+  justify-self: start;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: calc(10px * var(--t));
+  font-weight: 780;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--accent-deep);
+  background: var(--accent-soft);
+}
+
+.update-later {
+  padding: 9px;
+  border-radius: 999px;
+  font-size: calc(12px * var(--t));
+  font-weight: 700;
+  color: var(--muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .update-offer { animation: none; }
+}

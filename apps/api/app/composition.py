@@ -1,0 +1,61 @@
+from pathlib import Path
+from typing import Literal
+
+from app.modules.identity.memory import MemoryAccountDirectory
+from app.modules.identity.postgres import PostgresAccountDirectory
+from app.modules.identity.service import IdentityService
+from app.modules.catalog.memory import MemoryIngredientCatalog
+from app.modules.catalog.postgres import PostgresIngredientCatalog
+from app.modules.catalog.service import CatalogService
+from app.modules.media.memory import MemoryPhotoStore
+from app.modules.media.postgres import PostgresPhotoStore
+from app.modules.media.service import MediaService
+from app.modules.pantry.memory import MemoryPantryLedger
+from app.modules.pantry.postgres import PostgresPantryLedger
+from app.modules.pantry.service import PantryService
+from app.modules.recipes.memory import MemoryRecipeBook
+from app.modules.recipes.postgres import PostgresRecipeBook
+from app.modules.recipes.service import RecipeService
+from app.modules.shopping.low_stock import ShoppingLowStockSink
+from app.modules.shopping.memory import MemoryStoreDirectory
+from app.modules.shopping.memory_lines import MemoryShoppingList
+from app.modules.shopping.postgres import PostgresStoreDirectory
+from app.modules.shopping.postgres_lines import PostgresShoppingList
+from app.modules.shopping.service import ShoppingService
+from app.modules.vision.ocr import OcrTextReader
+from app.modules.vision.service import VisionService
+from app.seed.checks import validate_seed
+
+_PHOTO_DIR = Path(__file__).resolve().parents[1] / "data" / "photos"
+
+
+def build_services(
+    kind: Literal["memory", "postgres"],
+    database_url: str,
+) -> tuple[CatalogService, RecipeService, ShoppingService, PantryService, MediaService, VisionService, IdentityService]:
+    validate_seed()
+    if kind == "memory":
+        catalog_repo = MemoryIngredientCatalog()
+        recipe_repo = MemoryRecipeBook()
+        store_repo = MemoryStoreDirectory()
+        lines = MemoryShoppingList()
+        ledger = MemoryPantryLedger()
+        photos = MemoryPhotoStore()
+        accounts = IdentityService(MemoryAccountDirectory())
+    elif kind == "postgres":
+        catalog_repo = PostgresIngredientCatalog(database_url)
+        recipe_repo = PostgresRecipeBook(database_url)
+        store_repo = PostgresStoreDirectory(database_url)
+        lines = PostgresShoppingList(database_url)
+        ledger = PostgresPantryLedger(database_url)
+        photos = PostgresPhotoStore(database_url, _PHOTO_DIR)
+        accounts = IdentityService(PostgresAccountDirectory(database_url))
+    else:
+        raise ValueError(f"unknown repository {kind}")
+    catalog = CatalogService(catalog_repo)
+    shopping = ShoppingService(store_repo, catalog_repo, lines)
+    pantry = PantryService(ledger, catalog_repo, photos, ShoppingLowStockSink(lines))
+    recipes = RecipeService(recipe_repo, catalog_repo, ledger)
+    media = MediaService(photos)
+    vision = VisionService(photos, catalog_repo, OcrTextReader())
+    return catalog, recipes, shopping, pantry, media, vision, accounts

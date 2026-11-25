@@ -19,3 +19,6 @@ android/captures/
 .DS_Store
 .idea/
 *.log
+data/
+*.apk
+SmartPantry.apk

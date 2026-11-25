@@ -1,6 +1,9 @@
+from typing import Literal
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.composition import build_services
 from app.modules.catalog import router as catalog_router
 from app.modules.identity import router as identity_router
 from app.modules.media import router as media_router
@@ -22,9 +25,20 @@ _ROUTERS = {
 }
 
 
-def create_app() -> FastAPI:
-    get_settings()
+def create_app(repository: Literal["memory", "postgres"] | None = None) -> FastAPI:
+    settings = get_settings()
+    catalog, recipes, shopping, pantry, media, vision, accounts = build_services(
+        repository or settings.repository,
+        settings.database_url,
+    )
     app = FastAPI(title="SmartPantry", version="0.1.0")
+    app.state.catalog = catalog
+    app.state.recipes = recipes
+    app.state.shopping = shopping
+    app.state.pantry = pantry
+    app.state.media = media
+    app.state.vision = vision
+    app.state.accounts = accounts
     app.add_middleware(
         CORSMiddleware,
         allow_origins=[
@@ -32,6 +46,8 @@ def create_app() -> FastAPI:
             "http://localhost",
             "https://localhost",
             "capacitor://localhost",
+            "https://test1.spayerx.ir",
+            "http://test1.spayerx.ir",
         ],
         allow_credentials=True,
         allow_methods=["*"],

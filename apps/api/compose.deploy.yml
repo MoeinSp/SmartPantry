@@ -1,0 +1,30 @@
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: smartpantry
+      POSTGRES_PASSWORD: smartpantry
+      POSTGRES_DB: smartpantry
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/001_schema.sql:ro
+      - ./db/seed.sql:/docker-entrypoint-initdb.d/002_seed.sql:ro
+    restart: unless-stopped
+
+  api:
+    build: .
+    environment:
+      REPOSITORY: postgres
+      DATABASE_URL: postgresql://smartpantry:smartpantry@postgres:5432/smartpantry
+      AUTH_SECRET: sp-test1-9f3c1e7a4b28d650c1e8a4f7
+    ports:
+      - "127.0.0.1:8025:8000"
+    volumes:
+      - photos:/app/data/photos
+    depends_on:
+      - postgres
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  photos:

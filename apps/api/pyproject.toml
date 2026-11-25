@@ -5,8 +5,16 @@ description = "SmartPantry modular monolith"
 requires-python = ">=3.12"
 dependencies = [
   "fastapi>=0.115",
+  "pillow>=11.0",
+  "psycopg[binary]>=3.2",
   "pydantic-settings>=2.6",
+  "python-multipart>=0.0.18",
   "uvicorn>=0.32",
+  "winrt-Windows.Globalization>=3; sys_platform == 'win32'",
+  "winrt-Windows.Graphics.Imaging>=3; sys_platform == 'win32'",
+  "winrt-Windows.Media.Ocr>=3; sys_platform == 'win32'",
+  "winrt-Windows.Storage.Streams>=3; sys_platform == 'win32'",
+  "winrt-runtime>=4.2; sys_platform == 'win32'",
 ]
 
 [project.optional-dependencies]

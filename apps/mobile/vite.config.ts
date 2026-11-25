@@ -1,14 +1,17 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
+const api = process.env.VITE_API_PROXY ?? 'http://127.0.0.1:8000'
+
 export default defineConfig({
   base: './',
   plugins: [react()],
   server: {
+    host: '127.0.0.1',
     proxy: {
-      '/api': 'http://localhost:8000',
-      '/health': 'http://localhost:8000',
-      '/architecture': 'http://localhost:8000',
+      '/api': api,
+      '/health': api,
+      '/architecture': api,
     },
   },
 })
