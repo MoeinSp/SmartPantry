@@ -1,3 +1,7 @@
+# Local development stack:  docker compose up --build
+#   API      http://localhost:8000   (docs at /docs)
+#   Adminer  http://localhost:8080   (server: postgres, user: smartpantry)
+# The schema is created by Alembic when the api container starts.
 services:
   postgres:
     image: postgres:16
@@ -9,8 +13,33 @@ services:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
-      - ./apps/api/db/schema.sql:/docker-entrypoint-initdb.d/001_schema.sql:ro
-      - ./apps/api/db/seed.sql:/docker-entrypoint-initdb.d/002_seed.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U smartpantry"]
+      interval: 3s
+      retries: 20
+
+  api:
+    build: ./apps/api
+    environment:
+      ENVIRONMENT: development
+      REPOSITORY: postgres
+      DATABASE_URL: postgresql://smartpantry:smartpantry@postgres:5432/smartpantry
+      LOG_JSON: "false"
+    ports:
+      - "8000:8000"
+    volumes:
+      - photos:/app/data/photos
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  adminer:
+    image: adminer:4
+    ports:
+      - "8080:8080"
+    depends_on:
+      - postgres
 
 volumes:
   pgdata:
+  photos:
