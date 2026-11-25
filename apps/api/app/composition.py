@@ -51,10 +51,10 @@ def build_services(
         accounts = IdentityService(PostgresAccountDirectory(database_url))
     else:
         raise ValueError(f"unknown repository {kind}")
-    catalog = CatalogService(catalog_repo)
+    catalog = CatalogService(catalog_repo, photos)
     shopping = ShoppingService(store_repo, catalog_repo, lines)
     pantry = PantryService(ledger, catalog_repo, photos, ShoppingLowStockSink(lines))
-    recipes = RecipeService(recipe_repo, catalog_repo, ledger)
+    recipes = RecipeService(recipe_repo, catalog_repo, ledger, photos, ShoppingLowStockSink(lines))
     media = MediaService(photos)
     vision = VisionService(photos, catalog_repo, OcrTextReader())
     return catalog, recipes, shopping, pantry, media, vision, accounts

@@ -1,5 +1,26 @@
 # Changelog
 
+## Phase 5: recipes and catalog (API)
+
+### Catalog
+- Custom ingredients per user (private, names unique against the shared catalog),
+  ingredient photos and protein per unit.
+- Unit conversions: built-in g/kg, ml/l, cup/tbsp/tsp, plus a per-ingredient table.
+
+### Recipes
+- Personal recipes with photo, separate steps (with timers), times, difficulty,
+  tags and servings. Shared recipes are split into steps for cooking mode.
+- Favorites, 1–5 rating and a personal note per recipe.
+- Search and filters: text, total time, difficulty, tags, "only with what I have",
+  favorites, mine. Any servings count scales the quantities.
+- Basic nutrition (calories, protein, per serving).
+- Cook preview, cook (FEFO, optional items skipped) and undo within 24 hours,
+  which puts stock back into the same location and dates. Cooks that drop an item
+  below its threshold open a shopping line.
+- Missing items for a recipe, and adding them to the shopping list.
+- Suggestions ranked by pantry coverage, expiring ingredients and the user's history.
+- Migration `0004` (`db/recipes_pro.sql`).
+
 ## 0.2.0 — Phase 1: platform and developer experience
 
 ### API

@@ -19,6 +19,15 @@ def current_user(request: Request, authorization: str | None = Header(default=No
     return user_id
 
 
+def optional_user(request: Request, authorization: str | None = Header(default=None)) -> int | None:
+    """The signed-in user, or None for an anonymous request. Never raises."""
+    token = _bearer(authorization)
+    user_id = None if token is None else read_user_id(token, get_settings().auth_secret)
+    if user_id is None or request.app.state.accounts.by_id(user_id) is None:
+        return None
+    return user_id
+
+
 def _bearer(authorization: str | None) -> str | None:
     if authorization is None:
         return None

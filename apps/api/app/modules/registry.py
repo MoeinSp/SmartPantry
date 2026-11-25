@@ -27,16 +27,16 @@ MODULES: tuple[ModuleBoundary, ...] = (
         "Accounts and sessions.",
     ),
     ModuleBoundary(
-        "catalog",
-        ("catalog.ingredients",),
-        (),
-        "Ingredient master data.",
-    ),
-    ModuleBoundary(
         "media",
         ("media.photos",),
         ("identity",),
         "Stored photos. Other modules keep the photo id.",
+    ),
+    ModuleBoundary(
+        "catalog",
+        ("catalog.ingredients", "catalog.unit_conversions"),
+        ("media",),
+        "Ingredient master data, users' custom ingredients, unit conversions and basic nutrition.",
     ),
     ModuleBoundary(
         "vision",
@@ -52,9 +52,17 @@ MODULES: tuple[ModuleBoundary, ...] = (
     ),
     ModuleBoundary(
         "recipes",
-        ("recipes.recipes", "recipes.recipe_ingredients"),
-        ("identity", "catalog", "pantry"),
-        "Recipes and how much of each recipe the pantry already covers.",
+        (
+            "recipes.recipes",
+            "recipes.recipe_ingredients",
+            "recipes.recipe_steps",
+            "recipes.recipe_tags",
+            "recipes.recipe_user_meta",
+            "recipes.cook_events",
+            "recipes.cook_event_items",
+        ),
+        ("identity", "catalog", "media", "pantry"),
+        "Recipes, personal recipes, favorites and ratings, pantry coverage, undoable cooks and suggestions.",
     ),
     ModuleBoundary(
         "shopping",
