@@ -5,7 +5,7 @@ from app.modules.registry import MODULES
 
 _DB = Path(__file__).resolve().parents[1] / "db"
 # Schema files in migration order; seed.sql holds data only.
-_SCHEMA_FILES = ("schema.sql", "pantry_pro.sql", "recipes_pro.sql", "shopping_pro.sql")
+_SCHEMA_FILES = ("schema.sql", "pantry_pro.sql", "recipes_pro.sql", "shopping_pro.sql", "planner.sql")
 
 
 def _sql() -> str:

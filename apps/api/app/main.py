@@ -5,10 +5,13 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.composition import build_services
+from app.modules.assistant import router as assistant_router
+from app.modules.assistant.models import OpenAiChatModel
 from app.modules.catalog import router as catalog_router
 from app.modules.identity import router as identity_router
 from app.modules.media import router as media_router
 from app.modules.pantry import router as pantry_router
+from app.modules.planner import router as planner_router
 from app.modules.recipes import router as recipes_router
 from app.modules.registry import MODULES
 from app.modules.shopping import router as shopping_router
@@ -27,6 +30,8 @@ _ROUTERS = {
     "pantry": pantry_router,
     "recipes": recipes_router,
     "shopping": shopping_router,
+    "planner": planner_router,
+    "assistant": assistant_router,
 }
 
 
@@ -34,7 +39,7 @@ def create_app(repository: Literal["memory", "postgres"] | None = None) -> FastA
     settings = get_settings()
     configure_logging(settings.log_level, settings.log_json)
     kind = repository or settings.repository
-    catalog, recipes, shopping, pantry, media, vision, accounts = build_services(
+    services = build_services(
         kind,
         settings.database_url,
         settings.media_dir,
@@ -45,17 +50,20 @@ def create_app(repository: Literal["memory", "postgres"] | None = None) -> FastA
             llm_api_key=settings.llm_api_key,
             llm_model=settings.llm_model,
         ),
+        _chat_model(settings),
     )
     app = FastAPI(title="SmartPantry", version=APP_VERSION)
     app.state.repository = kind
     app.state.database_url = settings.database_url
-    app.state.catalog = catalog
-    app.state.recipes = recipes
-    app.state.shopping = shopping
-    app.state.pantry = pantry
-    app.state.media = media
-    app.state.vision = vision
-    app.state.accounts = accounts
+    app.state.catalog = services.catalog
+    app.state.recipes = services.recipes
+    app.state.shopping = services.shopping
+    app.state.pantry = services.pantry
+    app.state.media = services.media
+    app.state.vision = services.vision
+    app.state.accounts = services.accounts
+    app.state.planner = services.planner
+    app.state.assistant = services.assistant
 
     install_error_handlers(app)
     # Added last so it runs first: CORS headers must wrap every response,
@@ -95,6 +103,12 @@ def create_app(repository: Literal["memory", "postgres"] | None = None) -> FastA
         }
 
     return app
+
+
+def _chat_model(settings):
+    """The LLM when one is configured, else None (the offline rule model)."""
+    model = OpenAiChatModel(settings.llm_base_url, settings.llm_api_key, settings.llm_model)
+    return model if model.available else None
 
 
 def _database_check(kind: str, database_url: str) -> str:

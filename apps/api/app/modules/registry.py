@@ -79,6 +79,18 @@ MODULES: tuple[ModuleBoundary, ...] = (
         ("identity", "catalog"),
         "Shopping lists, planned recipes, store prices and baskets, purchases with prices paid, and the budget.",
     ),
+    ModuleBoundary(
+        "planner",
+        ("planner.meal_entries",),
+        ("identity",),
+        "Weekly meal plan. Reads recipes and fills shopping lists through ports from the composition root.",
+    ),
+    ModuleBoundary(
+        "assistant",
+        (),
+        ("identity",),
+        "Chat assistant. Uses the app only through a toolbox from the composition root; every change waits for the user's confirmation.",
+    ),
 )
 
 _BY_NAME = {module.name: module for module in MODULES}

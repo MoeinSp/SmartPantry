@@ -1,3 +1,4 @@
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
@@ -13,6 +14,9 @@ from app.modules.media.service import MediaService
 from app.modules.pantry.memory import MemoryPantryLedger
 from app.modules.pantry.postgres import PostgresPantryLedger
 from app.modules.pantry.service import PantryService
+from app.modules.planner.memory import MemoryMealPlan
+from app.modules.planner.postgres import PostgresMealPlan
+from app.modules.planner.service import PlannerService
 from app.modules.recipes.memory import MemoryRecipeBook
 from app.modules.recipes.postgres import PostgresRecipeBook
 from app.modules.recipes.service import RecipeService
@@ -24,15 +28,37 @@ from app.modules.shopping.postgres_lines import PostgresShoppingList
 from app.modules.shopping.service import ShoppingService
 from app.modules.vision.providers import build_reader
 from app.modules.vision.service import VisionService
+from app.assistant_ports import KitchenToolbox
+from app.modules.assistant.models import OpenAiChatModel, RuleChatModel
+from app.modules.assistant.service import AssistantService
+from app.planner_ports import PlannerRecipes, PlannerShopping
 from app.seed.checks import validate_seed
 from app.shopping_ports import PantryReceiver, RecipeBookSource
+
+
+@dataclass(frozen=True)
+class Services:
+    catalog: CatalogService
+    recipes: RecipeService
+    shopping: ShoppingService
+    pantry: PantryService
+    media: MediaService
+    vision: VisionService
+    accounts: IdentityService
+    planner: PlannerService
+    assistant: AssistantService
+
+    def __iter__(self):
+        # The first seven unpack as before, for callers that predate the planner.
+        return iter((self.catalog, self.recipes, self.shopping, self.pantry, self.media, self.vision, self.accounts))
 
 def build_services(
     kind: Literal["memory", "postgres"],
     database_url: str,
     media_dir: Path | None = None,
     reader=None,
-) -> tuple[CatalogService, RecipeService, ShoppingService, PantryService, MediaService, VisionService, IdentityService]:
+    chat_model=None,
+) -> Services:
     validate_seed()
     photo_dir = media_dir or Path(__file__).resolve().parents[1] / "data" / "photos"
     if kind == "memory":
@@ -43,6 +69,7 @@ def build_services(
         ledger = MemoryPantryLedger()
         photos = MemoryPhotoStore()
         accounts = IdentityService(MemoryAccountDirectory())
+        meals = MemoryMealPlan()
     elif kind == "postgres":
         catalog_repo = PostgresIngredientCatalog(database_url)
         recipe_repo = PostgresRecipeBook(database_url)
@@ -51,6 +78,7 @@ def build_services(
         ledger = PostgresPantryLedger(database_url)
         photos = PostgresPhotoStore(database_url, photo_dir)
         accounts = IdentityService(PostgresAccountDirectory(database_url))
+        meals = PostgresMealPlan(database_url)
     else:
         raise ValueError(f"unknown repository {kind}")
     catalog = CatalogService(catalog_repo, photos)
@@ -65,4 +93,8 @@ def build_services(
     recipes = RecipeService(recipe_repo, catalog_repo, ledger, photos, ShoppingLowStockSink(lines))
     media = MediaService(photos)
     vision = VisionService(photos, catalog_repo, reader if reader is not None else build_reader("auto"))
-    return catalog, recipes, shopping, pantry, media, vision, accounts
+    planner = PlannerService(meals, PlannerRecipes(recipe_repo, recipes), PlannerShopping(shopping))
+    model = chat_model if chat_model is not None else RuleChatModel()
+    model_name = "llm" if isinstance(model, OpenAiChatModel) else "rules"
+    assistant = AssistantService(model, KitchenToolbox(pantry, recipes, planner, shopping), model_name)
+    return Services(catalog, recipes, shopping, pantry, media, vision, accounts, planner, assistant)

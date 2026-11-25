@@ -1,5 +1,22 @@
 # Changelog
 
+## Phase 7: meal plan and chat assistant (part 2)
+
+### API
+- Weekly meal plan (Saturday to Friday, Jalali labels): add, move and remove
+  meals per day and slot, clear a week, auto-fill empty slots with suggested
+  recipes, and turn the week into a weekly shopping list. Migration `0006`
+  (`db/planner.sql`). The planner reaches recipes and shopping only through
+  ports wired in the composition root.
+- Chat assistant (`/api/assistant`). It reaches the app only through a toolbox
+  of the app's own services: read tools (pantry, suggestions, the week) run at
+  once, and write tools (plan the week, weekly shopping list, party shopping
+  list for N guests) come back as proposals. Nothing changes until the user
+  confirms, a proposal runs at most once, and a failed run is marked failed.
+- Any OpenAI-compatible LLM with tool calling when one is configured; otherwise
+  an offline rule model that understands the common Persian requests (including
+  guest counts in Persian digits and words), so the assistant works without a key.
+
 ## Phase 7: machine vision (part 1, OCR and confirmation)
 
 ### API
