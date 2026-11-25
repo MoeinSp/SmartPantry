@@ -1,3 +1,5 @@
+import type { components } from './api-schema'
+
 export type Purpose = 'product' | 'receipt' | 'cook'
 
 export type Draft = {
@@ -21,84 +23,20 @@ export type View =
 
 export type Tab = 'home' | 'pantry' | 'recipes' | 'shopping'
 
-export type RecipeSummary = {
-  recipe_id: number
-  title: string
-  prep_time_min: number
-  cook_time_min: number
-  difficulty: string
-  match_percentage: string
-  available_items: number
-  total_needed: number
-}
+// API shapes come from the backend's OpenAPI document (npm run gen:api).
+// Do not hand-write response types here: change the FastAPI model instead.
+type Schemas = components['schemas']
 
-export type RecipeItem = {
-  ingredient_id: number
-  name_fa: string
-  unit: string
-  required_qty: string
-  on_hand_qty: string
-  is_optional: boolean
-}
-
-export type RecipeDetail = RecipeSummary & {
-  instructions: string
-  items: RecipeItem[]
-}
-
-export type Ingredient = {
-  ingredient_id: number
-  name_fa: string
-  category: string
-  unit: string
-}
-
-export type Stock = {
-  ingredient_id: number
-  name_fa: string
-  unit: string
-  quantity: string
-  min_threshold: string
-}
-
-export type Movement = {
-  tx_id: number
-  name_fa: string
-  unit: string
-  delta_qty: string
-  reason: string
-  photo_id: number | null
-}
-
-export type ShoppingLine = {
-  ingredient_id: number
-  name_fa: string
-  unit: string
-  qty_needed: string
-  is_auto_generated: boolean
-}
-
-export type Basket = {
-  store_id: number
-  store_name: string
-  chain_brand: string | null
-  total_basket_cost: string
-  available_items_count: number
-}
-
-export type Candidate = {
-  raw_label: string
-  ingredient_id: number | null
-  name_fa: string | null
-  unit: string | null
-  quantity: string | null
-}
-
-export type Inspection = {
-  status: 'ready' | 'partial' | 'empty'
-  note: string
-  items: Candidate[]
-}
+export type RecipeSummary = Schemas['RecipeSummaryOut']
+export type RecipeItem = Schemas['RecipeItemOut']
+export type RecipeDetail = Schemas['RecipeOut']
+export type Ingredient = Schemas['IngredientOut']
+export type Stock = Schemas['StockOut']
+export type Movement = Schemas['MovementOut']
+export type ShoppingLine = Schemas['LineOut']
+export type Basket = Schemas['BasketOut']
+export type Candidate = Schemas['CandidateOut']
+export type Inspection = Schemas['InspectionOut']
 
 export const purposeCopy: Record<Purpose, { title: string; kind: string; action: string }> = {
   product: { title: 'تأیید عکس محصول', kind: 'product', action: 'به یخچال اضافه کن' },
