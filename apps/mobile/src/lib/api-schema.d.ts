@@ -31,7 +31,8 @@ export interface paths {
         /** List Ingredients */
         get: operations["list_ingredients_api_catalog_ingredients_get"];
         put?: never;
-        post?: never;
+        /** Add Ingredient */
+        post: operations["add_ingredient_api_catalog_ingredients_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -47,6 +48,60 @@ export interface paths {
         };
         /** Get Ingredient */
         get: operations["get_ingredient_api_catalog_ingredients__ingredient_id__get"];
+        /** Update Ingredient */
+        put: operations["update_ingredient_api_catalog_ingredients__ingredient_id__put"];
+        post?: never;
+        /** Delete Ingredient */
+        delete: operations["delete_ingredient_api_catalog_ingredients__ingredient_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/catalog/ingredients/{ingredient_id}/conversions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Conversions */
+        get: operations["list_conversions_api_catalog_ingredients__ingredient_id__conversions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/catalog/ingredients/{ingredient_id}/conversions/{unit}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set Conversion */
+        put: operations["set_conversion_api_catalog_ingredients__ingredient_id__conversions__unit__put"];
+        post?: never;
+        /** Remove Conversion */
+        delete: operations["remove_conversion_api_catalog_ingredients__ingredient_id__conversions__unit__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/catalog/ingredients/{ingredient_id}/convert": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Convert */
+        get: operations["convert_api_catalog_ingredients__ingredient_id__convert_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -459,7 +514,8 @@ export interface paths {
         /** List Recipes */
         get: operations["list_recipes_api_recipes_get"];
         put?: never;
-        post?: never;
+        /** Add Recipe */
+        post: operations["add_recipe_api_recipes_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -483,6 +539,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/recipes/cooks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Cooks */
+        get: operations["list_cooks_api_recipes_cooks_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/recipes/cooks/{event_id}/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Undo Cook */
+        post: operations["undo_cook_api_recipes_cooks__event_id__undo_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/recipes/suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Suggestions */
+        get: operations["suggestions_api_recipes_suggestions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/recipes/{recipe_id}": {
         parameters: {
             query?: never;
@@ -492,8 +599,95 @@ export interface paths {
         };
         /** Get Recipe */
         get: operations["get_recipe_api_recipes__recipe_id__get"];
+        /** Update Recipe */
+        put: operations["update_recipe_api_recipes__recipe_id__put"];
+        post?: never;
+        /** Delete Recipe */
+        delete: operations["delete_recipe_api_recipes__recipe_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/recipes/{recipe_id}/cook": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cook */
+        post: operations["cook_api_recipes__recipe_id__cook_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/recipes/{recipe_id}/cook-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Preview Cook */
+        get: operations["preview_cook_api_recipes__recipe_id__cook_preview_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/recipes/{recipe_id}/meta": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Set Meta */
+        patch: operations["set_meta_api_recipes__recipe_id__meta_patch"];
+        trace?: never;
+    };
+    "/api/recipes/{recipe_id}/missing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Missing */
+        get: operations["missing_api_recipes__recipe_id__missing_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/recipes/{recipe_id}/missing/shopping": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Missing To Shopping */
+        post: operations["add_missing_to_shopping_api_recipes__recipe_id__missing_shopping_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -808,6 +1002,55 @@ export interface components {
             /** Unit */
             unit: string | null;
         };
+        /** ConversionIn */
+        ConversionIn: {
+            /** Factor */
+            factor: string;
+        };
+        /** ConversionOut */
+        ConversionOut: {
+            /** Built In */
+            built_in: boolean;
+            /** Factor */
+            factor: string;
+            /** Unit */
+            unit: string;
+        };
+        /** ConvertOut */
+        ConvertOut: {
+            /** Base Qty */
+            base_qty: string;
+            /** Base Unit */
+            base_unit: string;
+            /** Ingredient Id */
+            ingredient_id: number;
+            /** Qty */
+            qty: string;
+            /** Unit */
+            unit: string;
+        };
+        /** CookEventOut */
+        CookEventOut: {
+            /** Can Undo */
+            can_undo: boolean;
+            /**
+             * Cooked At
+             * Format: date-time
+             */
+            cooked_at: string;
+            /** Event Id */
+            event_id: number;
+            /** Recipe Id */
+            recipe_id: number | null;
+            /** Servings */
+            servings: number;
+            /** Taken */
+            taken: components["schemas"]["CookTakenOut"][];
+            /** Title */
+            title: string | null;
+            /** Undone At */
+            undone_at: string | null;
+        };
         /** CookIn */
         CookIn: {
             /** Items */
@@ -816,6 +1059,50 @@ export interface components {
             photo_id?: number | null;
             /** Recipe Id */
             recipe_id?: number | null;
+        };
+        /** CookLineOut */
+        CookLineOut: {
+            /** After */
+            after: string;
+            /** Have */
+            have: string;
+            /** Ingredient Id */
+            ingredient_id: number;
+            /** Is Optional */
+            is_optional: boolean;
+            /** Name Fa */
+            name_fa: string;
+            /** Need */
+            need: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ok" | "short" | "skipped";
+            /** Unit */
+            unit: string;
+        };
+        /** CookPreviewOut */
+        CookPreviewOut: {
+            /** Can Cook */
+            can_cook: boolean;
+            /** Lines */
+            lines: components["schemas"]["CookLineOut"][];
+            /** Recipe Id */
+            recipe_id: number;
+            /** Servings */
+            servings: number;
+        };
+        /** CookTakenOut */
+        CookTakenOut: {
+            /** Ingredient Id */
+            ingredient_id: number;
+            /** Name Fa */
+            name_fa: string;
+            /** Qty */
+            qty: string;
+            /** Unit */
+            unit: string;
         };
         /** DiscardIn */
         DiscardIn: {
@@ -833,6 +1120,28 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /** IngredientIn */
+        IngredientIn: {
+            /** Calories Per Unit */
+            calories_per_unit?: string | null;
+            /**
+             * Category
+             * @default other
+             */
+            category: string;
+            /** Default Shelf Life Days */
+            default_shelf_life_days?: number | null;
+            /** Name En */
+            name_en?: string | null;
+            /** Name Fa */
+            name_fa: string;
+            /** Photo Id */
+            photo_id?: number | null;
+            /** Protein Per Unit */
+            protein_per_unit?: string | null;
+            /** Unit */
+            unit: string;
+        };
         /** IngredientOut */
         IngredientOut: {
             /** Calories Per Unit */
@@ -843,10 +1152,19 @@ export interface components {
             default_shelf_life_days: number | null;
             /** Ingredient Id */
             ingredient_id: number;
+            /**
+             * Is Custom
+             * @default false
+             */
+            is_custom: boolean;
             /** Name En */
             name_en: string | null;
             /** Name Fa */
             name_fa: string;
+            /** Photo Id */
+            photo_id?: number | null;
+            /** Protein Per Unit */
+            protein_per_unit?: string | null;
             /** Unit */
             unit: string;
         };
@@ -891,6 +1209,20 @@ export interface components {
             purchased_on?: string | null;
             /** Qty */
             qty: string;
+        };
+        /** LineIn */
+        LineIn: {
+            /** Ingredient Id */
+            ingredient_id: number;
+            /**
+             * Is Optional
+             * @default false
+             */
+            is_optional: boolean;
+            /** Qty */
+            qty: string;
+            /** Unit */
+            unit?: string | null;
         };
         /** LineOut */
         LineOut: {
@@ -941,6 +1273,40 @@ export interface components {
             /** Password */
             password: string;
         };
+        /**
+         * MetaIn
+         * @description Fields left out keep their value. rating: null clears the rating.
+         */
+        MetaIn: {
+            /** Is Favorite */
+            is_favorite?: boolean | null;
+            /** Note */
+            note?: string | null;
+            /** Rating */
+            rating?: number | null;
+        };
+        /** MetaOut */
+        MetaOut: {
+            /** Is Favorite */
+            is_favorite: boolean;
+            /** Note */
+            note: string | null;
+            /** Rating */
+            rating: number | null;
+            /** Recipe Id */
+            recipe_id: number;
+        };
+        /** MissingOut */
+        MissingOut: {
+            /** Ingredient Id */
+            ingredient_id: number;
+            /** Name Fa */
+            name_fa: string;
+            /** Qty Needed */
+            qty_needed: string;
+            /** Unit */
+            unit: string;
+        };
         /** MovementOut */
         MovementOut: {
             /** At */
@@ -965,6 +1331,19 @@ export interface components {
             tx_id: number;
             /** Unit */
             unit: string;
+        };
+        /** NutritionOut */
+        NutritionOut: {
+            /** Calories */
+            calories: string;
+            /** Calories Per Serving */
+            calories_per_serving: string;
+            /** Complete */
+            complete: boolean;
+            /** Protein */
+            protein: string | null;
+            /** Protein Per Serving */
+            protein_per_serving: string | null;
         };
         /** PasswordIn */
         PasswordIn: {
@@ -994,10 +1373,49 @@ export interface components {
             /** User Id */
             user_id: number;
         };
+        /** RecipeIn */
+        RecipeIn: {
+            /**
+             * Cook Time Min
+             * @default 0
+             */
+            cook_time_min: number;
+            /**
+             * Difficulty
+             * @default easy
+             * @enum {string}
+             */
+            difficulty: "easy" | "medium" | "hard";
+            /** Items */
+            items: components["schemas"]["LineIn"][];
+            /** Photo Id */
+            photo_id?: number | null;
+            /**
+             * Prep Time Min
+             * @default 0
+             */
+            prep_time_min: number;
+            /**
+             * Servings
+             * @default 2
+             */
+            servings: number;
+            /** Steps */
+            steps: components["schemas"]["StepIn"][];
+            /** Tags */
+            tags?: string[];
+            /** Title */
+            title: string;
+        };
         /** RecipeItemOut */
         RecipeItemOut: {
             /** Ingredient Id */
             ingredient_id: number;
+            /**
+             * Is Missing
+             * @default false
+             */
+            is_missing: boolean;
             /** Is Optional */
             is_optional: boolean;
             /** Name Fa */
@@ -1013,20 +1431,62 @@ export interface components {
         RecipeOut: {
             /** Available Items */
             available_items: number;
+            /**
+             * Base Servings
+             * @default 2
+             */
+            base_servings: number;
             /** Cook Time Min */
             cook_time_min: number;
             /** Difficulty */
             difficulty: string;
+            /**
+             * Expiring Items
+             * @default 0
+             */
+            expiring_items: number;
             /** Instructions */
             instructions: string;
+            /**
+             * Is Custom
+             * @default false
+             */
+            is_custom: boolean;
+            /**
+             * Is Favorite
+             * @default false
+             */
+            is_favorite: boolean;
             /** Items */
             items: components["schemas"]["RecipeItemOut"][];
             /** Match Percentage */
             match_percentage: string;
+            /** Note */
+            note?: string | null;
+            nutrition?: components["schemas"]["NutritionOut"] | null;
+            /** Photo Id */
+            photo_id?: number | null;
             /** Prep Time Min */
             prep_time_min: number;
+            /** Rating */
+            rating?: number | null;
             /** Recipe Id */
             recipe_id: number;
+            /**
+             * Servings
+             * @default 2
+             */
+            servings: number;
+            /**
+             * Steps
+             * @default []
+             */
+            steps: components["schemas"]["StepOut"][];
+            /**
+             * Tags
+             * @default []
+             */
+            tags: string[];
             /** Title */
             title: string;
             /** Total Needed */
@@ -1040,12 +1500,41 @@ export interface components {
             cook_time_min: number;
             /** Difficulty */
             difficulty: string;
+            /**
+             * Expiring Items
+             * @default 0
+             */
+            expiring_items: number;
+            /**
+             * Is Custom
+             * @default false
+             */
+            is_custom: boolean;
+            /**
+             * Is Favorite
+             * @default false
+             */
+            is_favorite: boolean;
             /** Match Percentage */
             match_percentage: string;
+            /** Photo Id */
+            photo_id?: number | null;
             /** Prep Time Min */
             prep_time_min: number;
+            /** Rating */
+            rating?: number | null;
             /** Recipe Id */
             recipe_id: number;
+            /**
+             * Servings
+             * @default 2
+             */
+            servings: number;
+            /**
+             * Tags
+             * @default []
+             */
+            tags: string[];
             /** Title */
             title: string;
             /** Total Needed */
@@ -1074,6 +1563,11 @@ export interface components {
              */
             reason: "RESTOCK_PHOTO" | "RECEIPT" | "MANUAL";
         };
+        /** ServingsIn */
+        ServingsIn: {
+            /** Servings */
+            servings?: number | null;
+        };
         /** SessionOut */
         SessionOut: {
             /** Access Token */
@@ -1089,6 +1583,22 @@ export interface components {
             token_type: string;
             /** User Id */
             user_id: number;
+        };
+        /** StepIn */
+        StepIn: {
+            /** Body */
+            body: string;
+            /** Timer Sec */
+            timer_sec?: number | null;
+        };
+        /** StepOut */
+        StepOut: {
+            /** Body */
+            body: string;
+            /** Position */
+            position: number;
+            /** Timer Sec */
+            timer_sec?: number | null;
         };
         /** StockOut */
         StockOut: {
@@ -1146,6 +1656,58 @@ export interface components {
             unit: string;
             /** Unit Price */
             unit_price: string;
+        };
+        /** SuggestionOut */
+        SuggestionOut: {
+            /** Available Items */
+            available_items: number;
+            /** Cook Time Min */
+            cook_time_min: number;
+            /** Difficulty */
+            difficulty: string;
+            /**
+             * Expiring Items
+             * @default 0
+             */
+            expiring_items: number;
+            /**
+             * Is Custom
+             * @default false
+             */
+            is_custom: boolean;
+            /**
+             * Is Favorite
+             * @default false
+             */
+            is_favorite: boolean;
+            /** Match Percentage */
+            match_percentage: string;
+            /** Photo Id */
+            photo_id?: number | null;
+            /** Prep Time Min */
+            prep_time_min: number;
+            /** Rating */
+            rating?: number | null;
+            /** Reasons */
+            reasons: string[];
+            /** Recipe Id */
+            recipe_id: number;
+            /** Score */
+            score: string;
+            /**
+             * Servings
+             * @default 2
+             */
+            servings: number;
+            /**
+             * Tags
+             * @default []
+             */
+            tags: string[];
+            /** Title */
+            title: string;
+            /** Total Needed */
+            total_needed: number;
         };
         /** UsagePoint */
         UsagePoint: {
@@ -1232,12 +1794,15 @@ export interface operations {
             query?: {
                 category?: string | null;
                 q?: string | null;
+                mine?: boolean;
                 limit?: number;
                 offset?: number;
                 sort?: string | null;
                 order?: "asc" | "desc";
             };
-            header?: never;
+            header?: {
+                authorization?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -1263,10 +1828,47 @@ export interface operations {
             };
         };
     };
+    add_ingredient_api_catalog_ingredients_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IngredientIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IngredientOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_ingredient_api_catalog_ingredients__ingredient_id__get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                authorization?: string | null;
+            };
             path: {
                 ingredient_id: number;
             };
@@ -1281,6 +1883,213 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["IngredientOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_ingredient_api_catalog_ingredients__ingredient_id__put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                ingredient_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IngredientIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IngredientOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_ingredient_api_catalog_ingredients__ingredient_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                ingredient_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_conversions_api_catalog_ingredients__ingredient_id__conversions_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                ingredient_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversionOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_conversion_api_catalog_ingredients__ingredient_id__conversions__unit__put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                ingredient_id: number;
+                unit: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConversionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversionOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_conversion_api_catalog_ingredients__ingredient_id__conversions__unit__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                ingredient_id: number;
+                unit: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    convert_api_catalog_ingredients__ingredient_id__convert_get: {
+        parameters: {
+            query: {
+                qty: string;
+                unit: string;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                ingredient_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConvertOut"];
                 };
             };
             /** @description Validation Error */
@@ -2166,6 +2975,13 @@ export interface operations {
         parameters: {
             query?: {
                 max_cook_time_min?: number | null;
+                q?: string | null;
+                max_total_time_min?: number | null;
+                difficulty?: ("easy" | "medium" | "hard") | null;
+                tags?: string[] | null;
+                only_available?: boolean;
+                favorites?: boolean;
+                mine?: boolean;
                 limit?: number;
                 offset?: number;
                 sort?: string | null;
@@ -2186,6 +3002,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RecipeSummaryOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_recipe_api_recipes_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecipeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecipeOut"];
                 };
             };
             /** @description Validation Error */
@@ -2221,9 +3072,108 @@ export interface operations {
             };
         };
     };
-    get_recipe_api_recipes__recipe_id__get: {
+    list_cooks_api_recipes_cooks_get: {
         parameters: {
             query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CookEventOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    undo_cook_api_recipes_cooks__event_id__undo_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                event_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CookEventOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    suggestions_api_recipes_suggestions_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuggestionOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_recipe_api_recipes__recipe_id__get: {
+        parameters: {
+            query?: {
+                servings?: number | null;
+            };
             header?: {
                 authorization?: string | null;
             };
@@ -2241,6 +3191,258 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RecipeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_recipe_api_recipes__recipe_id__put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                recipe_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecipeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecipeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_recipe_api_recipes__recipe_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                recipe_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cook_api_recipes__recipe_id__cook_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                recipe_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ServingsIn"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CookEventOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_cook_api_recipes__recipe_id__cook_preview_get: {
+        parameters: {
+            query?: {
+                servings?: number | null;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                recipe_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CookPreviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_meta_api_recipes__recipe_id__meta_patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                recipe_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MetaIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MetaOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    missing_api_recipes__recipe_id__missing_get: {
+        parameters: {
+            query?: {
+                servings?: number | null;
+                include_optional?: boolean;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                recipe_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MissingOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_missing_to_shopping_api_recipes__recipe_id__missing_shopping_post: {
+        parameters: {
+            query?: {
+                include_optional?: boolean;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                recipe_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ServingsIn"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MissingOut"][];
                 };
             };
             /** @description Validation Error */

@@ -8,6 +8,12 @@ export function toman(value: string | number): string {
   return new Intl.NumberFormat('fa-IR', { numberingSystem: digits }).format(amount)
 }
 
+/** Latin digits in a ready-made string (a clock, a code) shown in the user's numeral system. */
+export function localDigits(text: string): string {
+  if (loadPrefs().digits === 'latn') return text
+  return text.replace(/[0-9]/g, (digit) => '۰۱۲۳۴۵۶۷۸۹'[Number(digit)])
+}
+
 export function clamp01(value: number): number {
   if (!Number.isFinite(value)) return 0
   return Math.max(0, Math.min(1, value))

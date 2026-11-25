@@ -21,6 +21,8 @@ import { HistoryView } from './views/HistoryView'
 import { LocationsView } from './views/LocationsView'
 import { RecipesView } from './views/RecipesView'
 import { RecipeDetailView } from './views/RecipeDetailView'
+import { RecipeEditView } from './views/RecipeEditView'
+import { CookingView } from './views/CookingView'
 import { ShoppingView } from './views/ShoppingView'
 import { SettingsView } from './views/SettingsView'
 import { ConfirmView } from './views/ConfirmView'
@@ -34,7 +36,7 @@ import { PullIndicator, usePullToRefresh } from './components/PullToRefresh'
 
 function tabOf(view: View): Tab {
   if (['pantry', 'ingredients', 'stock', 'history', 'locations'].includes(view.name)) return 'pantry'
-  if (view.name === 'recipes' || view.name === 'recipe') return 'recipes'
+  if (['recipes', 'recipe', 'recipe-edit', 'cook'].includes(view.name)) return 'recipes'
   if (view.name === 'shopping') return 'shopping'
   if (view.name === 'confirm') return view.purpose === 'receipt' ? 'shopping' : 'pantry'
   return 'home'
@@ -43,6 +45,11 @@ function tabOf(view: View): Tab {
 /** کجا برمیگردیم وقتی فلش عقب را میزنند. */
 function backTo(view: View): { label: string; go: View } | null {
   if (view.name === 'recipe') return { label: 'دستورها', go: { name: 'recipes' } }
+  if (view.name === 'recipe-edit')
+    return view.id === undefined
+      ? { label: 'دستورها', go: { name: 'recipes' } }
+      : { label: 'دستور', go: { name: 'recipe', id: view.id } }
+  if (view.name === 'cook') return { label: 'دستور', go: { name: 'recipe', id: view.id } }
   if (view.name === 'ingredients' || view.name === 'stock' || view.name === 'history' || view.name === 'locations')
     return { label: 'یخچال', go: { name: 'pantry' } }
   if (view.name === 'settings') return { label: 'خانه', go: { name: 'home' } }
@@ -57,6 +64,8 @@ function backTo(view: View): { label: string; go: View } | null {
 
 function stageKey(view: View): string {
   if (view.name === 'recipe') return `recipe-${view.id}`
+  if (view.name === 'recipe-edit') return `recipe-edit-${view.id ?? 'new'}`
+  if (view.name === 'cook') return `cook-${view.id}`
   if (view.name === 'stock') return `stock-${view.id}`
   if (view.name === 'confirm') return `confirm-${view.purpose}-${view.photoId}`
   return view.name
@@ -64,7 +73,7 @@ function stageKey(view: View): string {
 
 /** Top-level tab screens are depth 0; anything with a back arrow sits deeper. */
 function depthOf(view: View): number {
-  if (view.name === 'gallery') return 2
+  if (view.name === 'gallery' || view.name === 'cook' || view.name === 'recipe-edit') return 2
   return backTo(view) ? 1 : 0
 }
 
@@ -383,6 +392,8 @@ function Shell() {
             {view.name === 'locations' ? <LocationsView /> : null}
             {view.name === 'recipes' ? <RecipesView onOpen={setView} /> : null}
             {view.name === 'recipe' ? <RecipeDetailView id={view.id} onOpen={setView} /> : null}
+            {view.name === 'recipe-edit' ? <RecipeEditView id={view.id} onOpen={setView} /> : null}
+            {view.name === 'cook' ? <CookingView id={view.id} servings={view.servings} onOpen={setView} /> : null}
             {view.name === 'shopping' ? <ShoppingView onOpen={setView} /> : null}
             {view.name === 'settings' ? (
               <SettingsView

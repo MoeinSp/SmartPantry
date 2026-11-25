@@ -15,6 +15,8 @@ export type View =
   | { name: 'home' }
   | { name: 'recipes' }
   | { name: 'recipe'; id: number }
+  | { name: 'recipe-edit'; id?: number }
+  | { name: 'cook'; id: number; servings?: number }
   | { name: 'ingredients' }
   | { name: 'pantry' }
   | { name: 'stock'; id: number }

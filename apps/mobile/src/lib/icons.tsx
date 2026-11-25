@@ -6,6 +6,15 @@
 import {
   ArrowLeftRight,
   BookOpen,
+  ChefHat,
+  Heart,
+  Pause,
+  Play,
+  RotateCcw,
+  SlidersHorizontal,
+  Star,
+  Timer,
+  ChevronRight,
   History,
   MapPin,
   Pencil,
@@ -81,3 +90,12 @@ export const IconMove = wrap(ArrowLeftRight)
 export const IconHistory = wrap(History)
 export const IconPin = wrap(MapPin)
 export const IconEdit = wrap(Pencil)
+export const IconChef = wrap(ChefHat)
+export const IconHeart = wrap(Heart)
+export const IconPause = wrap(Pause)
+export const IconPlay = wrap(Play)
+export const IconReset = wrap(RotateCcw)
+export const IconSliders = wrap(SlidersHorizontal)
+export const IconStar = wrap(Star)
+export const IconTimer = wrap(Timer)
+export const IconChevronRight = wrap(ChevronRight)

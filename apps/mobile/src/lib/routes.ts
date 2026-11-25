@@ -16,6 +16,10 @@ export function pathOf(view: View): string {
       return '/'
     case 'recipe':
       return `/recipes/${view.id}`
+    case 'recipe-edit':
+      return view.id === undefined ? '/recipes/new' : `/recipes/${view.id}/edit`
+    case 'cook':
+      return view.servings === undefined ? `/recipes/${view.id}/cook` : `/recipes/${view.id}/cook/${view.servings}`
     case 'ingredients':
       return '/pantry/catalog'
     case 'stock':
@@ -60,6 +64,8 @@ export function viewOf(pathname: string, state?: unknown): View | null {
       return { name: 'locations' }
     case '/recipes':
       return { name: 'recipes' }
+    case '/recipes/new':
+      return { name: 'recipe-edit' }
     case '/shopping':
       return { name: 'shopping' }
     case '/settings':
@@ -71,6 +77,13 @@ export function viewOf(pathname: string, state?: unknown): View | null {
   if (stock) return { name: 'stock', id: Number(stock[1]) }
   const recipe = /^\/recipes\/(\d+)$/.exec(path)
   if (recipe) return { name: 'recipe', id: Number(recipe[1]) }
+  const editing = /^\/recipes\/(\d+)\/edit$/.exec(path)
+  if (editing) return { name: 'recipe-edit', id: Number(editing[1]) }
+  const cooking = /^\/recipes\/(\d+)\/cook(?:\/(\d+))?$/.exec(path)
+  if (cooking) {
+    const servings = cooking[2] === undefined ? undefined : Number(cooking[2])
+    return servings === undefined || servings < 1 ? { name: 'cook', id: Number(cooking[1]) } : { name: 'cook', id: Number(cooking[1]), servings }
+  }
   const confirm = /^\/confirm\/([a-z]+)$/.exec(path)
   if (confirm && purposes.includes(confirm[1] as Purpose) && isConfirmState(state)) {
     return { name: 'confirm', purpose: confirm[1] as Purpose, ...state }
