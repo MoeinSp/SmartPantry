@@ -5,6 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.composition import build_services
+from app.live_sync import install_live_sync
 from app.modules.assistant import router as assistant_router
 from app.modules.assistant.models import OpenAiChatModel
 from app.modules.catalog import router as catalog_router
@@ -67,8 +68,10 @@ def create_app(repository: Literal["memory", "postgres"] | None = None) -> FastA
     app.state.planner = services.planner
     app.state.assistant = services.assistant
     app.state.household = services.household
+    app.state.activity = services.activity
 
     install_error_handlers(app)
+    install_live_sync(app, services.activity)
     # Added last so it runs first: CORS headers must wrap every response,
     # and the request id must exist before any handler logs.
     app.add_middleware(RequestContextMiddleware)

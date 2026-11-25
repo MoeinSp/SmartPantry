@@ -5,6 +5,7 @@ from typing import Literal
 from app.modules.identity.memory import MemoryAccountDirectory
 from app.modules.identity.postgres import PostgresAccountDirectory
 from app.modules.identity.service import IdentityService
+from app.modules.household.activity import ActivityFeed
 from app.modules.household.memory import MemoryHouseholdStore
 from app.modules.household.postgres import PostgresHouseholdStore
 from app.modules.household.service import HouseholdService
@@ -51,6 +52,7 @@ class Services:
     planner: PlannerService
     assistant: AssistantService
     household: HouseholdService
+    activity: ActivityFeed
 
     def __iter__(self):
         # The first seven unpack as before, for callers that predate the planner.
@@ -104,7 +106,7 @@ def build_services(
     model_name = "llm" if isinstance(model, OpenAiChatModel) else "rules"
     assistant = AssistantService(model, KitchenToolbox(pantry, recipes, planner, shopping), model_name)
     household = HouseholdService(households, _display_names(accounts))
-    return Services(catalog, recipes, shopping, pantry, media, vision, accounts, planner, assistant, household)
+    return Services(catalog, recipes, shopping, pantry, media, vision, accounts, planner, assistant, household, ActivityFeed())
 
 
 def _display_names(accounts: IdentityService):

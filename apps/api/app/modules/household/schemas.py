@@ -61,3 +61,13 @@ class JoinIn(BaseModel):
 class RolePatch(BaseModel):
     # "owner" hands ownership over; the current owner becomes a member.
     role: Role
+
+
+class ActivityOut(BaseModel):
+    seq: int
+    actor_id: int
+    actor_name: str
+    area: str
+    action: str
+    text: str
+    at: datetime
