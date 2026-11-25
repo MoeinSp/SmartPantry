@@ -72,6 +72,10 @@ export function viewOf(pathname: string, state?: unknown): View | null {
       return { name: 'settings' }
     case '/settings/gallery':
       return { name: 'gallery' }
+    case '/planner':
+      return { name: 'planner' }
+    case '/assistant':
+      return { name: 'assistant' }
   }
   const stock = /^\/pantry\/items\/(\d+)$/.exec(path)
   if (stock) return { name: 'stock', id: Number(stock[1]) }

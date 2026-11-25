@@ -29,6 +29,8 @@ export type View =
   | { name: 'shopping' }
   | { name: 'settings' }
   | { name: 'gallery' }
+  | { name: 'planner' }
+  | { name: 'assistant' }
   | { name: 'confirm'; purpose: Purpose; photoId: number; drafts: Draft[]; note: string }
 
 export type Tab = 'home' | 'pantry' | 'recipes' | 'shopping'
@@ -57,6 +59,13 @@ export type SpendingMonth = Schemas['SpendingMonth']
 export type ShareResult = Schemas['ShareOut']
 export type Candidate = Schemas['CandidateOut']
 export type Inspection = Schemas['InspectionOut']
+export type Week = Schemas['WeekOut']
+export type WeekDay = Schemas['DayOut']
+export type MealEntry = Schemas['EntryOut']
+export type ToShopping = Schemas['ToShoppingOut']
+export type ChatReply = Schemas['ChatOut']
+export type Proposal = Schemas['ProposalOut']
+export type AssistantInfo = Schemas['AssistantInfo']
 
 export const purposeCopy: Record<Purpose, { title: string; kind: string; action: string }> = {
   product: { title: 'تأیید عکس محصول', kind: 'product', action: 'به یخچال اضافه کن' },

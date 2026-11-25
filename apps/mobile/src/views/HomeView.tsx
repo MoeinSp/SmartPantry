@@ -1,5 +1,5 @@
 import { relativeFreshness, shapeFor, tintForName, toman, unitLabel, difficultyLabel } from '../lib/format'
-import { IconAlert, IconBag, IconChevronLeft, IconFridge, IconLeaf, IconSparkle, IconClock, IconBook, IconSearch } from '../lib/icons'
+import { IconAlert, IconBag, IconChevronLeft, IconFridge, IconLeaf, IconSparkle, IconClock, IconBook, IconSearch, IconCalendar, IconChat } from '../lib/icons'
 import { Ring, BlockHead, Meter, Button } from '../components/ui'
 import { QueryState } from '../components/QueryState'
 import { useLines, useRecipes, useStocks } from '../lib/queries'
@@ -21,6 +21,8 @@ const shortcuts: { label: string; icon: typeof IconFridge; go: View }[] = [
   { label: 'یخچال', icon: IconFridge, go: { name: 'pantry' } },
   { label: 'دستورها', icon: IconBook, go: { name: 'recipes' } },
   { label: 'خرید', icon: IconBag, go: { name: 'shopping' } },
+  { label: 'برنامهٔ هفته', icon: IconCalendar, go: { name: 'planner' } },
+  { label: 'دستیار', icon: IconChat, go: { name: 'assistant' } },
   { label: 'کاتالوگ', icon: IconSearch, go: { name: 'ingredients' } },
 ]
 

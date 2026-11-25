@@ -17,6 +17,16 @@
   an offline rule model that understands the common Persian requests (including
   guest counts in Persian digits and words), so the assistant works without a key.
 
+### Mobile
+- Weekly meal plan screen (Home → برنامهٔ هفته): Saturday-to-Friday days with
+  Jalali dates, previous/next week, add a meal (slot, recipe, servings), move it
+  to another day or slot, remove it with Undo, auto-fill empty slots, and send
+  the week to a shopping list.
+- Assistant chat screen (Home → دستیار) with starter questions. Each proposed
+  change shows as a card with its summary and Confirm / No buttons; after it
+  runs, the card links to the plan or the shopping list.
+- API types regenerated from the backend contract.
+
 ## Phase 7: machine vision (part 1, OCR and confirmation)
 
 ### API

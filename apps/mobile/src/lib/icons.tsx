@@ -5,6 +5,8 @@
  */
 import {
   ArrowLeftRight,
+  CalendarDays,
+  MessageCircle,
   BookOpen,
   ChefHat,
   Heart,
@@ -99,3 +101,5 @@ export const IconSliders = wrap(SlidersHorizontal)
 export const IconStar = wrap(Star)
 export const IconTimer = wrap(Timer)
 export const IconChevronRight = wrap(ChevronRight)
+export const IconCalendar = wrap(CalendarDays)
+export const IconChat = wrap(MessageCircle)

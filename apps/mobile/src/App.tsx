@@ -27,6 +27,8 @@ import { ShoppingView } from './views/ShoppingView'
 import { SettingsView } from './views/SettingsView'
 import { ConfirmView } from './views/ConfirmView'
 import { GalleryView } from './views/GalleryView'
+import { PlannerView } from './views/PlannerView'
+import { AssistantView } from './views/AssistantView'
 import { Button, Status } from './components/ui'
 import { IconButton } from './components/controls'
 import { Dialog, ToastProvider } from './components/overlays'
@@ -54,6 +56,7 @@ function backTo(view: View): { label: string; go: View } | null {
     return { label: 'یخچال', go: { name: 'pantry' } }
   if (view.name === 'settings') return { label: 'خانه', go: { name: 'home' } }
   if (view.name === 'gallery') return { label: 'تنظیمات', go: { name: 'settings' } }
+  if (view.name === 'planner' || view.name === 'assistant') return { label: 'خانه', go: { name: 'home' } }
   if (view.name === 'confirm') {
     return view.purpose === 'receipt'
       ? { label: 'خرید', go: { name: 'shopping' } }
@@ -395,6 +398,8 @@ function Shell() {
             {view.name === 'recipe-edit' ? <RecipeEditView id={view.id} onOpen={setView} /> : null}
             {view.name === 'cook' ? <CookingView id={view.id} servings={view.servings} onOpen={setView} /> : null}
             {view.name === 'shopping' ? <ShoppingView onOpen={setView} /> : null}
+            {view.name === 'planner' ? <PlannerView onOpen={setView} /> : null}
+            {view.name === 'assistant' ? <AssistantView onOpen={setView} /> : null}
             {view.name === 'settings' ? (
               <SettingsView
                 who={who}
