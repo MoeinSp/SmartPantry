@@ -12,8 +12,8 @@ def _scripts() -> ScriptDirectory:
 
 def test_migrations_form_one_linear_chain() -> None:
     scripts = _scripts()
-    assert scripts.get_heads() == ["0004"]
-    assert [rev.revision for rev in scripts.walk_revisions()] == ["0004", "0003", "0002", "0001"]
+    assert scripts.get_heads() == ["0005"]
+    assert [rev.revision for rev in scripts.walk_revisions()] == ["0005", "0004", "0003", "0002", "0001"]
 
 
 def test_every_migration_can_downgrade() -> None:

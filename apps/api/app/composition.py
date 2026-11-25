@@ -25,6 +25,7 @@ from app.modules.shopping.service import ShoppingService
 from app.modules.vision.ocr import OcrTextReader
 from app.modules.vision.service import VisionService
 from app.seed.checks import validate_seed
+from app.shopping_ports import PantryReceiver, RecipeBookSource
 
 def build_services(
     kind: Literal["memory", "postgres"],
@@ -52,8 +53,14 @@ def build_services(
     else:
         raise ValueError(f"unknown repository {kind}")
     catalog = CatalogService(catalog_repo, photos)
-    shopping = ShoppingService(store_repo, catalog_repo, lines)
     pantry = PantryService(ledger, catalog_repo, photos, ShoppingLowStockSink(lines))
+    shopping = ShoppingService(
+        store_repo,
+        catalog_repo,
+        lines,
+        recipes=RecipeBookSource(recipe_repo),
+        pantry=PantryReceiver(pantry),
+    )
     recipes = RecipeService(recipe_repo, catalog_repo, ledger, photos, ShoppingLowStockSink(lines))
     media = MediaService(photos)
     vision = VisionService(photos, catalog_repo, OcrTextReader())

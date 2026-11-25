@@ -66,9 +66,18 @@ MODULES: tuple[ModuleBoundary, ...] = (
     ),
     ModuleBoundary(
         "shopping",
-        ("shopping.items", "shopping.stores", "shopping.store_prices"),
+        (
+            "shopping.lists",
+            "shopping.items",
+            "shopping.list_plans",
+            "shopping.stores",
+            "shopping.store_prices",
+            "shopping.purchases",
+            "shopping.purchase_items",
+            "shopping.budgets",
+        ),
         ("identity", "catalog"),
-        "Shopping lines, store prices, and the lowest full basket.",
+        "Shopping lists, planned recipes, store prices and baskets, purchases with prices paid, and the budget.",
     ),
 )
 
