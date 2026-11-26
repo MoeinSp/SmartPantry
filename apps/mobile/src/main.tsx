@@ -8,6 +8,9 @@ import App from './App.tsx'
 import { applyPrefs, loadPrefs, watchSystemTheme } from './prefs.ts'
 import { persistOptions, queryClient } from './lib/query.ts'
 import { watchStatusBar, wireQueries } from './lib/native.ts'
+import { startErrorReporting } from './lib/errorReporting.ts'
+
+void startErrorReporting()
 
 applyPrefs(loadPrefs())
 watchSystemTheme()

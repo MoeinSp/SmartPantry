@@ -1,3 +1,6 @@
+import { Capacitor } from '@capacitor/core'
+import { Preferences } from '@capacitor/preferences'
+
 import { purposeCopy, type Draft, type Inspection, type Purpose } from './types'
 
 const apiBase = String(import.meta.env.VITE_API_BASE ?? '').replace(/\/$/, '')
@@ -17,22 +20,59 @@ export function authHeader(): Record<string, string> {
   return token ? { Authorization: `Bearer ${token}` } : {}
 }
 
+// The long-lived refresh token lives in Capacitor Preferences (app-private native
+// storage) on the phone, not in the WebView's localStorage. On the web it stays in
+// localStorage. Writes are chained so a read never overtakes a pending write.
+let refreshWrite: Promise<unknown> = Promise.resolve()
+
+function onDevice(): boolean {
+  return Capacitor.isNativePlatform()
+}
+
+function writeRefresh(value: string | null) {
+  if (!onDevice()) {
+    if (value) localStorage.setItem(REFRESH_KEY, value)
+    else localStorage.removeItem(REFRESH_KEY)
+    return
+  }
+  localStorage.removeItem(REFRESH_KEY)
+  refreshWrite = refreshWrite
+    .then(() => (value ? Preferences.set({ key: REFRESH_KEY, value }) : Preferences.remove({ key: REFRESH_KEY })))
+    .catch(() => {})
+}
+
+export async function readRefresh(): Promise<string | null> {
+  if (!onDevice()) return localStorage.getItem(REFRESH_KEY)
+  await refreshWrite
+  // Builds before 1.3 kept it in localStorage: move it over once.
+  const legacy = localStorage.getItem(REFRESH_KEY)
+  if (legacy) {
+    writeRefresh(legacy)
+    await refreshWrite
+    return legacy
+  }
+  try {
+    return (await Preferences.get({ key: REFRESH_KEY })).value
+  } catch {
+    return null
+  }
+}
+
 /** Keep the pair the server just handed out. */
 export function saveSession(access: string, refresh?: string | null) {
   localStorage.setItem(TOKEN_KEY, access)
-  if (refresh) localStorage.setItem(REFRESH_KEY, refresh)
-  else localStorage.removeItem(REFRESH_KEY)
+  writeRefresh(refresh ?? null)
 }
 
 export function dropSession() {
   localStorage.removeItem(TOKEN_KEY)
-  localStorage.removeItem(REFRESH_KEY)
+  writeRefresh(null)
   window.dispatchEvent(new Event('smartpantry-session'))
 }
 
 /** Sign out on the server too, so the refresh token can't be used again. */
 export async function endSession(): Promise<void> {
-  const refresh = localStorage.getItem(REFRESH_KEY)
+  const refresh = await readRefresh()
   dropSession()
   if (!refresh) return
   await fetch(api('/api/identity/logout'), {
@@ -51,10 +91,10 @@ let refreshing: Promise<boolean> | null = null
  */
 export function refreshSession(): Promise<boolean> {
   if (refreshing) return refreshing
-  const refresh = localStorage.getItem(REFRESH_KEY)
-  if (!refresh) return Promise.resolve(false)
   refreshing = (async () => {
     try {
+      const refresh = await readRefresh()
+      if (!refresh) return false
       const response = await fetch(api('/api/identity/refresh'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -79,7 +119,7 @@ export async function authedFetch(path: string, init: RequestInit = {}, retry = 
   const send = () =>
     fetch(api(path), { ...init, headers: { ...(init.headers as Record<string, string>), ...authHeader() } })
   const response = await send()
-  if (response.status !== 401 || !retry || !localStorage.getItem(REFRESH_KEY)) return response
+  if (response.status !== 401 || !retry) return response
   if (!(await refreshSession())) return response
   return send()
 }
