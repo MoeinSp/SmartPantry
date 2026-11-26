@@ -22,3 +22,7 @@ android/captures/
 data/
 *.apk
 SmartPantry.apk
+
+# coverage
+.coverage
+htmlcov/
