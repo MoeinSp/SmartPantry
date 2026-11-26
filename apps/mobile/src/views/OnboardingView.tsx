@@ -109,7 +109,9 @@ function HouseholdStep({
   const client = useQueryClient()
   const [name, setName] = useState('خانهٔ ما')
   const [code, setCode] = useState('')
-  const store = (household: Household) => client.setQueryData(householdKeys.mine, household)
+  const store = (household: Household) => {
+    client.setQueryData(householdKeys.mine, household)
+  }
 
   return (
     <section className="onboarding-card">
@@ -180,7 +182,7 @@ function ItemsStep({ onError, onDone }: { onError: (text: string) => void; onDon
   const { restock } = usePantryActions()
   const [counts, setCounts] = useState<Record<number, number>>({})
   const [busy, setBusy] = useState(false)
-  const staples = STAPLES.flatMap((name) => catalog.filter((item) => item.name === name).slice(0, 1))
+  const staples = STAPLES.flatMap((name) => catalog.filter((item) => item.name_fa === name).slice(0, 1))
   const chosen = Object.entries(counts).filter(([, qty]) => qty > 0)
 
   async function save() {
@@ -205,9 +207,9 @@ function ItemsStep({ onError, onDone }: { onError: (text: string) => void; onDon
       <ul className="onboarding-items">
         {staples.map((item) => (
           <li key={item.ingredient_id}>
-            <span>{item.name}</span>
+            <span>{item.name_fa}</span>
             <NumberStepper
-              label={item.name}
+              label={item.name_fa}
               value={counts[item.ingredient_id] ?? 0}
               min={0}
               onChange={(qty) => setCounts((now) => ({ ...now, [item.ingredient_id]: qty }))}

@@ -114,7 +114,7 @@ function Members({ household }: { household: Household }) {
     setNote('')
     try {
       const result = await work()
-      await refresh(result && typeof result === 'object' && 'household_id' in result ? (result as Household) : undefined)
+      await refresh(result && typeof result === 'object' && 'household_id' in result ? (result as unknown as Household) : undefined)
       if (done) setNote(done)
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : 'انجام نشد.')
