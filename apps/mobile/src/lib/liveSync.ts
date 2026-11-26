@@ -4,7 +4,7 @@
  * which is how one phone sees the other's change within a second or two.
  */
 import type { QueryClient } from '@tanstack/react-query'
-import { api, readJson, TOKEN_KEY } from './api'
+import { api, readJson, refreshSession, TOKEN_KEY } from './api'
 import { invalidateKitchen } from './queries'
 
 export type ActivityEvent = {
@@ -29,8 +29,7 @@ export function refreshFor(client: QueryClient, area: string): Promise<unknown> 
 
 /** Open the stream; returns a function that closes it. Does nothing without EventSource or a session. */
 export function startLiveSync(client: QueryClient, onActivity?: (row: ActivityEvent) => void): () => void {
-  const token = localStorage.getItem(TOKEN_KEY)
-  if (!token || typeof EventSource === 'undefined') return () => {}
+  if (!localStorage.getItem(TOKEN_KEY) || typeof EventSource === 'undefined') return () => {}
   let after = 0
   let closed = false
   let source: EventSource | null = null
@@ -38,6 +37,9 @@ export function startLiveSync(client: QueryClient, onActivity?: (row: ActivityEv
 
   const open = () => {
     if (closed) return
+    // Read the token each time: access tokens are short-lived and get rotated by refreshSession.
+    const token = localStorage.getItem(TOKEN_KEY)
+    if (!token) return
     const params = new URLSearchParams({ token, after: String(after) })
     source = new EventSource(api(`/api/household/stream?${params.toString()}`))
     source.addEventListener('activity', (event) => {
@@ -56,7 +58,10 @@ export function startLiveSync(client: QueryClient, onActivity?: (row: ActivityEv
     source.addEventListener('error', () => {
       // The browser retries on its own unless the stream was refused outright.
       if (source?.readyState !== EventSource.CLOSED || closed) return
-      timer = setTimeout(open, REOPEN_DELAY)
+      // Refused outright is most often an expired access token: refresh, then reopen.
+      timer = setTimeout(() => {
+        void refreshSession().finally(open)
+      }, REOPEN_DELAY)
     })
   }
 
