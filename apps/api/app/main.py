@@ -23,6 +23,7 @@ from app.shared.config import APP_VERSION, get_settings
 from app.shared.error_handlers import install_error_handlers
 from app.shared.observability import REQUEST_ID_HEADER, RequestContextMiddleware, configure_logging
 from app.shared.pagination import TOTAL_COUNT_HEADER
+from app.shared.security import LoginLimiter, SecurityHeadersMiddleware
 
 _ROUTERS = {
     "identity": identity_router,
@@ -70,11 +71,13 @@ def create_app(repository: Literal["memory", "postgres"] | None = None) -> FastA
     app.state.household = services.household
     app.state.activity = services.activity
     app.state.prefs = services.prefs
+    app.state.login_limiter = LoginLimiter(settings.login_max_failures, settings.login_window_seconds)
 
     install_error_handlers(app)
     install_live_sync(app, services.activity)
     # Added last so it runs first: CORS headers must wrap every response,
     # and the request id must exist before any handler logs.
+    app.add_middleware(SecurityHeadersMiddleware, hsts=settings.environment == "production")
     app.add_middleware(RequestContextMiddleware)
     app.add_middleware(
         CORSMiddleware,

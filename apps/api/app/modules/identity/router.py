@@ -57,11 +57,23 @@ def register(body: RegisterIn, request: Request) -> SessionOut:
 
 @router.post("/login", response_model=SessionOut)
 def login(body: LoginIn, request: Request) -> SessionOut:
+    limiter = request.app.state.login_limiter
+    key = limiter.key(request.client.host if request.client else "unknown", body.email)
+    wait = limiter.retry_after(key)
+    if wait:
+        raise HTTPException(
+            status_code=429,
+            detail="تلاش زیاد برای ورود؛ چند دقیقهٔ دیگر دوباره امتحان کن",
+            headers={"Retry-After": str(wait)},
+        )
     try:
-        return _service(request).login(body.email, body.password)
+        session = _service(request).login(body.email, body.password)
     except (BadRequestError, ConflictError) as exc:
+        limiter.fail(key)
         _http(exc)
         raise
+    limiter.succeed(key)
+    return session
 
 
 @router.get("/me", response_model=ProfileOut)
