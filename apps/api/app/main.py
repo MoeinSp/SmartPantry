@@ -1,8 +1,9 @@
+import hmac
 from typing import Literal
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, PlainTextResponse
 
 from app.composition import build_services
 from app.live_sync import install_live_sync
@@ -21,7 +22,7 @@ from app.modules.vision import router as vision_router
 from app.modules.vision.providers import build_reader
 from app.shared.config import APP_VERSION, get_settings
 from app.shared.error_handlers import install_error_handlers
-from app.shared.observability import REQUEST_ID_HEADER, RequestContextMiddleware, configure_logging
+from app.shared.observability import REQUEST_ID_HEADER, RequestContextMiddleware, configure_logging, metrics
 from app.shared.pagination import TOTAL_COUNT_HEADER
 from app.shared.security import LoginLimiter, SecurityHeadersMiddleware
 
@@ -103,6 +104,17 @@ def create_app(repository: Literal["memory", "postgres"] | None = None) -> FastA
     @app.get("/version")
     def version() -> dict:
         return {"version": APP_VERSION, "environment": settings.environment, "repository": kind}
+
+    @app.get("/metrics", include_in_schema=False)
+    def prometheus_metrics(request: Request) -> PlainTextResponse:
+        token = settings.metrics_token
+        if token is None and settings.environment == "production":
+            return PlainTextResponse("not found\n", status_code=404)
+        if token is not None:
+            sent = request.headers.get("authorization", "").removeprefix("Bearer ").strip()
+            if not hmac.compare_digest(sent.encode(), token.encode()):
+                return PlainTextResponse("unauthorized\n", status_code=401)
+        return PlainTextResponse(metrics.render(), media_type="text/plain; version=0.0.4")
 
     @app.get("/architecture")
     def architecture() -> dict:

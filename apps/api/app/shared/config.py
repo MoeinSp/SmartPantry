@@ -53,6 +53,9 @@ class Settings(BaseSettings):
     # Short-lived access tokens; the app trades its refresh token for a new pair.
     access_token_minutes: int = 15
     refresh_token_days: int = 30
+    # Bearer token Prometheus must send to scrape /metrics. Unset: open outside
+    # production, disabled (404) in production.
+    metrics_token: str | None = None
 
     model_config = SettingsConfigDict(
         env_file=_env_files(),
