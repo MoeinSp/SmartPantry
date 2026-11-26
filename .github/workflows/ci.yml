@@ -37,8 +37,8 @@ jobs:
           cache: pip
           cache-dependency-path: apps/api/pyproject.toml
       - run: pip install -e ".[dev]"
-      - name: Unit tests (memory repository)
-        run: pytest -q
+      - name: Unit tests (memory repository) with an 85% coverage floor
+        run: pytest -q --cov --cov-report=term
       - name: Migrations up, down, and up again on real Postgres
         run: |
           python scripts/migrate.py
@@ -74,3 +74,15 @@ jobs:
       - run: npm run build
       - name: Bundle stays within its gzip budget
         run: npm run check:bundle
+      - name: Install the Playwright browser
+        run: npx playwright install --with-deps chromium
+      - name: End-to-end smoke tests (real API, memory repository)
+        run: npm run test:e2e
+        env:
+          E2E_PYTHON: python
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-traces
+          path: apps/mobile/test-results
+          retention-days: 7
