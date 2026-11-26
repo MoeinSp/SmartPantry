@@ -145,3 +145,95 @@
 .expiry-list li[data-past] .expiry-when { color: var(--warn); font-weight: 700; }
 
 .peek-more { margin-top: 10px; }
+
+/* ---------- tab bar ---------- */
+
+.tabbar {
+  position: relative;
+  z-index: 14;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 2px;
+  margin: 0 12px calc(10px + env(safe-area-inset-bottom));
+  padding: 6px;
+  border-radius: 22px;
+  background: color-mix(in oklab, var(--surface) 82%, transparent);
+  box-shadow:
+    0 -1px 0 rgb(255 255 255 / 40%) inset,
+    0 1px 0 var(--line) inset,
+    0 12px 26px -14px rgb(46 28 14 / 34%),
+    0 0 0 1px var(--line);
+  backdrop-filter: blur(18px) saturate(1.2);
+}
+
+:root[data-theme='dark'] .tabbar {
+  background: color-mix(in oklab, var(--surface) 76%, transparent);
+  box-shadow:
+    0 -1px 0 rgb(255 236 214 / 8%) inset,
+    0 12px 30px -12px rgb(0 0 0 / 80%),
+    0 0 0 1px var(--line);
+}
+
+.tab {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  padding: 7px 2px 6px;
+  border-radius: 16px;
+  color: var(--faint);
+  font-size: calc(10px * var(--t));
+  font-weight: 700;
+  letter-spacing: .01em;
+  transition: color .2s var(--ease), transform .14s var(--ease);
+}
+
+.tab svg { width: 21px; height: 21px; transition: transform .22s var(--ease-back); }
+
+.tab:active { transform: scale(.95); }
+
+.tab[aria-current='page'] { color: var(--accent-deep); }
+.tab[aria-current='page'] svg { transform: translateY(-1px) scale(1.06); }
+
+.tab[aria-current='page']::before {
+  content: "";
+  position: absolute;
+  top: 1px;
+  left: 50%;
+  translate: -50% 0;
+  width: 22px;
+  height: 3px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--accent), var(--accent-deep));
+  box-shadow: 0 2px 8px -1px color-mix(in oklab, var(--accent) 70%, transparent);
+}
+
+.tab[aria-current='page']::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: color-mix(in oklab, var(--accent) 9%, transparent);
+  z-index: -1;
+}
+
+/* badge */
+.tab .dot {
+  position: absolute;
+  top: 5px;
+  right: 50%;
+  translate: 12px 0;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 4px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  font-size: 9px;
+  font-weight: 800;
+  color: var(--on-accent);
+  background: linear-gradient(180deg, var(--accent), var(--accent-deep));
+  box-shadow: 0 2px 6px -2px color-mix(in oklab, var(--accent-deep) 80%, transparent), 0 0 0 2px var(--surface);
+  font-variant-numeric: tabular-nums;
+}
+
