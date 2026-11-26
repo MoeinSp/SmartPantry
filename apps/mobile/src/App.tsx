@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { AnimatePresence, MotionConfig, motion } from 'motion/react'
 import { useLocation, useNavigate } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
@@ -6,11 +6,9 @@ import { installRelease, lookForUpdate, type Release } from './update'
 import { endSession, saveSession, TOKEN_KEY } from './lib/api'
 import { forgetPrefsSync, startPrefsSync, syncPrefs } from './lib/prefsSync'
 import { startLiveSync } from './lib/liveSync'
-import { HouseholdView } from './views/HouseholdView'
 import type { Tab, View } from './lib/types'
 import { IconBag, IconBook, IconChevronLeft, IconDownload, IconFridge, IconGear, IconHome, IconSearch, type Icon } from './lib/icons'
 import { loadPrefs, savePrefs, subscribePrefs, usePrefs, type MotionChoice } from './prefs'
-import { OnboardingView } from './views/OnboardingView'
 import { pathFromUrl, pathOf, stateOf, viewOf } from './lib/routes'
 import { fetchMe, keys, type Me } from './lib/queries'
 import { clearCache } from './lib/query'
@@ -18,27 +16,31 @@ import { clearOutbox, flush } from './lib/outbox'
 import { hideSplash, setupNative, tap } from './lib/native'
 import { GateView } from './views/GateView'
 import { HomeView } from './views/HomeView'
-import { PantryView } from './views/PantryView'
-import { IngredientsView } from './views/IngredientsView'
-import { StockDetailView } from './views/StockDetailView'
-import { HistoryView } from './views/HistoryView'
-import { LocationsView } from './views/LocationsView'
-import { RecipesView } from './views/RecipesView'
-import { RecipeDetailView } from './views/RecipeDetailView'
-import { RecipeEditView } from './views/RecipeEditView'
-import { CookingView } from './views/CookingView'
-import { ShoppingView } from './views/ShoppingView'
-import { SettingsView } from './views/SettingsView'
-import { ConfirmView } from './views/ConfirmView'
-import { GalleryView } from './views/GalleryView'
-import { PlannerView } from './views/PlannerView'
-import { AssistantView } from './views/AssistantView'
 import { Button, Status } from './components/ui'
 import { IconButton } from './components/controls'
 import { Dialog, ToastProvider } from './components/overlays'
 import { NetworkBar } from './components/NetworkBar'
 import { SearchSheet } from './components/SearchSheet'
 import { PullIndicator, usePullToRefresh } from './components/PullToRefresh'
+
+// Screens past the first one load on demand so the first paint stays small.
+const HouseholdView = lazy(() => import('./views/HouseholdView').then((m) => ({ default: m.HouseholdView })))
+const OnboardingView = lazy(() => import('./views/OnboardingView').then((m) => ({ default: m.OnboardingView })))
+const PantryView = lazy(() => import('./views/PantryView').then((m) => ({ default: m.PantryView })))
+const IngredientsView = lazy(() => import('./views/IngredientsView').then((m) => ({ default: m.IngredientsView })))
+const StockDetailView = lazy(() => import('./views/StockDetailView').then((m) => ({ default: m.StockDetailView })))
+const HistoryView = lazy(() => import('./views/HistoryView').then((m) => ({ default: m.HistoryView })))
+const LocationsView = lazy(() => import('./views/LocationsView').then((m) => ({ default: m.LocationsView })))
+const RecipesView = lazy(() => import('./views/RecipesView').then((m) => ({ default: m.RecipesView })))
+const RecipeDetailView = lazy(() => import('./views/RecipeDetailView').then((m) => ({ default: m.RecipeDetailView })))
+const RecipeEditView = lazy(() => import('./views/RecipeEditView').then((m) => ({ default: m.RecipeEditView })))
+const CookingView = lazy(() => import('./views/CookingView').then((m) => ({ default: m.CookingView })))
+const ShoppingView = lazy(() => import('./views/ShoppingView').then((m) => ({ default: m.ShoppingView })))
+const SettingsView = lazy(() => import('./views/SettingsView').then((m) => ({ default: m.SettingsView })))
+const ConfirmView = lazy(() => import('./views/ConfirmView').then((m) => ({ default: m.ConfirmView })))
+const GalleryView = lazy(() => import('./views/GalleryView').then((m) => ({ default: m.GalleryView })))
+const PlannerView = lazy(() => import('./views/PlannerView').then((m) => ({ default: m.PlannerView })))
+const AssistantView = lazy(() => import('./views/AssistantView').then((m) => ({ default: m.AssistantView })))
 
 function tabOf(view: View): Tab {
   if (['pantry', 'ingredients', 'stock', 'history', 'locations'].includes(view.name)) return 'pantry'
@@ -366,7 +368,9 @@ function Shell() {
   if (!onboarded) {
     return (
       <main className="gate-frame">
-        <OnboardingView who={who} onDone={() => setView({ name: 'home' }, true)} />
+        <Suspense fallback={<p className="brand gate-wait">SmartPantry</p>}>
+          <OnboardingView who={who} onDone={() => setView({ name: 'home' }, true)} />
+        </Suspense>
       </main>
     )
   }
@@ -415,6 +419,7 @@ function Shell() {
             exit="leave"
             transition={{ type: 'spring', stiffness: 520, damping: 42, mass: 0.7 }}
           >
+            <Suspense fallback={<div className="stage-loading" aria-busy="true" />}>
             {view.name === 'home' ? <HomeView who={who} onOpen={setView} /> : null}
             {view.name === 'pantry' ? <PantryView onOpen={setView} /> : null}
             {view.name === 'ingredients' ? <IngredientsView /> : null}
@@ -456,6 +461,7 @@ function Shell() {
                 onOpen={(next) => setView(next, true)}
               />
             ) : null}
+            </Suspense>
           </motion.div>
         </AnimatePresence>
       </div>
