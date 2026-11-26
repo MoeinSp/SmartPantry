@@ -72,3 +72,5 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+      - name: Bundle stays within its gzip budget
+        run: npm run check:bundle

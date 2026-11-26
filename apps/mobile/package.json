@@ -13,6 +13,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "gen:api": "cd ../api && python scripts/export_openapi.py ../mobile/openapi.json && cd ../mobile && npx --yes openapi-typescript@7.13.0 openapi.json -o src/lib/api-schema.d.ts",
+    "check:bundle": "node scripts/check-bundle.mjs",
     "check:api": "npm run gen:api && git diff --exit-code -- openapi.json src/lib/api-schema.d.ts"
   },
   "dependencies": {
