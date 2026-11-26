@@ -3,6 +3,7 @@ import { Preferences } from '@capacitor/preferences'
 
 import { purposeCopy, type Draft, type Inspection, type Purpose } from './types'
 import { tr } from './i18n'
+import { compressImage } from './compressImage'
 
 const apiBase = String(import.meta.env.VITE_API_BASE ?? '').replace(/\/$/, '')
 
@@ -196,7 +197,8 @@ export type Captured = {
 /** عکس را می‌فرستد، از سرویس بینایی می‌پرسد چه می‌بیند و سطرها را یکدست می‌کند. */
 export async function inspectPhoto(file: File, purpose: Purpose): Promise<Captured> {
   const body = new FormData()
-  body.append('file', file)
+  const upload = await compressImage(file)
+  body.append('file', upload, upload.name)
   const uploaded = await authedFetch('/api/media/photos', { method: 'POST', body })
   if (uploaded.status === 401) {
     dropSession()
