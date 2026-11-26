@@ -28,9 +28,13 @@ export async function installedVersion(): Promise<string> {
 
 const RELEASE_HOST = 'https://test1.spayerx.ir'
 
+export function releaseFile(channel: unknown): string {
+  return channel === 'beta' ? 'app-release-beta.json' : 'app-release.json'
+}
+
 function releaseUrl(): string {
   const base = String(import.meta.env.VITE_API_BASE ?? '').replace(/\/$/, '')
-  return `${base || RELEASE_HOST}/app-release.json`
+  return `${base || RELEASE_HOST}/${releaseFile(import.meta.env.VITE_RELEASE_CHANNEL)}`
 }
 
 export async function lookForUpdate(): Promise<Release | null> {
