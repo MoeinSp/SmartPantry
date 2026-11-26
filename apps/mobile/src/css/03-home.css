@@ -614,7 +614,7 @@
 
 /* ---------- stage animation ---------- */
 
-.stage { animation: rise .34s var(--ease) both; }
+/* .stage is animated by the page transition in App.tsx; a second CSS animation here made screens jump. */
 
 @keyframes rise {
   from { opacity: 0; transform: translateY(10px); }
