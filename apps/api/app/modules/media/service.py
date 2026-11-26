@@ -1,7 +1,7 @@
 from pydantic import BaseModel
 
 from app.modules.media.contracts import PhotoStore
-from app.modules.media.images import require_image
+from app.modules.media.images import clean_image
 
 
 class PhotoOut(BaseModel):
@@ -14,6 +14,6 @@ class MediaService:
         self._photos = photos
 
     def save(self, user_id: int, content_type: str, content: bytes) -> PhotoOut:
-        require_image(content, content_type)
-        photo = self._photos.save(user_id, content_type, content)
+        real_type, cleaned = clean_image(content, content_type)
+        photo = self._photos.save(user_id, real_type, cleaned)
         return PhotoOut(photo_id=photo.photo_id, content_type=photo.content_type)
