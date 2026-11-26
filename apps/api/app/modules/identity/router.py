@@ -24,6 +24,10 @@ class LoginIn(BaseModel):
     password: str
 
 
+class RefreshIn(BaseModel):
+    refresh_token: str
+
+
 class PasswordIn(BaseModel):
     current_password: str
     new_password: str
@@ -74,6 +78,20 @@ def login(body: LoginIn, request: Request) -> SessionOut:
         raise
     limiter.succeed(key)
     return session
+
+
+@router.post("/refresh", response_model=SessionOut)
+def refresh(body: RefreshIn, request: Request) -> SessionOut:
+    try:
+        return _service(request).refresh(body.refresh_token)
+    except BadRequestError as exc:
+        raise HTTPException(status_code=401, detail=exc.detail) from exc
+
+
+@router.post("/logout")
+def logout(body: RefreshIn, request: Request) -> dict:
+    _service(request).logout(body.refresh_token)
+    return {"ok": True}
 
 
 @router.get("/me", response_model=ProfileOut)

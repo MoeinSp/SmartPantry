@@ -50,6 +50,9 @@ class Settings(BaseSettings):
     # Failed sign-ins allowed per client and email inside the window.
     login_max_failures: int = 5
     login_window_seconds: float = 300.0
+    # Short-lived access tokens; the app trades its refresh token for a new pair.
+    access_token_minutes: int = 15
+    refresh_token_days: int = 30
 
     model_config = SettingsConfigDict(
         env_file=_env_files(),

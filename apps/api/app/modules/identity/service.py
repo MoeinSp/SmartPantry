@@ -21,11 +21,48 @@ class ProfileOut(BaseModel):
 class SessionOut(ProfileOut):
     access_token: str
     token_type: str = "bearer"
+    refresh_token: str | None = None
+    expires_in: int | None = None
 
 
 class IdentityService:
-    def __init__(self, accounts) -> None:
+    def __init__(self, accounts, refresh=None) -> None:
         self._accounts = accounts
+        self._refresh = refresh
+
+    def _session(self, account: Account) -> SessionOut:
+        settings = get_settings()
+        ttl = settings.access_token_minutes * 60
+        return SessionOut(
+            user_id=account.user_id,
+            email=account.email,
+            display_name=account.display_name,
+            access_token=issue_token(account.user_id, settings.auth_secret, ttl_seconds=ttl),
+            refresh_token=None if self._refresh is None else self._refresh.issue(account.user_id),
+            expires_in=ttl,
+        )
+
+    def refresh(self, refresh_token: str) -> SessionOut:
+        if self._refresh is None:
+            raise BadRequestError("نشست منقضی شده؛ دوباره وارد شو")
+        user_id, next_token = self._refresh.rotate(refresh_token)
+        account = self._accounts.by_id(user_id)
+        if account is None:
+            raise BadRequestError("نشست منقضی شده؛ دوباره وارد شو")
+        settings = get_settings()
+        ttl = settings.access_token_minutes * 60
+        return SessionOut(
+            user_id=account.user_id,
+            email=account.email,
+            display_name=account.display_name,
+            access_token=issue_token(account.user_id, settings.auth_secret, ttl_seconds=ttl),
+            refresh_token=next_token,
+            expires_in=ttl,
+        )
+
+    def logout(self, refresh_token: str) -> None:
+        if self._refresh is not None:
+            self._refresh.revoke(refresh_token)
 
     def by_id(self, user_id: int) -> Account | None:
         return self._accounts.by_id(user_id)
@@ -46,13 +83,13 @@ class IdentityService:
             account = self._accounts.create(normalized, hash_password(secret), name)
         except psycopg.errors.UniqueViolation as exc:
             raise ConflictError("این ایمیل قبلاً ثبت شده") from exc
-        return _session(account)
+        return self._session(account)
 
     def login(self, email: str, password: str) -> SessionOut:
         account = self._accounts.by_email(_email(email))
         if account is None or not verify_password(password, account.password_hash):
             raise BadRequestError("ایمیل یا رمز نادرست است")
-        return _session(account)
+        return self._session(account)
 
     def rename(self, user_id: int, display_name: str) -> ProfileOut:
         account = self._accounts.by_id(user_id)
@@ -65,6 +102,9 @@ class IdentityService:
         if account is None or not verify_password(current_password, account.password_hash):
             raise BadRequestError("ایمیل یا رمز نادرست است")
         self._accounts.update_password(user_id, hash_password(_password(new_password)))
+        # A new password ends every other session's ability to refresh.
+        if self._refresh is not None:
+            self._refresh.revoke_user(user_id)
 
 
 def _email(value: str) -> str:
@@ -90,11 +130,3 @@ def _name(value: str) -> str:
 def _profile(account: Account) -> ProfileOut:
     return ProfileOut(user_id=account.user_id, email=account.email, display_name=account.display_name)
 
-
-def _session(account: Account) -> SessionOut:
-    return SessionOut(
-        user_id=account.user_id,
-        email=account.email,
-        display_name=account.display_name,
-        access_token=issue_token(account.user_id, get_settings().auth_secret),
-    )

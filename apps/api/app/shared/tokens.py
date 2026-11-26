@@ -5,8 +5,8 @@ import time
 _TTL_SECONDS = 60 * 60 * 24 * 30
 
 
-def issue_token(user_id: int, secret: str, now: int | None = None) -> str:
-    exp = (int(time.time()) if now is None else now) + _TTL_SECONDS
+def issue_token(user_id: int, secret: str, now: int | None = None, ttl_seconds: int = _TTL_SECONDS) -> str:
+    exp = (int(time.time()) if now is None else now) + ttl_seconds
     payload = f"{user_id}.{exp}"
     signature = hmac.new(secret.encode("utf-8"), payload.encode("utf-8"), hashlib.sha256).hexdigest()
     return f"{payload}.{signature}"

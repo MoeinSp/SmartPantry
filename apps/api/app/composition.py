@@ -5,6 +5,8 @@ from typing import Literal
 from app.modules.identity.memory import MemoryAccountDirectory
 from app.modules.identity.postgres import PostgresAccountDirectory
 from app.modules.identity.service import IdentityService
+from app.modules.identity.refresh import MemoryRefreshStore, PostgresRefreshStore, RefreshTokens
+from app.shared.config import get_settings as _settings
 from app.modules.identity.prefs import MemoryPrefsStore, PostgresPrefsStore, PrefsService
 from app.modules.household.activity import ActivityFeed
 from app.modules.household.memory import MemoryHouseholdStore
@@ -76,7 +78,7 @@ def build_services(
         lines = MemoryShoppingList()
         ledger = MemoryPantryLedger()
         photos = MemoryPhotoStore()
-        accounts = IdentityService(MemoryAccountDirectory())
+        accounts = IdentityService(MemoryAccountDirectory(), RefreshTokens(MemoryRefreshStore(), _settings().refresh_token_days * 86400))
         meals = MemoryMealPlan()
         households = MemoryHouseholdStore()
         prefs_store = MemoryPrefsStore()
@@ -87,7 +89,10 @@ def build_services(
         lines = PostgresShoppingList(database_url)
         ledger = PostgresPantryLedger(database_url)
         photos = PostgresPhotoStore(database_url, photo_dir)
-        accounts = IdentityService(PostgresAccountDirectory(database_url))
+        accounts = IdentityService(
+            PostgresAccountDirectory(database_url),
+            RefreshTokens(PostgresRefreshStore(database_url), _settings().refresh_token_days * 86400),
+        )
         meals = PostgresMealPlan(database_url)
         households = PostgresHouseholdStore(database_url)
         prefs_store = PostgresPrefsStore(database_url)
