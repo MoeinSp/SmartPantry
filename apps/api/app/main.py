@@ -69,6 +69,7 @@ def create_app(repository: Literal["memory", "postgres"] | None = None) -> FastA
     app.state.assistant = services.assistant
     app.state.household = services.household
     app.state.activity = services.activity
+    app.state.prefs = services.prefs
 
     install_error_handlers(app)
     install_live_sync(app, services.activity)

@@ -1,6 +1,9 @@
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 
+from fastapi import Query
+
+from app.modules.identity.prefs import PrefChangeOut, PrefsIn, PrefsOut, PrefsService
 from app.modules.identity.service import IdentityService, ProfileOut, SessionOut
 from app.shared.errors import BadRequestError, ConflictError
 from app.shared.module_routes import attach_boundary
@@ -83,3 +86,30 @@ def change_password(body: PasswordIn, request: Request, user_id: int = Depends(c
         _http(exc)
         raise
     return {"ok": True}
+
+
+def _prefs(request: Request) -> PrefsService:
+    return request.app.state.prefs
+
+
+@router.get("/prefs", response_model=PrefsOut)
+def read_prefs(request: Request, user_id: int = Depends(current_user)) -> PrefsOut:
+    return _prefs(request).get(user_id)
+
+
+@router.patch("/prefs", response_model=PrefsOut)
+def write_prefs(body: PrefsIn, request: Request, user_id: int = Depends(current_user)) -> PrefsOut:
+    try:
+        return _prefs(request).write(user_id, body)
+    except (BadRequestError, ConflictError) as exc:
+        _http(exc)
+        raise
+
+
+@router.get("/prefs/changes", response_model=list[PrefChangeOut])
+def pref_changes(
+    request: Request,
+    user_id: int = Depends(current_user),
+    limit: int = Query(default=20, ge=1, le=100),
+) -> list[PrefChangeOut]:
+    return _prefs(request).changes(user_id, limit)
