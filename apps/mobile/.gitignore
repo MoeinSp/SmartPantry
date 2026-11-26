@@ -33,3 +33,9 @@ playwright-report/
 *.njsproj
 *.sln
 *.sw?
+
+# Signing keys never go in the repo
+*.jks
+*.keystore
+keystore.properties
+release/

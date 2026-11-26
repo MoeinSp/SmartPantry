@@ -1,0 +1,95 @@
+name: Release
+
+# Push a tag like v1.4 (stable) or v1.4-beta.1 (beta) to build a signed APK + AAB,
+# write the update manifest for that channel and attach everything to a GitHub release.
+# Required secrets: ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD,
+# ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD. Optional: VITE_API_BASE, VITE_SENTRY_DSN.
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/mobile/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - name: Channel and version from the tag
+        id: meta
+        run: |
+          tag="${GITHUB_REF_NAME}"
+          case "$tag" in *-beta*) channel=beta ;; *) channel=stable ;; esac
+          name=$(sed -n 's/.*versionName "\(.*\)".*/\1/p' android/app/build.gradle)
+          base="${tag#v}"; base="${base%%-*}"
+          if [ "$base" != "$name" ]; then
+            echo "::error::tag $tag does not match versionName $name in android/app/build.gradle"
+            exit 1
+          fi
+          echo "channel=$channel" >> "$GITHUB_OUTPUT"
+
+      - run: npm ci
+      - run: npm test
+      - name: Web build
+        run: npm run build
+        env:
+          VITE_API_BASE: ${{ secrets.VITE_API_BASE }}
+          VITE_SENTRY_DSN: ${{ secrets.VITE_SENTRY_DSN }}
+      - run: npx cap sync android
+
+      - name: Restore the signing keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::error::ANDROID_KEYSTORE_BASE64 secret is not set"
+            exit 1
+          fi
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+
+      - name: Signed APK and AAB
+        working-directory: apps/mobile/android
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleRelease bundleRelease
+          mkdir -p ../release
+          cp app/build/outputs/apk/release/app-release.apk ../release/smartpantry-${GITHUB_REF_NAME}.apk
+          cp app/build/outputs/bundle/release/app-release.aab ../release/smartpantry-${GITHUB_REF_NAME}.aab
+
+      - name: Update manifest
+        run: |
+          url="https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}/smartpantry-${GITHUB_REF_NAME}.apk"
+          node scripts/make-release.mjs --apk-url "$url" --channel "${{ steps.meta.outputs.channel }}" --out release
+
+      - name: GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          flags=""
+          [ "${{ steps.meta.outputs.channel }}" = beta ] && flags="--prerelease"
+          gh release create "$GITHUB_REF_NAME" release/* --title "SmartPantry $GITHUB_REF_NAME" --generate-notes $flags
+
+      - name: Remove the keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.jks"
