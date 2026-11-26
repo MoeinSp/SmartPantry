@@ -4,7 +4,11 @@
  * around it carries the accessible name.
  */
 import {
+  ArrowLeft,
   ArrowLeftRight,
+  Lock,
+  Mail,
+  User,
   CalendarDays,
   MessageCircle,
   BookOpen,
@@ -103,3 +107,7 @@ export const IconTimer = wrap(Timer)
 export const IconChevronRight = wrap(ChevronRight)
 export const IconCalendar = wrap(CalendarDays)
 export const IconChat = wrap(MessageCircle)
+export const IconArrowLeft = wrap(ArrowLeft)
+export const IconLock = wrap(Lock)
+export const IconMail = wrap(Mail)
+export const IconUser = wrap(User)
