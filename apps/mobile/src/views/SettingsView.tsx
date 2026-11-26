@@ -8,6 +8,7 @@ import {
   savePrefs,
   usePrefs,
   type AccentChoice,
+  type AppStyle,
   type CalendarChoice,
   type Channel,
   type ConsumeOrder,
@@ -215,13 +216,27 @@ export function SettingsView({
               { id: 'system', label: tr('سیستم', 'System') },
             ]}
           />
-          <p className="quiet">{tr('رنگ اصلی', 'Accent color')}</p>
-          <Swatches<AccentChoice>
-            value={prefs.accent}
-            label={tr("رنگ اصلی", 'Accent color')}
-            onChange={(accent) => patch({ accent })}
-            options={accents.map((accent) => ({ ...accent, demo: swatchDemo[accent.id] }))}
+          <p className="quiet">{tr('سبک ظاهر', 'App style')}</p>
+          <Choice<AppStyle>
+            value={prefs.style}
+            label={tr('سبک ظاهر', 'App style')}
+            onChange={(style) => patch({ style })}
+            options={[
+              { id: 'classic', label: tr('کلاسیک', 'Classic') },
+              { id: 'bloom', label: tr('بلوم (مثل صفحهٔ ورود)', 'Bloom (like sign-in)') },
+            ]}
           />
+          {prefs.style === 'classic' ? (
+            <>
+            <p className="quiet">{tr('رنگ اصلی', 'Accent color')}</p>
+            <Swatches<AccentChoice>
+              value={prefs.accent}
+              label={tr("رنگ اصلی", 'Accent color')}
+              onChange={(accent) => patch({ accent })}
+              options={accents.map((accent) => ({ ...accent, demo: swatchDemo[accent.id] }))}
+            />
+            </>
+          ) : null}
         </div>
       </section>
 

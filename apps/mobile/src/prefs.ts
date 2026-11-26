@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { setLanguage, tr } from './lib/i18n'
 
 export type ThemeChoice = 'light' | 'dark' | 'system'
+export type AppStyle = 'classic' | 'bloom'
 export type AccentChoice = 'pomegranate' | 'basil' | 'saffron' | 'plum'
 export type DigitStyle = 'fa' | 'latn'
 export type TypeScale = 'normal' | 'large' | 'huge'
@@ -18,6 +19,7 @@ export type Diet = 'vegetarian' | 'vegan' | 'gluten' | 'lactose' | 'nuts' | 'hal
 
 export type Prefs = {
   theme: ThemeChoice
+  style: AppStyle
   accent: AccentChoice
   digits: DigitStyle
   scale: TypeScale
@@ -58,6 +60,7 @@ const KEY = 'smartpantry.prefs'
 
 export const defaultPrefs: Prefs = {
   theme: 'light',
+  style: 'classic',
   accent: 'pomegranate',
   digits: 'fa',
   scale: 'normal',
@@ -205,6 +208,7 @@ export function applyPrefs(prefs: Prefs) {
   const root = document.documentElement
   const theme = prefs.theme === 'system' ? systemTheme() : prefs.theme
   root.dataset.theme = theme
+  root.dataset.style = prefs.style === 'bloom' ? 'bloom' : 'classic'
   root.dataset.accent = prefs.accent
   root.dataset.scale = prefs.scale
   root.dataset.density = prefs.density

@@ -1,0 +1,248 @@
+/* ==========================================================================
+   SmartPantry · 14 bloom
+   The second app style, built on the login screen: clean white cards, soft
+   pill shadows, and the amber → magenta → violet gradient for anything
+   active. Turned on with <html data-style="bloom">; the classic style is the
+   default and lives in 01–13. Bloom brings its own palette, so the accent
+   picker does not apply (the selectors carry [data-accent] to outrank it).
+   ========================================================================== */
+
+:root[data-style='bloom'][data-accent] {
+  --bloom-a: #f6b730;
+  --bloom-b: #d9449c;
+  --bloom-c: #7a4fd8;
+  --bloom-grad: linear-gradient(90deg, var(--bloom-c), var(--bloom-b) 60%, var(--bloom-a));
+  --bloom-grad-v: linear-gradient(160deg, var(--bloom-a), var(--bloom-b) 48%, var(--bloom-c));
+  --bloom-pill: 0 6px 18px -8px rgb(60 30 80 / 28%), 0 0 0 1px rgb(60 30 80 / 6%);
+  --bloom-lift: 0 14px 30px -18px rgb(60 30 80 / 38%), 0 0 0 1px rgb(60 30 80 / 6%);
+
+  --r-md: 22px;
+  --r-lg: 28px;
+
+  --bg: #f7f4fa;
+  --bg-deep: #efeaf4;
+  --paper: #ffffff;
+  --surface: #ffffff;
+  --surface-2: #faf7fc;
+  --surface-3: #f2edf6;
+  --ink: #1f1a24;
+  --ink-2: #463e4f;
+  --muted: #8b8494;
+  --faint: #b0a9b8;
+  --line: rgb(60 30 80 / 8%);
+  --line-strong: rgb(60 30 80 / 16%);
+  --field: #ffffff;
+
+  --accent: #d9449c;
+  --accent-deep: #a22d78;
+  --accent-soft: #fbe3f1;
+  --accent-ink: #ffffff;
+  --on-accent: #ffffff;
+
+  --sh-1: 0 3px 10px -6px rgb(60 30 80 / 22%), 0 0 0 1px var(--line);
+  --sh-2: var(--bloom-pill);
+  --sh-3: var(--bloom-lift);
+  --sh-rim: 0 0 0 0 transparent;
+  --sh-sink: inset 0 1px 3px rgb(60 30 80 / 10%);
+}
+
+:root[data-style='bloom'][data-theme='dark'][data-accent] {
+  --bloom-pill: 0 6px 18px -8px rgb(0 0 0 / 60%), 0 0 0 1px rgb(255 255 255 / 7%);
+  --bloom-lift: 0 16px 34px -18px rgb(0 0 0 / 80%), 0 0 0 1px rgb(255 255 255 / 7%);
+
+  --bg: #120f16;
+  --bg-deep: #0b090e;
+  --paper: #17141b;
+  --surface: #1e1a23;
+  --surface-2: #221e27;
+  --surface-3: #2a2530;
+  --ink: #f4eef8;
+  --ink-2: #d8cfe0;
+  --muted: #a39bab;
+  --faint: #776f80;
+  --line: rgb(255 255 255 / 8%);
+  --line-strong: rgb(255 255 255 / 15%);
+  --field: #221e27;
+
+  --accent: #ec62b2;
+  --accent-deep: #f58fca;
+  --accent-soft: #3a1c30;
+  --accent-ink: #ffffff;
+  --on-accent: #ffffff;
+
+  --sh-1: 0 3px 10px -6px rgb(0 0 0 / 60%), 0 0 0 1px var(--line);
+}
+
+/* ---------- shell ---------- */
+
+:root[data-style='bloom'] main {
+  background:
+    radial-gradient(90% 26% at 100% -6%, color-mix(in oklab, var(--bloom-a) 30%, transparent), transparent 70%),
+    radial-gradient(80% 24% at 40% -8%, color-mix(in oklab, var(--bloom-b) 24%, transparent), transparent 70%),
+    radial-gradient(70% 22% at 0% -4%, color-mix(in oklab, var(--bloom-c) 24%, transparent), transparent 70%),
+    var(--paper);
+}
+:root[data-style='bloom'] main::before { display: none; }
+
+@media (min-width: 780px) {
+  :root[data-style='bloom'] body {
+    background:
+      radial-gradient(50% 40% at 80% 0%, color-mix(in oklab, var(--bloom-a) 18%, var(--bg-deep)), transparent 70%),
+      radial-gradient(50% 40% at 20% 0%, color-mix(in oklab, var(--bloom-c) 18%, var(--bg-deep)), transparent 70%),
+      var(--bg-deep);
+  }
+}
+
+:root[data-style='bloom'] .topbar {
+  background: linear-gradient(180deg, color-mix(in oklab, var(--paper) 70%, transparent), transparent);
+}
+:root[data-style='bloom'] .brand,
+:root[data-style='bloom'] .topbar .brand { color: var(--bloom-b); letter-spacing: .12em; }
+:root[data-style='bloom'] .brand::before { background: var(--bloom-grad); box-shadow: none; }
+
+:root[data-style='bloom'] h1,
+:root[data-style='bloom'] .view-title { font-weight: 800; letter-spacing: -.02em; }
+
+/* ---------- buttons ---------- */
+
+:root[data-style='bloom'] .btn { box-shadow: var(--bloom-pill); }
+
+:root[data-style='bloom'] .btn-accent,
+:root[data-style='bloom'] .choice button[aria-checked='true'],
+:root[data-style='bloom'] .fab {
+  background: var(--bloom-grad);
+  color: #fff;
+  box-shadow: 0 8px 18px -8px var(--bloom-b);
+}
+:root[data-style='bloom'] .btn-accent:active { box-shadow: 0 3px 8px -5px var(--bloom-b); }
+
+:root[data-style='bloom'] .btn-ink {
+  background: var(--ink);
+  color: var(--paper);
+  box-shadow: var(--bloom-pill);
+}
+
+:root[data-style='bloom'] .btn-plain { color: var(--bloom-b); }
+
+:root[data-style='bloom'] .btn-ghost,
+:root[data-style='bloom'] .text-action,
+:root[data-style='bloom'] .icon-btn,
+:root[data-style='bloom'] .head-back,
+:root[data-style='bloom'] .choice button {
+  background: var(--surface);
+  box-shadow: var(--bloom-pill);
+}
+
+:root[data-style='bloom'] .avatar {
+  background: var(--bloom-grad-v);
+  box-shadow: 0 6px 14px -6px var(--bloom-b);
+}
+
+/* ---------- controls ---------- */
+
+:root[data-style='bloom'] .segment { background: var(--surface-3); box-shadow: var(--sh-sink); }
+:root[data-style='bloom'] .segment button.chosen {
+  color: #fff;
+  background: var(--bloom-grad);
+  box-shadow: 0 6px 14px -8px var(--bloom-b);
+}
+
+:root[data-style='bloom'] .toggle[aria-checked='true'] i { background: var(--bloom-grad); }
+
+:root[data-style='bloom'] .meter > i,
+:root[data-style='bloom'] .meter[data-tone='accent'] > i { background: var(--bloom-grad); }
+
+:root[data-style='bloom'] .chip[data-tone='accent'] { background: var(--accent-soft); color: var(--accent-deep); }
+
+/* pill fields, as on the login screen */
+:root[data-style='bloom'] .field input,
+:root[data-style='bloom'] .field select,
+:root[data-style='bloom'] .search input,
+:root[data-style='bloom'] .search-sheet input,
+:root[data-style='bloom'] .float input {
+  border: 0;
+  border-radius: 999px;
+  background: var(--field);
+  box-shadow: var(--bloom-pill);
+  padding-inline: 18px;
+}
+:root[data-style='bloom'] .field textarea {
+  border: 0;
+  border-radius: 20px;
+  background: var(--field);
+  box-shadow: var(--bloom-pill);
+}
+:root[data-style='bloom'] .field input:focus,
+:root[data-style='bloom'] .field select:focus,
+:root[data-style='bloom'] .field textarea:focus,
+:root[data-style='bloom'] .search input:focus,
+:root[data-style='bloom'] .float input:focus {
+  outline: 0;
+  box-shadow: var(--bloom-pill), 0 0 0 2px color-mix(in oklab, var(--bloom-b) 70%, transparent);
+}
+
+:root[data-style='bloom'] :focus-visible { outline-color: var(--bloom-b); }
+
+/* ---------- cards ---------- */
+
+:root[data-style='bloom'] .card,
+:root[data-style='bloom'] .panel,
+:root[data-style='bloom'] .b-card,
+:root[data-style='bloom'] .rail-card,
+:root[data-style='bloom'] .empty-card,
+:root[data-style='bloom'] .shortcut {
+  background: var(--surface);
+  box-shadow: var(--bloom-pill);
+}
+:root[data-style='bloom'] .card-lip::after { box-shadow: none; }
+
+:root[data-style='bloom'] .b-card.tint {
+  background: var(--bloom-grad-v);
+  color: #fff;
+  box-shadow: 0 16px 28px -16px var(--bloom-b);
+}
+:root[data-style='bloom'] .b-card.tint .b-label,
+:root[data-style='bloom'] .b-card.tint .b-value small { color: rgb(255 255 255 / 82%); }
+
+:root[data-style='bloom'] .b-card.ink {
+  background: linear-gradient(160deg, #2a2233, #1f1a24);
+  color: #f4eef8;
+}
+
+:root[data-style='bloom'] .block-head h2::before { background: var(--bloom-grad); }
+:root[data-style='bloom'] .block-head .more { color: var(--bloom-b); }
+
+/* ---------- tab bar ---------- */
+
+:root[data-style='bloom'] .tabbar {
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--surface) 92%, transparent);
+  box-shadow: var(--bloom-lift);
+}
+:root[data-style='bloom'] .tab { border-radius: 999px; color: var(--muted); }
+:root[data-style='bloom'] .tab[aria-current='page'] { color: var(--bloom-b); }
+:root[data-style='bloom'] .tab[aria-current='page']::before {
+  top: auto;
+  bottom: 2px;
+  width: 18px;
+  background: var(--bloom-grad);
+  box-shadow: none;
+}
+:root[data-style='bloom'] .tab[aria-current='page']::after {
+  background: color-mix(in oklab, var(--bloom-b) 9%, transparent);
+}
+:root[data-style='bloom'] .tab .dot { background: var(--bloom-grad); }
+
+/* ---------- overlays ---------- */
+
+:root[data-style='bloom'] .dialog,
+:root[data-style='bloom'] .sheet {
+  background: var(--surface);
+  box-shadow: var(--bloom-lift);
+}
+:root[data-style='bloom'] .sheet { border-radius: 30px 30px 0 0; }
+:root[data-style='bloom'] .dialog { border-radius: 28px; }
+:root[data-style='bloom'] .sheet-grip { background: var(--bloom-grad); opacity: .7; }
+
+:root[data-style='bloom'] .netbar[data-state='sync'] { color: var(--bloom-b); }
+
