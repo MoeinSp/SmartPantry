@@ -56,6 +56,9 @@ class Settings(BaseSettings):
     # Bearer token Prometheus must send to scrape /metrics. Unset: open outside
     # production, disabled (404) in production.
     metrics_token: str | None = None
+    # Sentry: off unless a DSN is set.
+    sentry_dsn: str | None = None
+    sentry_traces_sample_rate: float = 0.0
 
     model_config = SettingsConfigDict(
         env_file=_env_files(),

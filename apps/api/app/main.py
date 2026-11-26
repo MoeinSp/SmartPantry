@@ -22,6 +22,7 @@ from app.modules.vision import router as vision_router
 from app.modules.vision.providers import build_reader
 from app.shared.config import APP_VERSION, get_settings
 from app.shared.error_handlers import install_error_handlers
+from app.shared.error_reporting import configure_error_reporting
 from app.shared.observability import REQUEST_ID_HEADER, RequestContextMiddleware, configure_logging, metrics
 from app.shared.pagination import TOTAL_COUNT_HEADER
 from app.shared.security import LoginLimiter, SecurityHeadersMiddleware
@@ -43,6 +44,7 @@ _ROUTERS = {
 def create_app(repository: Literal["memory", "postgres"] | None = None) -> FastAPI:
     settings = get_settings()
     configure_logging(settings.log_level, settings.log_json)
+    configure_error_reporting(settings)
     kind = repository or settings.repository
     services = build_services(
         kind,

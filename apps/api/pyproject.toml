@@ -10,6 +10,7 @@ dependencies = [
   "psycopg[binary]>=3.2",
   "pydantic-settings>=2.6",
   "python-multipart>=0.0.18",
+  "sentry-sdk[fastapi]>=2.19",
   "sqlalchemy>=2.0",
   "uvicorn>=0.32",
   "winrt-Windows.Globalization>=3; sys_platform == 'win32'",
@@ -23,6 +24,7 @@ dependencies = [
 dev = [
   "httpx>=0.27",
   "pytest>=8.3",
+  "pytest-cov>=6",
 ]
 
 [tool.setuptools.packages.find]
@@ -31,3 +33,12 @@ include = ["app*", "migrations*"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
+
+[tool.coverage.run]
+source = ["app"]
+omit = ["app/modules/vision/winrt*.py"]
+
+[tool.coverage.report]
+fail_under = 85
+show_missing = true
+skip_covered = true
