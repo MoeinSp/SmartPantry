@@ -6,6 +6,7 @@ covers, and build the cheapest shopping basket. Persian, right-to-left UI.
 - **API** — FastAPI modular monolith, `apps/api`
 - **Mobile** — React + Vite + Capacitor (Android), `apps/mobile`
 - **Roadmap** — [docs/UPGRADE_PROMPT.md](docs/UPGRADE_PROMPT.md) · changes in [docs/CHANGELOG.md](docs/CHANGELOG.md)
+- **Docs** — [architecture](docs/ARCHITECTURE.md) · [contributing](docs/CONTRIBUTING.md) · [user guide (fa)](docs/USER_GUIDE.md) · API reference at `/docs` on a running server
 
 ## Run it
 
@@ -61,13 +62,18 @@ Postgres repository. `GET /architecture` lists the modules at runtime.
 
 | Module | Owns |
 |---|---|
-| identity | users, sessions |
+| identity | users, refresh tokens, synced preferences |
+| household | households, members and roles, invites |
 | catalog | ingredient master data |
 | media | stored photos |
 | vision | OCR / photo inspection (writes nothing) |
-| pantry | stock and the inventory ledger |
-| recipes | recipes and pantry coverage |
-| shopping | shopping lines, stores, prices, cheapest basket |
+| pantry | stock, batches, locations, barcodes and the inventory ledger |
+| recipes | recipes, pantry coverage and cooks |
+| shopping | lists, stores, prices, purchases, budget, cheapest basket |
+| planner | weekly meal plan |
+| assistant | chat assistant (proposes, the user confirms) |
+
+Details in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 Every error has the body `{detail, code, request_id}`; list endpoints accept
 `limit`, `offset`, `sort`, `order` and return the total in `X-Total-Count`.
