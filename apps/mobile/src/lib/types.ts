@@ -29,6 +29,7 @@ export type View =
   | { name: 'shopping' }
   | { name: 'settings' }
   | { name: 'gallery' }
+  | { name: 'household'; code?: string }
   | { name: 'planner' }
   | { name: 'assistant' }
   | { name: 'confirm'; purpose: Purpose; photoId: number; drafts: Draft[]; note: string }

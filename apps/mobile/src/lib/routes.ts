@@ -30,6 +30,8 @@ export function pathOf(view: View): string {
       return '/pantry/locations'
     case 'gallery':
       return '/settings/gallery'
+    case 'household':
+      return view.code ? `/join/${encodeURIComponent(view.code)}` : '/settings/household'
     case 'confirm':
       return `/confirm/${view.purpose}`
     default:
@@ -77,6 +79,10 @@ export function viewOf(pathname: string, state?: unknown): View | null {
     case '/assistant':
       return { name: 'assistant' }
   }
+  if (path === '/settings/household') return { name: 'household' }
+  // Invite links: smartpantry://join/CODE or https://…/join/CODE
+  const join = /^\/join\/([A-Za-z0-9_-]{4,32})$/.exec(path)
+  if (join) return { name: 'household', code: join[1] }
   const stock = /^\/pantry\/items\/(\d+)$/.exec(path)
   if (stock) return { name: 'stock', id: Number(stock[1]) }
   const recipe = /^\/recipes\/(\d+)$/.exec(path)

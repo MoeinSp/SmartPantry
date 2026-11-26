@@ -38,12 +38,14 @@ export function SettingsView({
   onRename,
   onLogout,
   onOpenGallery,
+  onOpenHousehold,
   onAskUpdate,
 }: {
   who: string
   onRename: (name: string) => void
   onLogout: () => void
   onOpenGallery: () => void
+  onOpenHousehold?: () => void
   onAskUpdate: () => Promise<string>
 }) {
   const prefs = usePrefs()
@@ -159,6 +161,17 @@ export function SettingsView({
           </Button>
         </form>
       </section>
+
+      {onOpenHousehold ? (
+        <section className="setting-group">
+          <h2>
+            <IconLeaf size={13} /> خانوار
+          </h2>
+          <Button tone="ghost" block onClick={onOpenHousehold}>
+            اعضا، دعوت و فعالیت خانوار
+          </Button>
+        </section>
+      ) : null}
 
       <section className="setting-group">
         <h2>

@@ -5,6 +5,8 @@ import { useQueryClient } from '@tanstack/react-query'
 import { installRelease, lookForUpdate, type Release } from './update'
 import { dropSession, TOKEN_KEY } from './lib/api'
 import { forgetPrefsSync, startPrefsSync, syncPrefs } from './lib/prefsSync'
+import { startLiveSync } from './lib/liveSync'
+import { HouseholdView } from './views/HouseholdView'
 import type { Tab, View } from './lib/types'
 import { IconBag, IconBook, IconChevronLeft, IconDownload, IconFridge, IconGear, IconHome, IconSearch, type Icon } from './lib/icons'
 import { loadPrefs, subscribePrefs, type MotionChoice } from './prefs'
@@ -56,7 +58,7 @@ function backTo(view: View): { label: string; go: View } | null {
   if (view.name === 'ingredients' || view.name === 'stock' || view.name === 'history' || view.name === 'locations')
     return { label: 'یخچال', go: { name: 'pantry' } }
   if (view.name === 'settings') return { label: 'خانه', go: { name: 'home' } }
-  if (view.name === 'gallery') return { label: 'تنظیمات', go: { name: 'settings' } }
+  if (view.name === 'gallery' || view.name === 'household') return { label: 'تنظیمات', go: { name: 'settings' } }
   if (view.name === 'planner' || view.name === 'assistant') return { label: 'خانه', go: { name: 'home' } }
   if (view.name === 'confirm') {
     return view.purpose === 'receipt'
@@ -77,7 +79,7 @@ function stageKey(view: View): string {
 
 /** Top-level tab screens are depth 0; anything with a back arrow sits deeper. */
 function depthOf(view: View): number {
-  if (view.name === 'gallery' || view.name === 'cook' || view.name === 'recipe-edit') return 2
+  if (view.name === 'gallery' || view.name === 'household' || view.name === 'cook' || view.name === 'recipe-edit') return 2
   return backTo(view) ? 1 : 0
 }
 
@@ -283,9 +285,13 @@ function Shell() {
   useEffect(() => {
     if (session !== 'in') return
     const stop = startPrefsSync()
+    const stopLive = startLiveSync(client)
     syncPrefs().catch(() => {})
-    return stop
-  }, [session])
+    return () => {
+      stop()
+      stopLive()
+    }
+  }, [session, client])
 
   useEffect(() => {
     screen.current?.scrollTo(0, 0)
@@ -416,6 +422,7 @@ function Shell() {
                 onRename={setWho}
                 onLogout={logout}
                 onOpenGallery={() => setView({ name: 'gallery' })}
+                onOpenHousehold={() => setView({ name: 'household' })}
                 onAskUpdate={async () => {
                   const found = await lookForUpdate()
                   if (!found) return 'همین نسخه آخر است.'
@@ -427,6 +434,7 @@ function Shell() {
               />
             ) : null}
             {view.name === 'gallery' ? <GalleryView /> : null}
+            {view.name === 'household' ? <HouseholdView initialCode={view.code} /> : null}
             {view.name === 'confirm' ? (
               <ConfirmView
                 purpose={view.purpose}

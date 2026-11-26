@@ -1026,3 +1026,27 @@
 
 .logout:active { transform: scale(.985); }
 .logout svg { width: 17px; height: 17px; }
+/* Household: member rows and the activity feed. */
+.member-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-block: 6px;
+}
+.member-row .member-name { flex: 1; font-weight: 700; }
+.member-row select {
+  font: inherit;
+  padding: 4px 8px;
+  border-radius: 10px;
+  border: 1px solid var(--line, currentColor);
+  background: transparent;
+  color: inherit;
+}
+.activity-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  padding-block: 6px;
+  font-size: calc(13px * var(--t));
+}
