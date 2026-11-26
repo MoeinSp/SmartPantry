@@ -7,6 +7,14 @@ export type TypeScale = 'normal' | 'large' | 'huge'
 export type Density = 'comfortable' | 'compact'
 export type MotionChoice = 'full' | 'reduce'
 
+export type Language = 'fa' | 'en'
+export type CalendarChoice = 'shamsi' | 'gregorian'
+export type Currency = 'toman' | 'rial'
+export type ConsumeOrder = 'fefo' | 'manual'
+export type Detail = 'short' | 'full'
+export type Channel = 'stable' | 'beta'
+export type Diet = 'vegetarian' | 'vegan' | 'gluten' | 'lactose' | 'nuts' | 'halal'
+
 export type Prefs = {
   theme: ThemeChoice
   accent: AccentChoice
@@ -17,6 +25,32 @@ export type Prefs = {
   confirmCook: boolean
   showLowStock: boolean
   showPrices: boolean
+  // Language and region
+  language: Language
+  calendar: CalendarChoice
+  currency: Currency
+  // Pantry
+  defaultLocation: number
+  expiryWarnDays: number
+  consumeOrder: ConsumeOrder
+  // Cooking
+  defaultServings: number
+  keepAwake: boolean
+  diets: Diet[]
+  // Notifications
+  notifyExpiry: boolean
+  notifyShopping: boolean
+  notifyHousehold: boolean
+  notifyWeekly: boolean
+  quietFrom: string
+  quietTo: string
+  // Assistant
+  assistantOn: boolean
+  assistantDetail: Detail
+  assistantConfirm: boolean
+  // About
+  channel: Channel
+  onboarded: boolean
 }
 
 const KEY = 'smartpantry.prefs'
@@ -31,6 +65,32 @@ export const defaultPrefs: Prefs = {
   confirmCook: true,
   showLowStock: true,
   showPrices: true,
+  language: 'fa',
+  calendar: 'shamsi',
+  currency: 'toman',
+  defaultLocation: 0,
+  expiryWarnDays: 3,
+  consumeOrder: 'fefo',
+  defaultServings: 2,
+  keepAwake: true,
+  diets: [],
+  notifyExpiry: true,
+  notifyShopping: true,
+  notifyHousehold: true,
+  notifyWeekly: false,
+  quietFrom: '22:00',
+  quietTo: '08:00',
+  assistantOn: true,
+  assistantDetail: 'short',
+  assistantConfirm: true,
+  channel: 'stable',
+  // Existing installs already know the app; new ones are set by the gate after sign-up.
+  onboarded: true,
+}
+
+/** Two prefs values are the same setting (arrays compare by content). */
+export function samePref(a: unknown, b: unknown): boolean {
+  return a === b || JSON.stringify(a) === JSON.stringify(b)
 }
 
 const listeners = new Set<() => void>()
@@ -92,7 +152,7 @@ function store(next: Prefs) {
 
 export function savePrefs(next: Prefs) {
   const before = loadPrefs()
-  const changed = (Object.keys(next) as (keyof Prefs)[]).filter((key) => next[key] !== before[key])
+  const changed = (Object.keys(next) as (keyof Prefs)[]).filter((key) => !samePref(next[key], before[key]))
   if (changed.length) {
     const state = loadSyncState()
     const pending: Partial<Prefs> = { ...state.pending }
@@ -107,7 +167,11 @@ export function savePrefs(next: Prefs) {
 export function knownPrefs(raw: Record<string, unknown>): Partial<Prefs> {
   const out: Record<string, unknown> = {}
   for (const key of Object.keys(defaultPrefs) as (keyof Prefs)[]) {
-    if (key in raw && typeof raw[key] === typeof defaultPrefs[key]) out[key] = raw[key]
+    if (!(key in raw)) continue
+    const value = raw[key]
+    const fallback = defaultPrefs[key]
+    const fits = Array.isArray(fallback) ? Array.isArray(value) : typeof value === typeof fallback && !Array.isArray(value)
+    if (fits) out[key] = value
   }
   return out as Partial<Prefs>
 }
@@ -134,6 +198,8 @@ export function applyPrefs(prefs: Prefs) {
   root.dataset.scale = prefs.scale
   root.dataset.density = prefs.density
   root.dataset.motion = prefs.motion
+  root.lang = prefs.language
+  root.dir = prefs.language === 'en' ? 'ltr' : 'rtl'
   root.style.colorScheme = theme
 }
 

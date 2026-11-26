@@ -27,6 +27,7 @@ import {
   type Slot,
 } from '../lib/planner'
 import type { MealEntry, View } from '../lib/types'
+import { loadPrefs } from '../prefs'
 
 type Sheet =
   | { kind: 'add'; day: string; slot: Slot }
@@ -192,7 +193,7 @@ function AddSheet({
   const recipesQuery = useRecipes()
   const recipes = recipesQuery.data ?? []
   const [slot, setSlot] = useState<Slot>(initial)
-  const [servings, setServings] = useState(2)
+  const [servings, setServings] = useState(() => loadPrefs().defaultServings)
   const [recipeId, setRecipeId] = useState<number | null>(null)
   const chosen = recipeId ?? recipes[0]?.recipe_id ?? null
   return (
@@ -253,7 +254,7 @@ function AutofillSheet({
   onFill: (chosen: Slot[], servings: number) => void
 }) {
   const [chosen, setChosen] = useState<Slot[]>(['lunch', 'dinner'])
-  const [servings, setServings] = useState(2)
+  const [servings, setServings] = useState(() => loadPrefs().defaultServings)
   const toggle = (slot: Slot) =>
     setChosen((current) => (current.includes(slot) ? current.filter((item) => item !== slot) : [...current, slot]))
   return (

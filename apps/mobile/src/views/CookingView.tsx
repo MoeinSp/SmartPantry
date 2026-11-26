@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { localDigits, toman, unitLabel } from '../lib/format'
 import { IconCheck, IconChevronLeft, IconChevronRight, IconPause, IconPlay, IconReset, IconTimer } from '../lib/icons'
 import { Button } from '../components/ui'
+import { usePrefs } from '../prefs'
 import { QueryState } from '../components/QueryState'
 import { clock, useRecipeAt } from '../lib/recipes'
 import { leftOf, useTimers, type Timer } from '../lib/timers'
@@ -12,8 +13,9 @@ type WakeLock = { release: () => Promise<void> }
 type WakeNavigator = Navigator & { wakeLock?: { request: (type: 'screen') => Promise<WakeLock> } }
 
 /** Keeps the screen on while cooking, where the browser allows it. */
-function useWakeLock() {
+function useWakeLock(enabled: boolean) {
   useEffect(() => {
+    if (!enabled) return
     let lock: WakeLock | null = null
     let alive = true
     const ask = () => {
@@ -34,7 +36,7 @@ function useWakeLock() {
       document.removeEventListener('visibilitychange', ask)
       void lock?.release().catch(() => undefined)
     }
-  }, [])
+  }, [enabled])
 }
 
 export function CookingView({ id, servings, onOpen }: { id: number; servings?: number; onOpen: (view: View) => void }) {
@@ -42,7 +44,7 @@ export function CookingView({ id, servings, onOpen }: { id: number; servings?: n
   const recipe = recipeQuery.data ?? null
   const [index, setIndex] = useState(-1)
   const clockwork = useTimers()
-  useWakeLock()
+  useWakeLock(usePrefs().keepAwake)
 
   const steps = recipe?.steps ?? []
   const step = index >= 0 ? steps[index] : undefined

@@ -8,6 +8,13 @@ export function toman(value: string | number): string {
   return new Intl.NumberFormat('fa-IR', { numberingSystem: digits }).format(amount)
 }
 
+/** A price in the user's currency: stored amounts are toman, a rial is a tenth of one. */
+export function money(value: string | number): string {
+  const amount = Number(value)
+  if (!Number.isFinite(amount)) return String(value)
+  return loadPrefs().currency === 'rial' ? `${toman(amount * 10)} ریال` : `${toman(amount)} تومان`
+}
+
 /** Latin digits in a ready-made string (a clock, a code) shown in the user's numeral system. */
 export function localDigits(text: string): string {
   if (loadPrefs().digits === 'latn') return text

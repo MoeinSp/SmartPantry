@@ -5,6 +5,7 @@ import {
   loadPrefs,
   loadSyncState,
   resetSyncState,
+  samePref,
   saveSyncState,
   setLocalChangeHandler,
   type Prefs,
@@ -42,7 +43,7 @@ function seedFromLocal() {
   const prefs = loadPrefs()
   const pending: Partial<Prefs> = {}
   for (const key of Object.keys(defaultPrefs) as (keyof Prefs)[]) {
-    if (prefs[key] !== defaultPrefs[key]) (pending as Record<string, unknown>)[key] = prefs[key]
+    if (!samePref(prefs[key], defaultPrefs[key])) (pending as Record<string, unknown>)[key] = prefs[key]
   }
   saveSyncState({ ...loadSyncState(), pending })
 }
@@ -60,7 +61,7 @@ async function push(): Promise<void> {
   const now = loadSyncState()
   const pending: Record<string, unknown> = { ...now.pending }
   for (const [key, value] of Object.entries(sent)) {
-    if (pending[key] === value) delete pending[key]
+    if (samePref(pending[key], value)) delete pending[key]
   }
   saveSyncState({ version: now.version, pending: pending as Partial<Prefs> })
   adoptServerPrefs(server.prefs, server.version)

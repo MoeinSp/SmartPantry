@@ -55,7 +55,7 @@ export function HomeView({ who, onOpen }: { who: string; onOpen: (view: View) =>
       </section>
 
       <nav className="shortcuts" aria-label="میانبرها">
-        {shortcuts.map((item) => {
+        {shortcuts.filter((item) => prefs.assistantOn || item.go.name !== 'assistant').map((item) => {
           const Glyph = item.icon
           return (
             <button key={item.label} type="button" className="shortcut" onClick={() => onOpen(item.go)}>

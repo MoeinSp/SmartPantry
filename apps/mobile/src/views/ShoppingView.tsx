@@ -19,7 +19,7 @@ import {
   useSpending,
 } from '../lib/queries'
 import { shareText, tap } from '../lib/native'
-import { categoryLabel, toman, unitLabel } from '../lib/format'
+import { categoryLabel, money, toman, unitLabel } from '../lib/format'
 import {
   IconCheck,
   IconChef,
@@ -39,7 +39,7 @@ import { BottomSheet } from '../components/overlays'
 import { QueryState } from '../components/QueryState'
 import { fold } from '../components/SearchSheet'
 import { useToast } from '../components/toast'
-import { usePrefs } from '../prefs'
+import { loadPrefs, usePrefs } from '../prefs'
 import type {
   Basket,
   Budget,
@@ -403,7 +403,7 @@ function ListBody({
       <div className="sh-footer">
         {prefs.showPrices ? (
           <span>
-            برآورد: <strong>{toman(detail.estimated_total)}</strong> تومان
+            برآورد: <strong>{money(detail.estimated_total)}</strong>
           </span>
         ) : (
           <span />
@@ -518,7 +518,7 @@ function AddItemSheet({ open, onClose, list }: { open: boolean; onClose: () => v
 function PlanSheet({ open, onClose, list }: { open: boolean; onClose: () => void; list: ShoppingList }) {
   const client = useQueryClient()
   const recipes = useRecipes()
-  const [servings, setServings] = useState(4)
+  const [servings, setServings] = useState(() => loadPrefs().defaultServings)
   const [error, setError] = useState('')
   const planned = new Set(list.plans.map((plan) => plan.recipe_id))
 
@@ -643,7 +643,7 @@ function CheckoutSheet({ onClose, detail }: { onClose: () => void; detail: ListD
       })
       tap('success')
       await invalidateKitchen(client)
-      toast.show({ message: `خرید ثبت شد · ${toman(purchase.total)} تومان`, tone: 'good' })
+      toast.show({ message: `خرید ثبت شد · ${money(purchase.total)}`, tone: 'good' })
       onClose()
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'خرید ثبت نشد.')
@@ -704,7 +704,7 @@ function CheckoutSheet({ onClose, detail }: { onClose: () => void; detail: ListD
           ))}
         </ul>
         <p className="sh-total">
-          جمع: <strong>{toman(String(Math.round(total)))}</strong> تومان
+          جمع: <strong>{money(Math.round(total))}</strong>
         </p>
         {error ? <Status>{error}</Status> : null}
         <button type="button" className="btn btn-accent" disabled={busy || rows.length === 0} onClick={() => void submit()}>
@@ -741,7 +741,7 @@ function BudgetSheet({ open, onClose }: { open: boolean; onClose: () => void }) 
         <div className="rx-sheet">
           <div className="sh-budget">
             <span>ماه {data.month.replace('-', '/')}</span>
-            <strong>{toman(data.spent)} تومان خرج شده</strong>
+            <strong>{money(data.spent)} خرج شده</strong>
             {data.monthly_amount ? (
               <>
                 <div className="sh-meter" aria-label={`${data.percent_used ?? 0}٪ از بودجه`}>
