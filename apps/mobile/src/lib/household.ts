@@ -2,6 +2,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { readJson } from './api'
 import type { ActivityEvent } from './liveSync'
+import { localizedRecord } from './format'
 
 export type Role = 'owner' | 'member' | 'guest'
 
@@ -21,7 +22,11 @@ export type Household = { household_id: number; name: string; my_role: Role; mem
 
 export type InvitePreview = { household_name: string; role: Role; member_count: number; expires_at: string }
 
-export const roleLabel: Record<Role, string> = { owner: 'مالک', member: 'عضو', guest: 'مهمان' }
+export const roleLabel: Record<Role, string> = localizedRecord({
+  owner: ['مالک', 'Owner'],
+  member: ['عضو', 'Member'],
+  guest: ['مهمان', 'Guest'],
+})
 
 export const householdKeys = {
   mine: ['household', 'mine'] as const,

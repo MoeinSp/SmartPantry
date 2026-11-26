@@ -5,6 +5,7 @@ import { Button, Ring, Segment, Toggle } from '../components/ui'
 import { Badge, Chip, IconButton } from '../components/controls'
 import { BottomSheet } from '../components/overlays'
 import { QueryState } from '../components/QueryState'
+import { tr } from '../lib/i18n'
 import {
   activeFilters,
   TAGS,
@@ -20,7 +21,11 @@ import type { View } from '../lib/types'
 
 function meta(recipe: RecipeSummary): string {
   const total = recipe.prep_time_min + recipe.cook_time_min
-  return `${difficultyLabel[recipe.difficulty] ?? recipe.difficulty} · ${toman(total)} دقیقه · ${toman(recipe.available_items)} از ${toman(recipe.total_needed)}`
+  const level = difficultyLabel[recipe.difficulty] ?? recipe.difficulty
+  return tr(
+    `${level} · ${toman(total)} دقیقه · ${toman(recipe.available_items)} از ${toman(recipe.total_needed)}`,
+    `${level} · ${toman(total)} min · ${toman(recipe.available_items)} of ${toman(recipe.total_needed)}`,
+  )
 }
 
 type Time = 'any' | '20' | '45' | '90'
@@ -49,52 +54,57 @@ export function RecipesView({ onOpen }: { onOpen: (view: View) => void }) {
     <>
       <div className="pantry-bar">
         <div>
-          <h1>دستورها</h1>
+          <h1>{tr('دستورها', 'Recipes')}</h1>
           <p className="sub">
-            {recipes ? `${toman(recipes.length)} دستور${filtering ? ' با این فیلترها' : ''}` : 'آشپزی با آنچه داری'}
+            {recipes
+              ? tr(
+                  `${toman(recipes.length)} دستور${filtering ? ' با این فیلترها' : ''}`,
+                  `${toman(recipes.length)} ${recipes.length === 1 ? 'recipe' : 'recipes'}${filtering ? ' with these filters' : ''}`,
+                )
+              : tr('آشپزی با آنچه داری', 'Cook with what you have')}
           </p>
         </div>
-        <IconButton icon={IconPlus} label="دستور تازه" tone="accent" onClick={() => onOpen({ name: 'recipe-edit' })} />
+        <IconButton icon={IconPlus} label={tr('دستور تازه', 'New recipe')} tone="accent" onClick={() => onOpen({ name: 'recipe-edit' })} />
       </div>
 
       <div className="rx-search">
         <label className="search">
-          <span className="sr">جستجو</span>
-          <input value={query} placeholder="جستجوی دستور" onChange={(event) => setQuery(event.target.value)} />
+          <span className="sr">{tr('جستجو', 'Search')}</span>
+          <input value={query} placeholder={tr('جستجوی دستور', 'Search recipes')} onChange={(event) => setQuery(event.target.value)} />
         </label>
         <span className="rx-filter-btn">
-          <IconButton icon={IconSliders} label="فیلترها" onClick={() => setSheet(true)} />
-          <Badge count={activeFilters(filter)} label="فیلترهای فعال" />
+          <IconButton icon={IconSliders} label={tr('فیلترها', 'Filters')} onClick={() => setSheet(true)} />
+          <Badge count={activeFilters(filter)} label={tr('فیلترهای فعال', 'Active filters')} />
         </span>
       </div>
 
-      <div className="rx-quick" role="group" aria-label="فیلترهای سریع">
+      <div className="rx-quick" role="group" aria-label={tr('فیلترهای سریع', 'Quick filters')}>
         <button type="button" aria-pressed={!!filter.only_available} onClick={() => patch({ only_available: !filter.only_available || undefined })}>
-          با مواد فعلی
+          {tr('با مواد فعلی', 'With what I have')}
         </button>
         <button type="button" aria-pressed={!!filter.favorites} onClick={() => patch({ favorites: !filter.favorites || undefined })}>
-          <IconHeart size={12} /> علاقهمندی
+          <IconHeart size={12} /> {tr('علاقهمندی', 'Favorites')}
         </button>
         <button type="button" aria-pressed={!!filter.mine} onClick={() => patch({ mine: !filter.mine || undefined })}>
-          دستورهای من
+          {tr('دستورهای من', 'My recipes')}
         </button>
         <button
           type="button"
           aria-pressed={filter.max_total_time_min === 20}
           onClick={() => patch({ max_total_time_min: filter.max_total_time_min === 20 ? undefined : 20 })}
         >
-          <IconClock size={12} /> تا ۲۰ دقیقه
+          <IconClock size={12} /> {tr('تا ۲۰ دقیقه', 'Under 20 min')}
         </button>
       </div>
 
-      <QueryState queries={[recipesQuery]} rows={4} errorBody="دستورها را نتوانستیم بخوانیم." />
+      <QueryState queries={[recipesQuery]} rows={4} errorBody={tr('دستورها را نتوانستیم بخوانیم.', "We couldn't load recipes.")} />
 
       {featured ? (
         <button type="button" className="recipe-feature" onClick={() => onOpen({ name: 'recipe', id: featured.recipe_id })}>
           <span className="rf-plate">
             <span className="rf-top">
               <span className="rf-kicker">
-                <IconSparkle size={11} /> پیشنهاد امروز
+                <IconSparkle size={11} /> {tr('پیشنهاد امروز', "Today's pick")}
               </span>
               <Ring value={featured.match_percentage} size="sm" />
             </span>
@@ -102,13 +112,13 @@ export function RecipesView({ onOpen }: { onOpen: (view: View) => void }) {
             {featured.reasons.length > 0 ? <span className="rf-why">{featured.reasons.join(' · ')}</span> : null}
             <span className="rf-foot">
               <span className="rf-chip">
-                <IconClock size={11} /> {toman(featured.prep_time_min + featured.cook_time_min)} دقیقه
+                <IconClock size={11} /> {toman(featured.prep_time_min + featured.cook_time_min)} {tr('دقیقه', 'min')}
               </span>
               <span className="rf-chip">
                 <IconFlame size={11} /> {difficultyLabel[featured.difficulty] ?? featured.difficulty}
               </span>
               <span className="rf-chip">
-                {toman(featured.available_items)} از {toman(featured.total_needed)}
+                {toman(featured.available_items)} {tr('از', 'of')} {toman(featured.total_needed)}
               </span>
             </span>
           </span>
@@ -116,7 +126,7 @@ export function RecipesView({ onOpen }: { onOpen: (view: View) => void }) {
       ) : null}
 
       {!filtering && suggestions.length > 1 ? (
-        <div className="rx-rail" aria-label="پیشنهادهای دیگر">
+        <div className="rx-rail" aria-label={tr('پیشنهادهای دیگر', 'More suggestions')}>
           {suggestions.slice(1).map((item) => (
             <button key={item.recipe_id} type="button" className="rx-tile" onClick={() => onOpen({ name: 'recipe', id: item.recipe_id })}>
               <Ring value={item.match_percentage} size="sm" />
@@ -127,7 +137,7 @@ export function RecipesView({ onOpen }: { onOpen: (view: View) => void }) {
         </div>
       ) : null}
 
-      {recipes && recipes.length === 0 ? <p className="quiet">دستوری با این شرط نیست.</p> : null}
+      {recipes && recipes.length === 0 ? <p className="quiet">{tr('دستوری با این شرط نیست.', 'No recipes match.')}</p> : null}
 
       {recipes ? (
         <ul className="recipe-list">
@@ -148,8 +158,8 @@ export function RecipesView({ onOpen }: { onOpen: (view: View) => void }) {
                       <IconStar size={11} /> {toman(recipe.rating)}
                     </span>
                   ) : null}
-                  {recipe.expiring_items > 0 ? <Chip tone="warn">{toman(recipe.expiring_items)} رو به انقضا</Chip> : null}
-                  {recipe.is_custom ? <Chip tone="ghost">من</Chip> : null}
+                  {recipe.expiring_items > 0 ? <Chip tone="warn">{toman(recipe.expiring_items)} {tr('رو به انقضا', 'expiring')}</Chip> : null}
+                  {recipe.is_custom ? <Chip tone="ghost">{tr('من', 'Mine')}</Chip> : null}
                 </span>
               </button>
             </li>
@@ -157,34 +167,34 @@ export function RecipesView({ onOpen }: { onOpen: (view: View) => void }) {
         </ul>
       ) : null}
 
-      <BottomSheet open={sheet} onClose={() => setSheet(false)} title="فیلتر دستورها">
+      <BottomSheet open={sheet} onClose={() => setSheet(false)} title={tr('فیلتر دستورها', 'Filter recipes')}>
         <div className="rx-sheet">
-          <span className="rx-label">زمان کل</span>
+          <span className="rx-label">{tr('زمان کل', 'Total time')}</span>
           <Segment<Time>
             value={filter.max_total_time_min === undefined ? 'any' : (String(filter.max_total_time_min) as Time)}
-            label="زمان کل"
+            label={tr('زمان کل', 'Total time')}
             onChange={(value) => patch({ max_total_time_min: value === 'any' ? undefined : Number(value) })}
             options={[
-              { id: 'any', label: 'مهم نیست' },
-              { id: '20', label: '۲۰ دقیقه' },
-              { id: '45', label: '۴۵ دقیقه' },
-              { id: '90', label: '۹۰ دقیقه' },
+              { id: 'any', label: tr('مهم نیست', 'Any') },
+              { id: '20', label: tr('۲۰ دقیقه', '20 min') },
+              { id: '45', label: tr('۴۵ دقیقه', '45 min') },
+              { id: '90', label: tr('۹۰ دقیقه', '90 min') },
             ]}
           />
-          <span className="rx-label">سختی</span>
+          <span className="rx-label">{tr('سختی', 'Difficulty')}</span>
           <Segment<Level>
             value={filter.difficulty ?? 'any'}
-            label="سختی"
+            label={tr('سختی', 'Difficulty')}
             onChange={(value) => patch({ difficulty: value === 'any' ? undefined : value })}
             options={[
-              { id: 'any', label: 'همه' },
-              { id: 'easy', label: 'آسان' },
-              { id: 'medium', label: 'متوسط' },
-              { id: 'hard', label: 'سخت' },
+              { id: 'any', label: tr('همه', 'All') },
+              { id: 'easy', label: tr('آسان', 'Easy') },
+              { id: 'medium', label: tr('متوسط', 'Medium') },
+              { id: 'hard', label: tr('سخت', 'Hard') },
             ]}
           />
-          <span className="rx-label">برچسبها</span>
-          <div className="rx-tags" role="group" aria-label="برچسبها">
+          <span className="rx-label">{tr('برچسبها', 'Tags')}</span>
+          <div className="rx-tags" role="group" aria-label={tr('برچسبها', 'Tags')}>
             {TAGS.map((tag) => (
               <button key={tag} type="button" aria-pressed={filter.tags?.includes(tag) ?? false} onClick={() => toggleTag(tag)}>
                 {tagLabel[tag]}
@@ -193,18 +203,30 @@ export function RecipesView({ onOpen }: { onOpen: (view: View) => void }) {
           </div>
           <Toggle
             on={!!filter.only_available}
-            label="فقط با مواد فعلی"
-            hint="دستورهایی که همهٔ مواد لازمشان در یخچال است"
+            label={tr('فقط با مواد فعلی', 'Only with what I have')}
+            hint={tr('دستورهایی که همهٔ مواد لازمشان در یخچال است', 'Recipes whose ingredients are all in the fridge')}
             onChange={(on) => patch({ only_available: on || undefined })}
           />
-          <Toggle on={!!filter.favorites} label="علاقهمندیها" hint="فقط دستورهایی که نشان کردهای" onChange={(on) => patch({ favorites: on || undefined })} />
-          <Toggle on={!!filter.mine} label="دستورهای من" hint="فقط دستورهایی که خودت نوشتهای" onChange={(on) => patch({ mine: on || undefined })} />
+          <Toggle
+            on={!!filter.favorites}
+            label={tr('علاقهمندیها', 'Favorites')}
+            hint={tr('فقط دستورهایی که نشان کردهای', "Only recipes you've saved")}
+            onChange={(on) => patch({ favorites: on || undefined })}
+          />
+          <Toggle
+            on={!!filter.mine}
+            label={tr('دستورهای من', 'My recipes')}
+            hint={tr('فقط دستورهایی که خودت نوشتهای', "Only recipes you've written")}
+            onChange={(on) => patch({ mine: on || undefined })}
+          />
           <div className="rx-sheet-actions">
             <Button tone="ghost" onClick={() => setFilter({})}>
-              پاک کردن
+              {tr('پاک کردن', 'Clear')}
             </Button>
             <Button tone="accent" onClick={() => setSheet(false)}>
-              نمایش {recipes ? toman(recipes.length) : ''} دستور
+              {recipes
+                ? tr(`نمایش ${toman(recipes.length)} دستور`, `Show ${toman(recipes.length)} ${recipes.length === 1 ? 'recipe' : 'recipes'}`)
+                : tr('نمایش  دستور', 'Show recipes')}
             </Button>
           </div>
         </div>

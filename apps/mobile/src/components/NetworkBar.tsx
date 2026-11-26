@@ -10,6 +10,7 @@ import { toman } from '../lib/format'
 import { IconRefresh } from '../lib/icons'
 import { tap } from '../lib/native'
 import { useToast } from './toast'
+import { tr } from '../lib/i18n'
 
 function subscribe(listener: () => void) {
   return onlineManager.subscribe(() => listener())
@@ -34,10 +35,13 @@ export function NetworkBar() {
       if (result.sent > 0) {
         void invalidateKitchen(client)
         tap('success')
-        toast.show({ message: `${toman(String(result.sent))} کار آفلاین ثبت شد.`, tone: 'good' })
+        toast.show({ message: tr(
+            `${toman(String(result.sent))} کار آفلاین ثبت شد.`,
+            `${toman(String(result.sent))} offline ${result.sent === 1 ? 'change' : 'changes'} saved.`,
+          ), tone: 'good' })
       }
       result.dropped.forEach((item) => {
-        toast.show({ message: `«${item.label}» ثبت نشد؛ سرور آن را نپذیرفت.`, tone: 'warn', duration: 6000 })
+        toast.show({ message: tr(`«${item.label}» ثبت نشد؛ سرور آن را نپذیرفت.`, `"${item.label}" was not saved; the server rejected it.`), tone: 'warn', duration: 6000 })
       })
     })
     return () => {
@@ -53,14 +57,14 @@ export function NetworkBar() {
       {online ? (
         <>
           <IconRefresh size={13} className={syncing ? 'spin' : undefined} />
-          {`در حال ارسال ${toman(String(waiting))} کار ذخیرهشده`}
+          {tr(`در حال ارسال ${toman(String(waiting))} کار ذخیرهشده`, `Sending ${toman(String(waiting))} saved ${waiting === 1 ? 'change' : 'changes'}`)}
         </>
       ) : (
         <>
           <span className="netbar-dot" aria-hidden="true" />
           {waiting > 0
-            ? `آفلاینی · ${toman(String(waiting))} کار در صف`
-            : 'آفلاینی · آخرین دادهٔ ذخیرهشده را میبینی'}
+            ? tr(`آفلاینی · ${toman(String(waiting))} کار در صف`, `Offline · ${toman(String(waiting))} queued`)
+            : tr('آفلاینی · آخرین دادهٔ ذخیرهشده را میبینی', 'Offline · showing the last saved data')}
         </>
       )}
     </div>

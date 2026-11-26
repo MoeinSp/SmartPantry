@@ -1,8 +1,8 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { Suspense, useEffect, useRef, useState } from 'react'
 import { AnimatePresence, MotionConfig, motion } from 'motion/react'
 import { useLocation, useNavigate } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
-import { installRelease, lookForUpdate, type Release } from './update'
+import { checkForUpdate, installRelease, lookForUpdate, type Release } from './update'
 import { endSession, saveSession, TOKEN_KEY } from './lib/api'
 import { forgetPrefsSync, startPrefsSync, syncPrefs } from './lib/prefsSync'
 import { startLiveSync } from './lib/liveSync'
@@ -22,25 +22,27 @@ import { Dialog, ToastProvider } from './components/overlays'
 import { NetworkBar } from './components/NetworkBar'
 import { SearchSheet } from './components/SearchSheet'
 import { PullIndicator, usePullToRefresh } from './components/PullToRefresh'
+import { lazyView, preloadViews } from './lib/lazyView'
+import { tr } from './lib/i18n'
 
 // Screens past the first one load on demand so the first paint stays small.
-const HouseholdView = lazy(() => import('./views/HouseholdView').then((m) => ({ default: m.HouseholdView })))
-const OnboardingView = lazy(() => import('./views/OnboardingView').then((m) => ({ default: m.OnboardingView })))
-const PantryView = lazy(() => import('./views/PantryView').then((m) => ({ default: m.PantryView })))
-const IngredientsView = lazy(() => import('./views/IngredientsView').then((m) => ({ default: m.IngredientsView })))
-const StockDetailView = lazy(() => import('./views/StockDetailView').then((m) => ({ default: m.StockDetailView })))
-const HistoryView = lazy(() => import('./views/HistoryView').then((m) => ({ default: m.HistoryView })))
-const LocationsView = lazy(() => import('./views/LocationsView').then((m) => ({ default: m.LocationsView })))
-const RecipesView = lazy(() => import('./views/RecipesView').then((m) => ({ default: m.RecipesView })))
-const RecipeDetailView = lazy(() => import('./views/RecipeDetailView').then((m) => ({ default: m.RecipeDetailView })))
-const RecipeEditView = lazy(() => import('./views/RecipeEditView').then((m) => ({ default: m.RecipeEditView })))
-const CookingView = lazy(() => import('./views/CookingView').then((m) => ({ default: m.CookingView })))
-const ShoppingView = lazy(() => import('./views/ShoppingView').then((m) => ({ default: m.ShoppingView })))
-const SettingsView = lazy(() => import('./views/SettingsView').then((m) => ({ default: m.SettingsView })))
-const ConfirmView = lazy(() => import('./views/ConfirmView').then((m) => ({ default: m.ConfirmView })))
-const GalleryView = lazy(() => import('./views/GalleryView').then((m) => ({ default: m.GalleryView })))
-const PlannerView = lazy(() => import('./views/PlannerView').then((m) => ({ default: m.PlannerView })))
-const AssistantView = lazy(() => import('./views/AssistantView').then((m) => ({ default: m.AssistantView })))
+const HouseholdView = lazyView(() => import('./views/HouseholdView').then((m) => m.HouseholdView))
+const OnboardingView = lazyView(() => import('./views/OnboardingView').then((m) => m.OnboardingView))
+const PantryView = lazyView(() => import('./views/PantryView').then((m) => m.PantryView))
+const IngredientsView = lazyView(() => import('./views/IngredientsView').then((m) => m.IngredientsView))
+const StockDetailView = lazyView(() => import('./views/StockDetailView').then((m) => m.StockDetailView))
+const HistoryView = lazyView(() => import('./views/HistoryView').then((m) => m.HistoryView))
+const LocationsView = lazyView(() => import('./views/LocationsView').then((m) => m.LocationsView))
+const RecipesView = lazyView(() => import('./views/RecipesView').then((m) => m.RecipesView))
+const RecipeDetailView = lazyView(() => import('./views/RecipeDetailView').then((m) => m.RecipeDetailView))
+const RecipeEditView = lazyView(() => import('./views/RecipeEditView').then((m) => m.RecipeEditView))
+const CookingView = lazyView(() => import('./views/CookingView').then((m) => m.CookingView))
+const ShoppingView = lazyView(() => import('./views/ShoppingView').then((m) => m.ShoppingView))
+const SettingsView = lazyView(() => import('./views/SettingsView').then((m) => m.SettingsView))
+const ConfirmView = lazyView(() => import('./views/ConfirmView').then((m) => m.ConfirmView))
+const GalleryView = lazyView(() => import('./views/GalleryView').then((m) => m.GalleryView))
+const PlannerView = lazyView(() => import('./views/PlannerView').then((m) => m.PlannerView))
+const AssistantView = lazyView(() => import('./views/AssistantView').then((m) => m.AssistantView))
 
 function tabOf(view: View): Tab {
   if (['pantry', 'ingredients', 'stock', 'history', 'locations'].includes(view.name)) return 'pantry'
@@ -52,21 +54,21 @@ function tabOf(view: View): Tab {
 
 /** کجا برمیگردیم وقتی فلش عقب را میزنند. */
 function backTo(view: View): { label: string; go: View } | null {
-  if (view.name === 'recipe') return { label: 'دستورها', go: { name: 'recipes' } }
+  if (view.name === 'recipe') return { label: tr('دستورها', 'Recipes'), go: { name: 'recipes' } }
   if (view.name === 'recipe-edit')
     return view.id === undefined
-      ? { label: 'دستورها', go: { name: 'recipes' } }
-      : { label: 'دستور', go: { name: 'recipe', id: view.id } }
-  if (view.name === 'cook') return { label: 'دستور', go: { name: 'recipe', id: view.id } }
+      ? { label: tr('دستورها', 'Recipes'), go: { name: 'recipes' } }
+      : { label: tr('دستور', 'Recipe'), go: { name: 'recipe', id: view.id } }
+  if (view.name === 'cook') return { label: tr('دستور', 'Recipe'), go: { name: 'recipe', id: view.id } }
   if (view.name === 'ingredients' || view.name === 'stock' || view.name === 'history' || view.name === 'locations')
-    return { label: 'یخچال', go: { name: 'pantry' } }
-  if (view.name === 'settings') return { label: 'خانه', go: { name: 'home' } }
-  if (view.name === 'gallery' || view.name === 'household') return { label: 'تنظیمات', go: { name: 'settings' } }
-  if (view.name === 'planner' || view.name === 'assistant') return { label: 'خانه', go: { name: 'home' } }
+    return { label: tr('یخچال', 'Fridge'), go: { name: 'pantry' } }
+  if (view.name === 'settings') return { label: tr('خانه', 'Home'), go: { name: 'home' } }
+  if (view.name === 'gallery' || view.name === 'household') return { label: tr('تنظیمات', 'Settings'), go: { name: 'settings' } }
+  if (view.name === 'planner' || view.name === 'assistant') return { label: tr('خانه', 'Home'), go: { name: 'home' } }
   if (view.name === 'confirm') {
     return view.purpose === 'receipt'
-      ? { label: 'خرید', go: { name: 'shopping' } }
-      : { label: 'یخچال', go: { name: 'pantry' } }
+      ? { label: tr('خرید', 'Shopping'), go: { name: 'shopping' } }
+      : { label: tr('یخچال', 'Fridge'), go: { name: 'pantry' } }
   }
   return null
 }
@@ -120,20 +122,22 @@ function UpdateOffer({
     <Dialog
       open
       onClose={busy ? () => {} : onLater}
-      title="بهروزرسانی آماده است"
+      title={tr('بهروزرسانی آماده است', 'Update available')}
       actions={
         <>
           <Button tone="plain" onClick={onLater} disabled={busy}>
-            فعلاً نه
+            {tr('فعلاً نه', 'Not now')}
           </Button>
           <Button tone="accent" onClick={onInstall} disabled={busy}>
             <IconDownload size={16} />
-            {busy ? 'در حال دریافت' : 'نصب'}
+            {busy ? tr('در حال دریافت', 'Downloading') : tr('نصب', 'Install')}
           </Button>
         </>
       }
     >
-      <p className="brand">نسخهٔ {release.versionName}</p>
+      <p className="brand">
+        {tr('نسخهٔ', 'Version')} {release.versionName}
+      </p>
       <p>{release.notes}</p>
       {error ? <Status>{error}</Status> : null}
     </Dialog>
@@ -142,22 +146,37 @@ function UpdateOffer({
 
 const tabItems: {
   id: Tab
-  label: string
+  /** Read during render, so it follows the current language. */
+  readonly label: string
   icon: Icon
   go: View
 }[] = [
-  { id: 'home', label: 'خانه', icon: IconHome, go: { name: 'home' } },
-  { id: 'pantry', label: 'یخچال', icon: IconFridge, go: { name: 'pantry' } },
-  { id: 'recipes', label: 'دستورها', icon: IconBook, go: { name: 'recipes' } },
-  { id: 'shopping', label: 'خرید', icon: IconBag, go: { name: 'shopping' } },
+  tabItem('home', ['خانه', 'Home'], IconHome, { name: 'home' }),
+  tabItem('pantry', ['یخچال', 'Fridge'], IconFridge, { name: 'pantry' }),
+  tabItem('recipes', ['دستورها', 'Recipes'], IconBook, { name: 'recipes' }),
+  tabItem('shopping', ['خرید', 'Shopping'], IconBag, { name: 'shopping' }),
 ]
+
+function tabItem(id: Tab, label: [string, string], icon: Icon, go: View) {
+  return {
+    id,
+    get label() {
+      return tr(...label)
+    },
+    icon,
+    go,
+  }
+}
 
 export default function App() {
   const motionChoice = useMotionChoice()
+  // Strings are picked with tr() during render, so a language switch remounts
+  // the shell to redraw every screen in the new language.
+  const language = usePrefs().language
   return (
     <MotionConfig reducedMotion={motionChoice === 'reduce' ? 'always' : 'user'}>
       <ToastProvider>
-        <Shell />
+        <Shell key={language} />
       </ToastProvider>
     </MotionConfig>
   )
@@ -228,12 +247,22 @@ function Shell() {
   })
 
   useEffect(() => {
+    // Check on launch and again whenever the app comes back to the foreground,
+    // so a release published while the app sat in the background still shows.
     let active = true
-    lookForUpdate().then((found) => {
-      if (active) setRelease(found)
-    })
+    const look = () => {
+      void lookForUpdate().then((found) => {
+        if (active && found) setRelease((current) => (current?.versionCode === found.versionCode ? current : found))
+      })
+    }
+    look()
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') look()
+    }
+    document.addEventListener('visibilitychange', onVisible)
     return () => {
       active = false
+      document.removeEventListener('visibilitychange', onVisible)
     }
   }, [])
 
@@ -290,6 +319,7 @@ function Shell() {
     if (session !== 'in') return
     const stop = startPrefsSync()
     const stopLive = startLiveSync(client)
+    preloadViews()
     syncPrefs().catch(() => {})
     return () => {
       stop()
@@ -343,7 +373,7 @@ function Shell() {
           setInstalling(true)
           installRelease(release.apkUrl)
             .catch((err: unknown) => {
-              setInstallError(err instanceof Error && err.message ? err.message : 'نصب انجام نشد')
+              setInstallError(err instanceof Error && err.message ? err.message : tr('نصب انجام نشد', 'Install failed'))
             })
             .finally(() => setInstalling(false))
         }}
@@ -400,9 +430,9 @@ function Shell() {
           ) : back ? null : (
             <span className="topbar-actions">
               {view.name === 'home' ? <span className="who">{who}</span> : null}
-              <IconButton icon={IconSearch} label="جستجو" onClick={() => setSearching(true)} />
+              <IconButton icon={IconSearch} label={tr('جستجو', 'Search')} onClick={() => setSearching(true)} />
               {view.name === 'home' ? (
-                <IconButton icon={IconGear} label="تنظیمات" onClick={() => setView({ name: 'settings' })} />
+                <IconButton icon={IconGear} label={tr('تنظیمات', 'Settings')} onClick={() => setView({ name: 'settings' })} />
               ) : null}
             </span>
           )}
@@ -417,7 +447,7 @@ function Shell() {
             initial="enter"
             animate="center"
             exit="leave"
-            transition={{ type: 'spring', stiffness: 520, damping: 42, mass: 0.7 }}
+            transition={{ duration: 0.16, ease: [0.2, 0.8, 0.2, 1] }}
           >
             <Suspense fallback={<div className="stage-loading" aria-busy="true" />}>
             {view.name === 'home' ? <HomeView who={who} onOpen={setView} /> : null}
@@ -441,8 +471,9 @@ function Shell() {
                 onOpenGallery={() => setView({ name: 'gallery' })}
                 onOpenHousehold={() => setView({ name: 'household' })}
                 onAskUpdate={async () => {
-                  const found = await lookForUpdate()
-                  if (!found) return 'همین نسخه آخر است.'
+                  // Throws when the check fails, so Settings shows an error instead of "up to date".
+                  const found = await checkForUpdate()
+                  if (!found) return tr('همین نسخه آخر است.', 'You have the latest version.')
                   setInstallError('')
                   setRelease(found)
                   setUpdateDismissed(false)

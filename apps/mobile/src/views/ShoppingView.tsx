@@ -40,6 +40,7 @@ import { QueryState } from '../components/QueryState'
 import { fold } from '../components/SearchSheet'
 import { useToast } from '../components/toast'
 import { loadPrefs, usePrefs } from '../prefs'
+import { lang, tr } from '../lib/i18n'
 import type {
   Basket,
   Budget,
@@ -53,7 +54,7 @@ import type {
   View,
 } from '../lib/types'
 
-const KIND_LABEL: Record<string, string> = { daily: 'روزانه', weekly: 'هفتگی', party: 'مهمانی', custom: 'دلخواه' }
+const kindLabels = (): Record<string, string> => ({ daily: tr('روزانه', 'Daily'), weekly: tr('هفتگی', 'Weekly'), party: tr('مهمانی', 'Party'), custom: tr('دلخواه', 'Custom') })
 
 type Sheet = null | 'new-list' | 'add' | 'plan' | 'checkout' | 'budget' | 'stores' | { price: number }
 
@@ -83,7 +84,7 @@ export function ShoppingView({ onOpen }: { onOpen: (view: View) => void }) {
 
   async function fill() {
     if (listId === null) return
-    const result = await run(() => writeJson<FillResult>(`/api/shopping/lists/${listId}/fill`, {}), 'لیست پر نشد.')
+    const result = await run(() => writeJson<FillResult>(`/api/shopping/lists/${listId}/fill`, {}), tr('لیست پر نشد.', 'Could not fill the list.'))
     if (!result) return
     tap('light')
     client.setQueryData(['shopping', 'list', listId], result.detail)
@@ -91,26 +92,26 @@ export function ShoppingView({ onOpen }: { onOpen: (view: View) => void }) {
     toast.show({
       message:
         result.added === 0
-          ? 'چیز تازهای کم نبود.'
-          : `${toman(String(result.added))} قلم اضافه شد (${toman(String(result.low_stock))} از کمبود، ${toman(String(result.from_recipes))} از دستورها)`,
+          ? tr('چیز تازهای کم نبود.', 'Nothing new was missing.')
+          : tr(`${toman(String(result.added))} قلم اضافه شد (${toman(String(result.low_stock))} از کمبود، ${toman(String(result.from_recipes))} از دستورها)`, `Added ${toman(String(result.added))} ${result.added === 1 ? 'item' : 'items'} (${toman(String(result.low_stock))} low stock, ${toman(String(result.from_recipes))} from recipes)`),
       tone: result.added === 0 ? 'info' : 'good',
     })
   }
 
   async function share() {
     if (listId === null || !active) return
-    const result = await run(() => writeJson<ShareResult>(`/api/shopping/lists/${listId}/share`, {}), 'اشتراک ساخته نشد.')
+    const result = await run(() => writeJson<ShareResult>(`/api/shopping/lists/${listId}/share`, {}), tr('اشتراک ساخته نشد.', 'Could not create a share link.'))
     if (!result) return
     const link = `${window.location.origin}${result.path}`
     const outcome = await shareText(active.name, `${result.text}\n\n${link}`)
     void refresh()
-    if (outcome === 'copied') toast.show({ message: 'متن و لینک لیست کپی شد.', tone: 'good' })
-    if (outcome === 'failed') setError('اشتراکگذاری انجام نشد.')
+    if (outcome === 'copied') toast.show({ message: tr('متن و لینک لیست کپی شد.', 'List text and link copied.'), tone: 'good' })
+    if (outcome === 'failed') setError(tr('اشتراکگذاری انجام نشد.', 'Sharing failed.'))
   }
 
   async function deleteList() {
     if (!active || active.is_default) return
-    const done = await run(() => writeJson(`/api/shopping/lists/${active.list_id}`, {}, 'DELETE'), 'لیست حذف نشد.')
+    const done = await run(() => writeJson(`/api/shopping/lists/${active.list_id}`, {}, 'DELETE'), tr('لیست حذف نشد.', 'Could not delete the list.'))
     if (done === null) return
     setChosen(null)
     void refresh()
@@ -120,21 +121,21 @@ export function ShoppingView({ onOpen }: { onOpen: (view: View) => void }) {
     <>
       <div className="pantry-bar">
         <div>
-          <h1>خرید</h1>
+          <h1>{tr('خرید', 'Shopping')}</h1>
           <p className="sub">
-            {active ? `${toman(String(active.open_count))} قلم مانده · ${toman(String(active.checked_count))} در سبد` : 'فهرست خرید'}
+            {active ? tr(`${toman(String(active.open_count))} قلم مانده · ${toman(String(active.checked_count))} در سبد`, `${toman(String(active.open_count))} left · ${toman(String(active.checked_count))} in cart`) : tr('فهرست خرید', 'Shopping list')}
           </p>
         </div>
         <button type="button" className="btn btn-ghost sh-budget-btn" onClick={() => setSheet('budget')}>
-          بودجه
+          {tr('بودجه', 'Budget')}
         </button>
       </div>
 
-      <QueryState queries={[listsQuery]} rows={4} errorBody="لیستهای خرید را نتوانستیم بخوانیم." />
+      <QueryState queries={[listsQuery]} rows={4} errorBody={tr("لیستهای خرید را نتوانستیم بخوانیم.", 'Could not load shopping lists.')} />
 
       {active ? (
         <>
-          <div className="sh-lists" role="tablist" aria-label="لیستهای خرید">
+          <div className="sh-lists" role="tablist" aria-label={tr("لیستهای خرید", 'Shopping lists')}>
             {lists.map((row) => (
               <button
                 key={row.list_id}
@@ -147,26 +148,26 @@ export function ShoppingView({ onOpen }: { onOpen: (view: View) => void }) {
                 {row.open_count > 0 ? <em>{toman(String(row.open_count))}</em> : null}
               </button>
             ))}
-            <button type="button" className="sh-new" onClick={() => setSheet('new-list')} aria-label="لیست تازه">
+            <button type="button" className="sh-new" onClick={() => setSheet('new-list')} aria-label={tr("لیست تازه", 'New list')}>
               <IconPlus size={14} />
             </button>
           </div>
 
           <div className="sh-actions">
             <button type="button" className="btn btn-accent" onClick={() => setSheet('add')}>
-              <IconPlus size={14} /> افزودن
+              <IconPlus size={14} /> {tr('افزودن', 'Add')}
             </button>
             <button type="button" className="btn btn-ghost" onClick={() => void fill()}>
-              <IconRefresh size={14} /> پر کن از کمبودها
+              <IconRefresh size={14} /> {tr('پر کن از کمبودها', 'Fill from low stock')}
             </button>
             <button type="button" className="btn btn-ghost" onClick={() => setSheet('plan')}>
-              <IconChef size={14} /> دستور
+              <IconChef size={14} /> {tr('دستور', 'Recipe')}
             </button>
             <button type="button" className="btn btn-ghost" onClick={() => void share()}>
-              اشتراک
+              {tr('اشتراک', 'Share')}
             </button>
             {!active.is_default ? (
-              <button type="button" className="btn btn-ghost" onClick={() => void deleteList()} aria-label="حذف لیست">
+              <button type="button" className="btn btn-ghost" onClick={() => void deleteList()} aria-label={tr("حذف لیست", 'Delete list')}>
                 <IconTrash size={14} />
               </button>
             ) : null}
@@ -176,14 +177,14 @@ export function ShoppingView({ onOpen }: { onOpen: (view: View) => void }) {
             <div className="sh-plans">
               {active.plans.map((plan) => (
                 <span key={plan.recipe_id}>
-                  <IconChef size={12} /> {plan.title} · {toman(String(plan.servings))} نفر
+                  <IconChef size={12} /> {plan.title} · {toman(String(plan.servings))} {tr('نفر', Number(plan.servings) === 1 ? 'serving' : 'servings')}
                   <button
                     type="button"
-                    aria-label={`برداشتن ${plan.title}`}
+                    aria-label={tr(`برداشتن ${plan.title}`, `Remove ${plan.title}`)}
                     onClick={() =>
                       void run(
                         () => writeJson(`/api/shopping/lists/${active.list_id}/plans/${plan.recipe_id}`, {}, 'DELETE'),
-                        'دستور برداشته نشد.',
+                        tr('دستور برداشته نشد.', 'Could not remove the recipe.'),
                       ).then(refresh)
                     }
                   >
@@ -202,13 +203,13 @@ export function ShoppingView({ onOpen }: { onOpen: (view: View) => void }) {
                 <IconReceipt size={16} />
               </span>
               <span>
-                <strong>عکس رسید</strong>
-                <small>خریدهای رسید را یکجا به یخچال اضافه میکند</small>
+                <strong>{tr('عکس رسید', 'Receipt photo')}</strong>
+                <small>{tr('خریدهای رسید را یکجا به یخچال اضافه میکند', 'Adds everything on the receipt to the pantry at once')}</small>
               </span>
             </CaptureButton>
           </div>
 
-          <QueryState queries={[detailQuery]} rows={4} errorBody="اقلام این لیست خوانده نشد." />
+          <QueryState queries={[detailQuery]} rows={4} errorBody={tr("اقلام این لیست خوانده نشد.", 'Could not load the items on this list.')} />
           {detailQuery.data ? (
             <ListBody
               detail={detailQuery.data}
@@ -269,7 +270,7 @@ function ListBody({
       rows.push(item)
       byCategory.set(item.category, rows)
     }
-    return [...byCategory.entries()].sort(([a], [b]) => (categoryLabel[a] ?? a).localeCompare(categoryLabel[b] ?? b, 'fa'))
+    return [...byCategory.entries()].sort(([a], [b]) => (categoryLabel[a] ?? a).localeCompare(categoryLabel[b] ?? b, lang()))
   }, [detail.items])
 
   const checked = detail.items.filter((item) => item.checked)
@@ -296,7 +297,7 @@ function ListBody({
       void client.invalidateQueries({ queryKey: ['shopping'] })
     } catch {
       patchLocal(item.item_id, { checked: !next })
-      onError('تیک ثبت نشد.')
+      onError(tr('تیک ثبت نشد.', 'Could not save the check mark.'))
     }
   }
 
@@ -305,7 +306,7 @@ function ListBody({
     try {
       const removed = await writeJson<ListItem>(`/api/shopping/items/${item.item_id}`, {}, 'DELETE')
       void client.invalidateQueries({ queryKey: ['shopping'] })
-      toast.undoable(`«${removed.name_fa}» برداشته شد`, () => {
+      toast.undoable(tr(`«${removed.name_fa}» برداشته شد`, `"${removed.name_fa}" removed`), () => {
         void writeJson(`/api/shopping/lists/${removed.list_id}/items`, {
           ingredient_id: removed.ingredient_id,
           qty: removed.qty_needed,
@@ -314,15 +315,15 @@ function ListBody({
       })
     } catch {
       void client.invalidateQueries({ queryKey: key })
-      onError('قلم برداشته نشد.')
+      onError(tr('قلم برداشته نشد.', 'Could not remove the item.'))
     }
   }
 
   if (detail.items.length === 0) {
     return (
       <EmptyState
-        title="این لیست خالی است"
-        body="قلم اضافه کن، یا «پر کن از کمبودها» را بزن تا موجودی کم و دستورهای برنامهریزیشده بیایند."
+        title={tr("این لیست خالی است", 'This list is empty')}
+        body={tr("قلم اضافه کن، یا «پر کن از کمبودها» را بزن تا موجودی کم و دستورهای برنامهریزیشده بیایند.", 'Add an item, or tap "Fill from low stock" to bring in low stock and planned recipes.')}
       />
     )
   }
@@ -367,7 +368,7 @@ function ListBody({
                     <strong>{item.name_fa}</strong>
                     <small>
                       {toman(item.qty_needed)} {unitLabel[item.unit] ?? item.unit}
-                      {item.is_auto_generated ? ' · خودکار' : ''}
+                      {item.is_auto_generated ? tr(' · خودکار', ' · auto') : ''}
                       {item.note ? ` · ${item.note}` : ''}
                     </small>
                   </span>
@@ -379,7 +380,7 @@ function ListBody({
                     <button
                       type="button"
                       className="sh-icon"
-                      aria-label={`تاریخچهٔ قیمت ${item.name_fa}`}
+                      aria-label={tr(`تاریخچهٔ قیمت ${item.name_fa}`, `Price history for ${item.name_fa}`)}
                       onClick={() => onPrice(item.ingredient_id)}
                     >
                       <IconHistory size={14} />
@@ -388,7 +389,7 @@ function ListBody({
                   <button
                     type="button"
                     className="sh-icon"
-                    aria-label={`برداشتن ${item.name_fa}`}
+                    aria-label={tr(`برداشتن ${item.name_fa}`, `Remove ${item.name_fa}`)}
                     onClick={() => void remove(item)}
                   >
                     <IconTrash size={14} />
@@ -403,22 +404,22 @@ function ListBody({
       <div className="sh-footer">
         {prefs.showPrices ? (
           <span>
-            برآورد: <strong>{money(detail.estimated_total)}</strong>
+            {tr('برآورد:', 'Estimate:')} <strong>{money(detail.estimated_total)}</strong>
           </span>
         ) : (
           <span />
         )}
         <span className="sh-footer-actions">
           <button type="button" className="btn btn-ghost" onClick={onStores}>
-            <IconStore size={14} /> فروشگاهها
+            <IconStore size={14} /> {tr('فروشگاهها', 'Stores')}
           </button>
           <button type="button" className="btn btn-accent" disabled={checked.length === 0} onClick={onCheckout}>
-            ثبت خرید {checked.length > 0 ? `(${toman(String(checked.length))})` : ''}
+            {tr('ثبت خرید', 'Check out')} {checked.length > 0 ? `(${toman(String(checked.length))})` : ''}
           </button>
         </span>
       </div>
       <p className="shop-note">
-        <IconCheck size={12} /> قلمهای تیکخورده را با «ثبت خرید» به موجودی ببر؛ قیمتی که پرداختی در تاریخچه میماند.
+        <IconCheck size={12} /> {tr('قلمهای تیکخورده را با «ثبت خرید» به موجودی ببر؛ قیمتی که پرداختی در تاریخچه میماند.', 'Use "Check out" to move checked items into the pantry; the prices you paid stay in the history.')}
       </p>
     </>
   )
@@ -441,16 +442,16 @@ function NewListSheet({ open, onClose, onMade }: { open: boolean; onClose: () =>
       setName('')
       onClose()
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'لیست ساخته نشد.')
+      setError(reason instanceof Error ? reason.message : tr('لیست ساخته نشد.', 'Could not create the list.'))
     }
   }
 
   return (
-    <BottomSheet open={open} onClose={onClose} title="لیست تازه">
+    <BottomSheet open={open} onClose={onClose} title={tr("لیست تازه", 'New list')}>
       <div className="rx-sheet">
-        <input className="field" value={name} onChange={(e) => setName(e.target.value)} placeholder="مثلاً مهمانی جمعه" maxLength={80} />
+        <input className="field" value={name} onChange={(e) => setName(e.target.value)} placeholder={tr("مثلاً مهمانی جمعه", 'e.g. Friday party')} maxLength={80} />
         <div className="rx-tags">
-          {Object.entries(KIND_LABEL).map(([id, label]) => (
+          {Object.entries(kindLabels()).map(([id, label]) => (
             <button key={id} type="button" aria-pressed={kind === id} onClick={() => setKind(id)}>
               {label}
             </button>
@@ -458,7 +459,7 @@ function NewListSheet({ open, onClose, onMade }: { open: boolean; onClose: () =>
         </div>
         {error ? <Status>{error}</Status> : null}
         <button type="button" className="btn btn-accent" disabled={!name.trim()} onClick={() => void make()}>
-          بساز
+          {tr('بساز', 'Create')}
         </button>
       </div>
     </BottomSheet>
@@ -486,15 +487,15 @@ function AddItemSheet({ open, onClose, list }: { open: boolean; onClose: () => v
       setQuery('')
       setQty(1)
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'قلم اضافه نشد.')
+      setError(reason instanceof Error ? reason.message : tr('قلم اضافه نشد.', 'Could not add the item.'))
     }
   }
 
   return (
-    <BottomSheet open={open} onClose={onClose} title={`افزودن به «${list.name}»`}>
+    <BottomSheet open={open} onClose={onClose} title={tr(`افزودن به «${list.name}»`, `Add to "${list.name}"`)}>
       <div className="rx-sheet">
-        <input className="field" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="جستجوی ماده…" autoFocus />
-        <NumberStepper label="مقدار" value={qty} onChange={setQty} min={0.25} step={1} />
+        <input className="field" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={tr("جستجوی ماده…", 'Search ingredients…')} autoFocus />
+        <NumberStepper label={tr("مقدار", 'Amount')} value={qty} onChange={setQty} min={0.25} step={1} />
         {error ? <Status>{error}</Status> : null}
         <ul className="sh-hits">
           {hits.map((row) => (
@@ -509,7 +510,7 @@ function AddItemSheet({ open, onClose, list }: { open: boolean; onClose: () => v
             </li>
           ))}
         </ul>
-        {needle && hits.length === 0 ? <p className="sub">چیزی پیدا نشد.</p> : null}
+        {needle && hits.length === 0 ? <p className="sub">{tr('چیزی پیدا نشد.', 'Nothing found.')}</p> : null}
       </div>
     </BottomSheet>
   )
@@ -530,14 +531,14 @@ function PlanSheet({ open, onClose, list }: { open: boolean; onClose: () => void
       await client.invalidateQueries({ queryKey: ['shopping'] })
       onClose()
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'دستور اضافه نشد.')
+      setError(reason instanceof Error ? reason.message : tr('دستور اضافه نشد.', 'Could not add the recipe.'))
     }
   }
 
   return (
-    <BottomSheet open={open} onClose={onClose} title="برنامهریزی دستور">
+    <BottomSheet open={open} onClose={onClose} title={tr("برنامهریزی دستور", 'Plan a recipe')}>
       <div className="rx-sheet">
-        <NumberStepper label="چند نفر" value={servings} onChange={setServings} min={1} max={50} />
+        <NumberStepper label={tr("چند نفر", 'Servings')} value={servings} onChange={setServings} min={1} max={50} />
         {error ? <Status>{error}</Status> : null}
         <ul className="sh-hits">
           {(recipes.data ?? [])
@@ -546,7 +547,7 @@ function PlanSheet({ open, onClose, list }: { open: boolean; onClose: () => void
               <li key={row.recipe_id}>
                 <button type="button" onClick={() => void plan(row.recipe_id)}>
                   <strong>{row.title}</strong>
-                  <small>{toman(String(Math.round(Number(row.match_percentage))))}٪ موجود</small>
+                  <small>{toman(String(Math.round(Number(row.match_percentage))))}{tr('٪ موجود', '% in stock')}</small>
                   <IconPlus size={14} />
                 </button>
               </li>
@@ -567,10 +568,10 @@ function StoresSheet({ open, onClose, listId }: { open: boolean; onClose: () => 
   const rows = baskets.data ?? []
   const best = rows[0]
   return (
-    <BottomSheet open={open} onClose={onClose} title="مقایسهٔ فروشگاهها">
-      <QueryState queries={[baskets]} rows={3} errorBody="قیمت فروشگاهها خوانده نشد." />
+    <BottomSheet open={open} onClose={onClose} title={tr("مقایسهٔ فروشگاهها", 'Compare stores')}>
+      <QueryState queries={[baskets]} rows={3} errorBody={tr("قیمت فروشگاهها خوانده نشد.", 'Could not load store prices.')} />
       {baskets.data && rows.length === 0 ? (
-        <p className="sub">هیچ فروشگاهی همهٔ قلمهای باز این لیست را ندارد.</p>
+        <p className="sub">{tr('هیچ فروشگاهی همهٔ قلمهای باز این لیست را ندارد.', 'No store carries every open item on this list.')}</p>
       ) : null}
       <ul className="sh-stores">
         {rows.map((basket, index) => {
@@ -582,13 +583,13 @@ function StoresSheet({ open, onClose, listId }: { open: boolean; onClose: () => 
               <span className="sh-store-name">
                 <strong>{basket.store_name}</strong>
                 <small>
-                  {basket.chain_brand ?? 'فروشگاه'} · {toman(String(basket.available_items_count))} قلم
-                  {index > 0 && extra > 0 ? ` · ${toman(String(extra))} گرانتر` : index === 0 ? ' · ارزانترین' : ''}
+                  {basket.chain_brand ?? tr('فروشگاه', 'Store')} · {toman(String(basket.available_items_count))} {tr('قلم', Number(basket.available_items_count) === 1 ? 'item' : 'items')}
+                  {index > 0 && extra > 0 ? tr(` · ${toman(String(extra))} گرانتر`, ` · ${toman(String(extra))} more`) : index === 0 ? tr(' · ارزانترین', ' · cheapest') : ''}
                 </small>
               </span>
               <span className="price-lg">{toman(basket.total_basket_cost)}</span>
               {link ? (
-                <a className="sh-icon" href={link} target="_blank" rel="noreferrer" aria-label={`نقشهٔ ${basket.store_name}`}>
+                <a className="sh-icon" href={link} target="_blank" rel="noreferrer" aria-label={tr(`نقشهٔ ${basket.store_name}`, `Map of ${basket.store_name}`)}>
                   <IconPin size={14} />
                 </a>
               ) : null}
@@ -643,22 +644,22 @@ function CheckoutSheet({ onClose, detail }: { onClose: () => void; detail: ListD
       })
       tap('success')
       await invalidateKitchen(client)
-      toast.show({ message: `خرید ثبت شد · ${money(purchase.total)}`, tone: 'good' })
+      toast.show({ message: tr(`خرید ثبت شد · ${money(purchase.total)}`, `Purchase saved · ${money(purchase.total)}`), tone: 'good' })
       onClose()
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'خرید ثبت نشد.')
+      setError(reason instanceof Error ? reason.message : tr('خرید ثبت نشد.', 'Could not save the purchase.'))
     } finally {
       setBusy(false)
     }
   }
 
   return (
-    <BottomSheet open onClose={onClose} title="ثبت خرید">
+    <BottomSheet open onClose={onClose} title={tr("ثبت خرید", 'Check out')}>
       <div className="rx-sheet">
         {(baskets.data ?? []).length > 0 ? (
-          <div className="rx-tags" aria-label="فروشگاه">
+          <div className="rx-tags" aria-label={tr("فروشگاه", 'Store')}>
             <button type="button" aria-pressed={storeId === null} onClick={() => setStoreId(null)}>
-              بدون فروشگاه
+              {tr('بدون فروشگاه', 'No store')}
             </button>
             {(baskets.data ?? []).map((basket) => (
               <button
@@ -677,26 +678,26 @@ function CheckoutSheet({ onClose, detail }: { onClose: () => void; detail: ListD
             <li key={row.item.item_id}>
               <strong>{row.item.name_fa}</strong>
               <label>
-                <span>مقدار ({unitLabel[row.item.unit] ?? row.item.unit})</span>
+                <span>{tr('مقدار (', 'Amount (')}{unitLabel[row.item.unit] ?? row.item.unit})</span>
                 <input className="field" inputMode="decimal" value={row.qty} onChange={(e) => update(index, { qty: e.target.value })} />
               </label>
               <label>
-                <span>قیمت واحد</span>
+                <span>{tr('قیمت واحد', 'Unit price')}</span>
                 <input
                   className="field"
                   inputMode="numeric"
                   value={row.price}
-                  placeholder="تومان"
+                  placeholder={tr("تومان", 'Toman')}
                   onChange={(e) => update(index, { price: e.target.value })}
                 />
               </label>
               <label className="sh-toggle">
                 <input type="checkbox" checked={row.toPantry} onChange={(e) => update(index, { toPantry: e.target.checked })} />
-                <span>به موجودی</span>
+                <span>{tr('به موجودی', 'To pantry')}</span>
               </label>
               {row.toPantry ? (
                 <label>
-                  <span>انقضا</span>
+                  <span>{tr('انقضا', 'Expires')}</span>
                   <input className="field" type="date" value={row.expires} onChange={(e) => update(index, { expires: e.target.value })} />
                 </label>
               ) : null}
@@ -704,11 +705,11 @@ function CheckoutSheet({ onClose, detail }: { onClose: () => void; detail: ListD
           ))}
         </ul>
         <p className="sh-total">
-          جمع: <strong>{money(Math.round(total))}</strong>
+          {tr('جمع:', 'Total:')} <strong>{money(Math.round(total))}</strong>
         </p>
         {error ? <Status>{error}</Status> : null}
         <button type="button" className="btn btn-accent" disabled={busy || rows.length === 0} onClick={() => void submit()}>
-          {busy ? 'در حال ثبت' : 'ثبت و انتقال به موجودی'}
+          {busy ? tr('در حال ثبت', 'Saving') : tr('ثبت و انتقال به موجودی', 'Save and move to pantry')}
         </button>
       </div>
     </BottomSheet>
@@ -729,33 +730,33 @@ function BudgetSheet({ open, onClose }: { open: boolean; onClose: () => void }) 
       client.setQueryData(['shopping', 'budget'], next)
       setAmount('')
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'بودجه ذخیره نشد.')
+      setError(reason instanceof Error ? reason.message : tr('بودجه ذخیره نشد.', 'Could not save the budget.'))
     }
   }
 
   const data = budget.data
   return (
-    <BottomSheet open={open} onClose={onClose} title="بودجه و هزینه">
-      <QueryState queries={[budget, spending]} rows={3} errorBody="بودجه خوانده نشد." />
+    <BottomSheet open={open} onClose={onClose} title={tr("بودجه و هزینه", 'Budget and spending')}>
+      <QueryState queries={[budget, spending]} rows={3} errorBody={tr("بودجه خوانده نشد.", 'Could not load the budget.')} />
       {data ? (
         <div className="rx-sheet">
           <div className="sh-budget">
-            <span>ماه {data.month.replace('-', '/')}</span>
-            <strong>{money(data.spent)} خرج شده</strong>
+            <span>{tr('ماه', 'Month')} {data.month.replace('-', '/')}</span>
+            <strong>{money(data.spent)} {tr('خرج شده', 'spent')}</strong>
             {data.monthly_amount ? (
               <>
-                <div className="sh-meter" aria-label={`${data.percent_used ?? 0}٪ از بودجه`}>
+                <div className="sh-meter" aria-label={tr(`${data.percent_used ?? 0}٪ از بودجه`, `${data.percent_used ?? 0}% of budget`)}>
                   <span
                     className={(data.percent_used ?? 0) >= 100 ? 'over' : ''}
                     style={{ width: `${Math.min(100, data.percent_used ?? 0)}%` }}
                   />
                 </div>
                 <small>
-                  از {toman(data.monthly_amount)} · {data.remaining ? `${toman(data.remaining)} مانده` : ''}
+                  {tr('از', 'of')} {toman(data.monthly_amount)} · {data.remaining ? tr(`${toman(data.remaining)} مانده`, `${toman(data.remaining)} left`) : ''}
                 </small>
               </>
             ) : (
-              <small>هنوز بودجهای تعیین نکردهای.</small>
+              <small>{tr('هنوز بودجهای تعیین نکردهای.', 'You have not set a budget yet.')}</small>
             )}
           </div>
           <div className="sh-inline">
@@ -764,16 +765,16 @@ function BudgetSheet({ open, onClose }: { open: boolean; onClose: () => void }) 
               inputMode="numeric"
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
-              placeholder="بودجهٔ ماهانه (تومان)"
+              placeholder={tr("بودجهٔ ماهانه (تومان)", 'Monthly budget (toman)')}
             />
             <button type="button" className="btn btn-accent" onClick={() => void save()}>
-              ذخیره
+              {tr('ذخیره', 'Save')}
             </button>
           </div>
           {error ? <Status>{error}</Status> : null}
           {data.by_category.length > 0 ? (
             <>
-              <BlockHead title="این ماه بر اساس دسته" />
+              <BlockHead title={tr("این ماه بر اساس دسته", 'This month by category')} />
               <ul className="sh-cats">
                 {data.by_category.map((row) => (
                   <li key={row.category}>
@@ -795,10 +796,10 @@ function SpendingBars({ months }: { months: SpendingMonth[] }) {
   const top = Math.max(1, ...months.map((row) => Number(row.total)))
   return (
     <>
-      <BlockHead title="شش ماه اخیر" />
+      <BlockHead title={tr("شش ماه اخیر", 'Last six months')} />
       <div className="sh-bars" role="list">
         {months.map((row) => (
-          <div key={row.month} role="listitem" aria-label={`${row.month}: ${row.total} تومان`}>
+          <div key={row.month} role="listitem" aria-label={tr(`${row.month}: ${row.total} تومان`, `${row.month}: ${row.total} toman`)}>
             <span style={{ height: `${Math.max(3, (Number(row.total) / top) * 100)}%` }} />
             <small>{toman(row.month.slice(5))}</small>
           </div>
@@ -824,8 +825,8 @@ function PriceSheet({ ingredientId, onClose }: { ingredientId: number | null; on
     .join(' ')
 
   return (
-    <BottomSheet open={ingredientId !== null} onClose={onClose} title={data ? `قیمت ${data.name_fa}` : 'تاریخچهٔ قیمت'}>
-      <QueryState queries={[history]} rows={3} errorBody="تاریخچهٔ قیمت خوانده نشد." />
+    <BottomSheet open={ingredientId !== null} onClose={onClose} title={data ? tr(`قیمت ${data.name_fa}`, `Price of ${data.name_fa}`) : tr('تاریخچهٔ قیمت', 'Price history')}>
+      <QueryState queries={[history]} rows={3} errorBody={tr("تاریخچهٔ قیمت خوانده نشد.", 'Could not load price history.')} />
       {data ? (
         <div className="rx-sheet">
           {points.length > 0 ? (
@@ -834,8 +835,8 @@ function PriceSheet({ ingredientId, onClose }: { ingredientId: number | null; on
                 <path d={path} />
               </svg>
               <p className="sub">
-                آخرین: {toman(data.latest ?? '0')} · میانگین: {toman(data.average ?? '0')}
-                {data.change_pct ? ` · تغییر ${toman(data.change_pct)}٪` : ''}
+                {tr('آخرین:', 'Latest:')} {toman(data.latest ?? '0')} {tr('· میانگین:', '· Average:')} {toman(data.average ?? '0')}
+                {data.change_pct ? tr(` · تغییر ${toman(data.change_pct)}٪`, ` · change ${toman(data.change_pct)}%`) : ''}
               </p>
               <ul className="sh-cats">
                 {[...points].reverse().map((point, index) => (
@@ -849,11 +850,11 @@ function PriceSheet({ ingredientId, onClose }: { ingredientId: number | null; on
               </ul>
             </>
           ) : (
-            <p className="sub">هنوز خریدی با قیمت ثبت نشده.</p>
+            <p className="sub">{tr('هنوز خریدی با قیمت ثبت نشده.', 'No purchases with prices yet.')}</p>
           )}
           {data.store_prices.length > 0 ? (
             <>
-              <BlockHead title="قیمت فروشگاهها" />
+              <BlockHead title={tr("قیمت فروشگاهها", 'Store prices')} />
               <ul className="sh-cats">
                 {data.store_prices.map((quote) => (
                   <li key={quote.store_id}>

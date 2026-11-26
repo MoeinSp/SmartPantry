@@ -9,6 +9,7 @@ import { tap } from '../lib/native'
 import type { Draft, Ingredient, Purpose, View } from '../lib/types'
 import { Status, Button, EmptyCard } from '../components/ui'
 import { useToast } from '../components/toast'
+import { tr } from '../lib/i18n'
 
 type Props = {
   purpose: Purpose
@@ -25,16 +26,16 @@ function complete(draft: Draft): boolean {
 /** How sure the reader was, as a label and a tone for the badge. */
 export function confidenceOf(draft: Draft): { label: string; tone: 'good' | 'warn' | 'bad' } | null {
   if (draft.confidence === undefined || Number.isNaN(draft.confidence)) return null
-  if (draft.confidence >= 0.9) return { label: 'مطمئن', tone: 'good' }
-  if (draft.confidence >= 0.5) return { label: 'بررسی کن', tone: 'warn' }
-  return { label: 'نامطمئن', tone: 'bad' }
+  if (draft.confidence >= 0.9) return { label: tr('مطمئن', 'Confident'), tone: 'good' }
+  if (draft.confidence >= 0.5) return { label: tr('بررسی کن', 'Check'), tone: 'warn' }
+  return { label: tr('نامطمئن', 'Unsure'), tone: 'bad' }
 }
 
-const copy: Record<Purpose, { title: string; action: string; done: View; sent: string }> = {
-  product: { title: 'عکس محصول', action: 'به یخچال اضافه کن', done: { name: 'pantry' }, sent: 'به یخچال اضافه شد.' },
-  receipt: { title: 'خریدهای رسید', action: 'به یخچال اضافه کن', done: { name: 'pantry' }, sent: 'خریدها به یخچال رفت.' },
-  cook: { title: 'مواد پخت', action: 'از موجودی کم کن', done: { name: 'shopping' }, sent: 'از موجودی کم شد.' },
-}
+const copy = (): Record<Purpose, { title: string; action: string; done: View; sent: string }> => ({
+  product: { title: tr('عکس محصول', 'Product photo'), action: tr('به یخچال اضافه کن', 'Add to pantry'), done: { name: 'pantry' }, sent: tr('به یخچال اضافه شد.', 'Added to the pantry.') },
+  receipt: { title: tr('خریدهای رسید', 'Receipt items'), action: tr('به یخچال اضافه کن', 'Add to pantry'), done: { name: 'pantry' }, sent: tr('خریدها به یخچال رفت.', 'Purchases added to the pantry.') },
+  cook: { title: tr('مواد پخت', 'Cooking ingredients'), action: tr('از موجودی کم کن', 'Deduct from stock'), done: { name: 'shopping' }, sent: tr('از موجودی کم شد.', 'Deducted from stock.') },
+})
 
 const units = ['pcs', 'g', 'ml', 'kg', 'l']
 
@@ -51,7 +52,7 @@ export function ConfirmView({ purpose, photoId, initialDrafts, note, onOpen }: P
   const client = useQueryClient()
   const toast = useToast()
 
-  const label = copy[purpose]
+  const label = copy()[purpose]
   const open = drafts.filter((draft) => !complete(draft)).length
   const ready = drafts.length > 0 && open === 0
   const receiptTotal = drafts.reduce((sum, draft) => sum + (draft.price ? Number(draft.price) : 0), 0)
@@ -67,7 +68,7 @@ export function ConfirmView({ purpose, photoId, initialDrafts, note, onOpen }: P
 
   function assign(key: string, value: string) {
     if (!value) {
-      patch(key, { ingredient_id: null, name_fa: 'انتخاب نشده', unit: 'pcs' })
+      patch(key, { ingredient_id: null, name_fa: tr('انتخاب نشده', 'Not selected'), unit: 'pcs' })
       return
     }
     const pickedRow = catalog.find((item) => item.ingredient_id === Number(value))
@@ -82,7 +83,7 @@ export function ConfirmView({ purpose, photoId, initialDrafts, note, onOpen }: P
     if (!creating) return
     const name = creating.name.trim()
     if (!name) {
-      setError('نام مادهٔ تازه لازم است.')
+      setError(tr('نام مادهٔ تازه لازم است.', 'The new ingredient needs a name.'))
       return
     }
     try {
@@ -95,24 +96,24 @@ export function ConfirmView({ purpose, photoId, initialDrafts, note, onOpen }: P
       choose(creating.key, made)
       setCreating(null)
       setError('')
-      toast.show({ message: `«${made.name_fa}» به فهرست مواد اضافه شد.`, tone: 'good' })
+      toast.show({ message: tr(`«${made.name_fa}» به فهرست مواد اضافه شد.`, `“${made.name_fa}” added to the ingredient list.`), tone: 'good' })
     } catch (caught) {
-      setError(caught instanceof Error && caught.message ? caught.message : 'ماده ساخته نشد')
+      setError(caught instanceof Error && caught.message ? caught.message : tr('ماده ساخته نشد', 'Could not create the ingredient'))
     }
   }
 
   function add() {
     const pickedRow = catalog.find((item) => item.ingredient_id === Number(picked))
     if (!pickedRow) {
-      setAdderError('اول یک ماده انتخاب کن.')
+      setAdderError(tr('اول یک ماده انتخاب کن.', 'Pick an ingredient first.'))
       return
     }
     if (!(Number(pickedQty) > 0)) {
-      setAdderError('مقدار باید بیشتر از صفر باشد.')
+      setAdderError(tr('مقدار باید بیشتر از صفر باشد.', 'Quantity must be greater than zero.'))
       return
     }
     if (drafts.some((row) => row.ingredient_id === pickedRow.ingredient_id)) {
-      setAdderError('این ماده همین حالا در فهرست است.')
+      setAdderError(tr('این ماده همین حالا در فهرست است.', 'This ingredient is already in the list.'))
       return
     }
     setAdderError('')
@@ -152,11 +153,11 @@ export function ConfirmView({ purpose, photoId, initialDrafts, note, onOpen }: P
         tap('success')
         toast.show({ message: label.sent, tone: 'good' })
       } else {
-        toast.show({ message: 'آفلاینی؛ با وصل شدن اینترنت ثبت میشود.', tone: 'warn' })
+        toast.show({ message: tr('آفلاینی؛ با وصل شدن اینترنت ثبت میشود.', 'You\'re offline; it will be saved once you reconnect.'), tone: 'warn' })
       }
       onOpen(label.done)
     } catch (caught) {
-      setError(caught instanceof Error && caught.message ? caught.message : 'ثبت انجام نشد')
+      setError(caught instanceof Error && caught.message ? caught.message : tr('ثبت انجام نشد', 'Could not save'))
       setPending(false)
     }
   }
@@ -169,18 +170,21 @@ export function ConfirmView({ purpose, photoId, initialDrafts, note, onOpen }: P
         <h1>{label.title}</h1>
         <p>
           {drafts.length === 0
-            ? 'هنوز سطری نیست'
-            : `${toman(String(drafts.length))} سطر${open > 0 ? ` · ${toman(String(open))} ناقص` : ' · آمادهٔ ثبت'}`}
-          {receiptTotal > 0 ? ` · جمع رسید ${toman(String(receiptTotal))} ریال` : ''}
+            ? tr('هنوز سطری نیست', 'No lines yet')
+            : tr(
+                `${toman(String(drafts.length))} سطر${open > 0 ? ` · ${toman(String(open))} ناقص` : ' · آمادهٔ ثبت'}`,
+                `${toman(String(drafts.length))} ${drafts.length === 1 ? 'line' : 'lines'}${open > 0 ? ` · ${toman(String(open))} incomplete` : ' · ready to save'}`,
+              )}
+          {receiptTotal > 0 ? tr(` · جمع رسید ${toman(String(receiptTotal))} ریال`, ` · receipt total ${toman(String(receiptTotal))} rials`) : ''}
         </p>
       </section>
 
       {note ? <p className="cook-note">{note}</p> : null}
       {catalogMissing ? (
         <Status>
-          فهرست مواد خوانده نشد.{' '}
+          {tr('فهرست مواد خوانده نشد.', 'Could not load the ingredient list.')}{' '}
           <Button tone="plain" onClick={() => void catalogQuery.refetch()}>
-            تلاش دوباره
+            {tr('تلاش دوباره', 'Try again')}
           </Button>
         </Status>
       ) : null}
@@ -201,16 +205,16 @@ export function ConfirmView({ purpose, photoId, initialDrafts, note, onOpen }: P
                 ) : null}
               </div>
               <small className="sub">
-                {draft.raw_label ? `خوانده شد: ${draft.raw_label}` : 'دستی'}
-                {draft.price ? ` · ${toman(draft.price)} ریال` : ''}
+                {draft.raw_label ? tr(`خوانده شد: ${draft.raw_label}`, `Read: ${draft.raw_label}`) : tr('دستی', 'Manual')}
+                {draft.price ? tr(` · ${toman(draft.price)} ریال`, ` · ${toman(draft.price)} rials`) : ''}
               </small>
               <div className="draft-row">
                 <select
                   value={draft.ingredient_id === null ? '' : String(draft.ingredient_id)}
                   onChange={(event) => assign(draft.key, event.target.value)}
-                  aria-label="ماده"
+                  aria-label={tr('ماده', 'Ingredient')}
                 >
-                  <option value="">انتخاب ماده</option>
+                  <option value="">{tr('انتخاب ماده', 'Choose ingredient')}</option>
                   {catalog.map((item) => (
                     <option key={item.ingredient_id} value={item.ingredient_id}>
                       {item.name_fa}
@@ -222,10 +226,10 @@ export function ConfirmView({ purpose, photoId, initialDrafts, note, onOpen }: P
                   onChange={(event) => patch(draft.key, { qty: event.target.value })}
                   inputMode="decimal"
                   dir="ltr"
-                  aria-label="مقدار"
-                  placeholder="مقدار"
+                  aria-label={tr('مقدار', 'Quantity')}
+                  placeholder={tr('مقدار', 'Quantity')}
                 />
-                <button type="button" className="drop" aria-label="حذف سطر" onClick={() => remove(draft.key)}>
+                <button type="button" className="drop" aria-label={tr('حذف سطر', 'Remove line')} onClick={() => remove(draft.key)}>
                   ×
                 </button>
               </div>
@@ -236,12 +240,12 @@ export function ConfirmView({ purpose, photoId, initialDrafts, note, onOpen }: P
                   <input
                     value={creating.name}
                     onChange={(event) => setCreating({ ...creating, name: event.target.value })}
-                    aria-label="نام مادهٔ تازه"
+                    aria-label={tr('نام مادهٔ تازه', 'New ingredient name')}
                   />
                   <select
                     value={creating.unit}
                     onChange={(event) => setCreating({ ...creating, unit: event.target.value })}
-                    aria-label="واحد مادهٔ تازه"
+                    aria-label={tr('واحد مادهٔ تازه', 'New ingredient unit')}
                   >
                     {units.map((unit) => (
                       <option key={unit} value={unit}>
@@ -250,7 +254,7 @@ export function ConfirmView({ purpose, photoId, initialDrafts, note, onOpen }: P
                     ))}
                   </select>
                   <Button tone="accent" onClick={() => void createIngredient()}>
-                    بساز
+                    {tr('بساز', 'Create')}
                   </Button>
                 </div>
               ) : (
@@ -259,7 +263,7 @@ export function ConfirmView({ purpose, photoId, initialDrafts, note, onOpen }: P
                   onClick={() => setCreating({ key: draft.key, name: draft.raw_label.replace(/[\d.,٬،x×*]+/g, ' ').trim(), unit: 'pcs' })}
                 >
                   <IconPlus size={13} />
-                  ساخت مادهٔ تازه از این سطر
+                  {tr('ساخت مادهٔ تازه از این سطر', 'Create a new ingredient from this line')}
                 </Button>
               )}
             </li>
@@ -267,16 +271,16 @@ export function ConfirmView({ purpose, photoId, initialDrafts, note, onOpen }: P
         })}
       </ul>
 
-      {drafts.length === 0 ? <EmptyCard title="چیزی خوانده نشد" body="میتوانی قلمها را دستی اضافه کنی." /> : null}
+      {drafts.length === 0 ? <EmptyCard title={tr('چیزی خوانده نشد', 'Nothing was read')} body={tr('میتوانی قلمها را دستی اضافه کنی.', 'You can add items manually.')} /> : null}
 
       <div className="composer">
         <div className="composer-head">
           <IconPlus size={13} />
-          افزودن دستی
+          {tr('افزودن دستی', 'Add manually')}
         </div>
         <div className="composer-row">
-          <select value={picked} onChange={(event) => setPicked(event.target.value)} aria-label="ماده">
-            <option value="">انتخاب ماده</option>
+          <select value={picked} onChange={(event) => setPicked(event.target.value)} aria-label={tr('ماده', 'Ingredient')}>
+            <option value="">{tr('انتخاب ماده', 'Choose ingredient')}</option>
             {catalog.map((item) => (
               <option key={item.ingredient_id} value={item.ingredient_id}>
                 {item.name_fa}
@@ -288,18 +292,18 @@ export function ConfirmView({ purpose, photoId, initialDrafts, note, onOpen }: P
             onChange={(event) => setPickedQty(event.target.value)}
             inputMode="decimal"
             dir="ltr"
-            placeholder="مقدار"
-            aria-label="مقدار"
+            placeholder={tr('مقدار', 'Quantity')}
+            aria-label={tr('مقدار', 'Quantity')}
           />
         </div>
         <Button tone="ghost" block onClick={add}>
           <IconPlus size={15} />
-          افزودن به فهرست
+          {tr('افزودن به فهرست', 'Add to list')}
         </Button>
       </div>
 
       <Button tone="accent" block size="lg" disabled={!ready || pending} onClick={() => void submit()}>
-        {pending ? 'در حال ثبت' : ready ? label.action : 'سطرهای ناقص را کامل کن'}
+        {pending ? tr('در حال ثبت', 'Saving') : ready ? label.action : tr('سطرهای ناقص را کامل کن', 'Complete the unfinished lines')}
         {ready && !pending ? <IconCheck size={17} /> : <IconSparkle size={17} />}
       </Button>
     </>

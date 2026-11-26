@@ -24,14 +24,15 @@ import {
 } from '../prefs'
 import { NumberStepper, Select } from '../components/controls'
 import { useLocations } from '../lib/pantry'
+import { tr } from '../lib/i18n'
 
-const dietOptions: { id: Diet; label: string }[] = [
-  { id: 'vegetarian', label: 'گیاهخوار' },
-  { id: 'vegan', label: 'وگان' },
-  { id: 'gluten', label: 'بدون گلوتن' },
-  { id: 'lactose', label: 'بدون لاکتوز' },
-  { id: 'nuts', label: 'بدون آجیل' },
-  { id: 'halal', label: 'حلال' },
+const dietOptions = (): { id: Diet; label: string }[] => [
+  { id: 'vegetarian', label: tr('گیاهخوار', 'Vegetarian') },
+  { id: 'vegan', label: tr('وگان', 'Vegan') },
+  { id: 'gluten', label: tr('بدون گلوتن', 'Gluten-free') },
+  { id: 'lactose', label: tr('بدون لاکتوز', 'Lactose-free') },
+  { id: 'nuts', label: tr('بدون آجیل', 'Nut-free') },
+  { id: 'halal', label: tr('حلال', 'Halal') },
 ]
 import {
   IconDownload,
@@ -87,7 +88,7 @@ export function SettingsView({
   const [reportedFailure, setReportedFailure] = useState(false)
   if (meQuery.isError && !meQuery.data && !reportedFailure) {
     setReportedFailure(true)
-    setError('حساب خوانده نشد.')
+    setError(tr('حساب خوانده نشد.', 'Could not load your account.'))
   }
 
   useEffect(() => {
@@ -119,9 +120,9 @@ export function SettingsView({
       const me = await writeJson<{ display_name: string }>('/api/identity/me', { display_name: name }, 'PATCH')
       client.setQueryData<Me>(keys.me, (old) => (old ? { ...old, display_name: me.display_name } : old))
       onRename(me.display_name)
-      setNote('نام ذخیره شد.')
+      setNote(tr('نام ذخیره شد.', 'Name saved.'))
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : 'نام ذخیره نشد.')
+      setError(caught instanceof Error ? caught.message : tr('نام ذخیره نشد.', 'Could not save the name.'))
     }
   }
 
@@ -133,9 +134,9 @@ export function SettingsView({
       await writeJson('/api/identity/password', { current_password: currentPassword, new_password: nextPassword })
       setCurrentPassword('')
       setNextPassword('')
-      setNote('رمز عوض شد.')
+      setNote(tr('رمز عوض شد.', 'Password changed.'))
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : 'رمز عوض نشد.')
+      setError(caught instanceof Error ? caught.message : tr('رمز عوض نشد.', 'Could not change the password.'))
     }
   }
 
@@ -143,10 +144,10 @@ export function SettingsView({
     <div className="settings">
       <div className="user-card">
         <span className="avatar" aria-hidden="true">
-          {who.trim().slice(0, 1) || '؟'}
+          {who.trim().slice(0, 1) || tr('؟', '?')}
         </span>
         <span className="hello">
-          <span>آشپزخانهٔ من</span>
+          <span>{tr('آشپزخانهٔ من', 'My kitchen')}</span>
           <strong>{who}</strong>
         </span>
       </div>
@@ -156,25 +157,25 @@ export function SettingsView({
 
       <section className="setting-group">
         <h2>
-          <IconLeaf size={13} /> حساب
+          <IconLeaf size={13} /> {tr('حساب', 'Account')}
         </h2>
         <form className="card setting-form" onSubmit={saveName}>
-          <FloatField label="نام نمایشی" value={name} onChange={(event) => setName(event.target.value)} required minLength={2} />
+          <FloatField label={tr("نام نمایشی", 'Display name')} value={name} onChange={(event) => setName(event.target.value)} required minLength={2} />
           <Button tone="ghost" block type="submit">
-            ذخیرهٔ نام
+            {tr('ذخیرهٔ نام', 'Save name')}
           </Button>
         </form>
         <form className="card setting-form" onSubmit={savePassword}>
           <p className="quiet" dir="ltr">
             {email}
           </p>
-          <FloatField label="رمز فعلی" value={currentPassword}
+          <FloatField label={tr("رمز فعلی", 'Current password')} value={currentPassword}
               onChange={(event) => setCurrentPassword(event.target.value)}
               type="password"
               autoComplete="current-password"
               dir="ltr"
               required />
-          <FloatField label="رمز تازه" value={nextPassword}
+          <FloatField label={tr("رمز تازه", 'New password')} value={nextPassword}
               onChange={(event) => setNextPassword(event.target.value)}
               type="password"
               autoComplete="new-password"
@@ -182,7 +183,7 @@ export function SettingsView({
               minLength={8}
               required />
           <Button tone="ghost" block type="submit">
-            عوض کردن رمز
+            {tr('عوض کردن رمز', 'Change password')}
           </Button>
         </form>
       </section>
@@ -190,34 +191,34 @@ export function SettingsView({
       {onOpenHousehold ? (
         <section className="setting-group">
           <h2>
-            <IconLeaf size={13} /> خانوار
+            <IconLeaf size={13} /> {tr('خانوار', 'Household')}
           </h2>
           <Button tone="ghost" block onClick={onOpenHousehold}>
-            اعضا، دعوت و فعالیت خانوار
+            {tr('اعضا، دعوت و فعالیت خانوار', 'Members, invites and household activity')}
           </Button>
         </section>
       ) : null}
 
       <section className="setting-group">
         <h2>
-          <IconPalette size={13} /> ظاهر
+          <IconPalette size={13} /> {tr('ظاهر', 'Appearance')}
         </h2>
         <div className="card setting-form">
-          <p className="quiet">تم</p>
+          <p className="quiet">{tr('تم', 'Theme')}</p>
           <Choice<ThemeChoice>
             value={prefs.theme}
-            label="تم"
+            label={tr("تم", 'Theme')}
             onChange={(theme) => patch({ theme })}
             options={[
-              { id: 'light', label: 'روشن' },
-              { id: 'dark', label: 'تیره' },
-              { id: 'system', label: 'سیستم' },
+              { id: 'light', label: tr('روشن', 'Light') },
+              { id: 'dark', label: tr('تیره', 'Dark') },
+              { id: 'system', label: tr('سیستم', 'System') },
             ]}
           />
-          <p className="quiet">رنگ اصلی</p>
+          <p className="quiet">{tr('رنگ اصلی', 'Accent color')}</p>
           <Swatches<AccentChoice>
             value={prefs.accent}
-            label="رنگ اصلی"
+            label={tr("رنگ اصلی", 'Accent color')}
             onChange={(accent) => patch({ accent })}
             options={accents.map((accent) => ({ ...accent, demo: swatchDemo[accent.id] }))}
           />
@@ -226,48 +227,48 @@ export function SettingsView({
 
       <section className="setting-group">
         <h2>
-          <IconType size={13} /> خوانایی
+          <IconType size={13} /> {tr('خوانایی', 'Readability')}
         </h2>
         <div className="card setting-form">
-          <p className="quiet">اندازهٔ نوشته</p>
+          <p className="quiet">{tr('اندازهٔ نوشته', 'Text size')}</p>
           <Choice<TypeScale>
             value={prefs.scale}
-            label="اندازهٔ نوشته"
+            label={tr("اندازهٔ نوشته", 'Text size')}
             onChange={(scale) => patch({ scale })}
             options={[
-              { id: 'normal', label: 'معمولی' },
-              { id: 'large', label: 'درشت' },
-              { id: 'huge', label: 'خیلی درشت' },
+              { id: 'normal', label: tr('معمولی', 'Normal') },
+              { id: 'large', label: tr('درشت', 'Large') },
+              { id: 'huge', label: tr('خیلی درشت', 'Extra large') },
             ]}
           />
-          <p className="quiet">فاصله‌ها</p>
+          <p className="quiet">{tr('فاصله‌ها', 'Spacing')}</p>
           <Choice<Density>
             value={prefs.density}
-            label="فاصله‌ها"
+            label={tr("فاصله‌ها", 'Spacing')}
             onChange={(density) => patch({ density })}
             options={[
-              { id: 'comfortable', label: 'باز' },
-              { id: 'compact', label: 'جمع' },
+              { id: 'comfortable', label: tr('باز', 'Comfortable') },
+              { id: 'compact', label: tr('جمع', 'Compact') },
             ]}
           />
-          <p className="quiet">رقم‌ها</p>
+          <p className="quiet">{tr('رقم‌ها', 'Digits')}</p>
           <Choice<DigitStyle>
             value={prefs.digits}
-            label="رقم‌ها"
+            label={tr("رقم‌ها", 'Digits')}
             onChange={(digits) => patch({ digits })}
             options={[
               { id: 'fa', label: '۱ ۲ ۳' },
               { id: 'latn', label: '1 2 3' },
             ]}
           />
-          <p className="quiet">حرکت</p>
+          <p className="quiet">{tr('حرکت', 'Motion')}</p>
           <Choice<MotionChoice>
             value={prefs.motion}
-            label="حرکت"
+            label={tr("حرکت", 'Motion')}
             onChange={(motion) => patch({ motion })}
             options={[
-              { id: 'full', label: 'روان' },
-              { id: 'reduce', label: 'ثابت' },
+              { id: 'full', label: tr('روان', 'Smooth') },
+              { id: 'reduce', label: tr('ثابت', 'Reduced') },
             ]}
           />
         </div>
@@ -275,25 +276,25 @@ export function SettingsView({
 
       <section className="setting-group">
         <h2>
-          <IconGear size={13} /> آشپزخانه
+          <IconGear size={13} /> {tr('آشپزخانه', 'Kitchen')}
         </h2>
         <div className="card setting-form" style={{ paddingBlock: 2 }}>
           <Toggle
             on={prefs.confirmCook}
-            label="تأیید دوبارهٔ پخت"
-            hint="دکمهٔ پخت یک بار دیگر می‌پرسد."
+            label={tr("تأیید دوبارهٔ پخت", 'Confirm before cooking')}
+            hint={tr("دکمهٔ پخت یک بار دیگر می‌پرسد.", 'The cook button asks once more.')}
             onChange={(confirmCook) => patch({ confirmCook })}
           />
           <Toggle
             on={prefs.showLowStock}
-            label="قلم‌های زیر آستانه"
-            hint="در خانه و یخچال نشان داده می‌شوند."
+            label={tr("قلم‌های زیر آستانه", 'Items below threshold')}
+            hint={tr("در خانه و یخچال نشان داده می‌شوند.", 'Shown on Home and in the pantry.')}
             onChange={(showLowStock) => patch({ showLowStock })}
           />
           <Toggle
             on={prefs.showPrices}
-            label="قیمت سبد"
-            hint="مبلغ فروشگاه‌ها در خرید دیده می‌شود."
+            label={tr("قیمت سبد", 'Basket prices')}
+            hint={tr("مبلغ فروشگاه‌ها در خرید دیده می‌شود.", 'Store prices appear in Shopping.')}
             onChange={(showPrices) => patch({ showPrices })}
           />
         </div>
@@ -301,37 +302,37 @@ export function SettingsView({
 
       <section className="setting-group">
         <h2>
-          <IconType size={13} /> زبان و منطقه
+          <IconType size={13} /> {tr('زبان و منطقه', 'Language and region')}
         </h2>
         <div className="card setting-form">
-          <p className="quiet">زبان</p>
+          <p className="quiet">{tr('زبان', 'Language')}</p>
           <Choice<Language>
             value={prefs.language}
-            label="زبان"
+            label={tr("زبان", 'Language')}
             onChange={(language) => patch({ language })}
             options={[
               { id: 'fa', label: 'فارسی' },
               { id: 'en', label: 'English' },
             ]}
           />
-          <p className="quiet">تقویم</p>
+          <p className="quiet">{tr('تقویم', 'Calendar')}</p>
           <Choice<CalendarChoice>
             value={prefs.calendar}
-            label="تقویم"
+            label={tr("تقویم", 'Calendar')}
             onChange={(calendar) => patch({ calendar })}
             options={[
-              { id: 'shamsi', label: 'شمسی' },
-              { id: 'gregorian', label: 'میلادی' },
+              { id: 'shamsi', label: tr('شمسی', 'Solar Hijri') },
+              { id: 'gregorian', label: tr('میلادی', 'Gregorian') },
             ]}
           />
-          <p className="quiet">واحد پول</p>
+          <p className="quiet">{tr('واحد پول', 'Currency')}</p>
           <Choice<Currency>
             value={prefs.currency}
-            label="واحد پول"
+            label={tr("واحد پول", 'Currency')}
             onChange={(currency) => patch({ currency })}
             options={[
-              { id: 'toman', label: 'تومان' },
-              { id: 'rial', label: 'ریال' },
+              { id: 'toman', label: tr('تومان', 'Toman') },
+              { id: 'rial', label: tr('ریال', 'Rial') },
             ]}
           />
         </div>
@@ -339,35 +340,35 @@ export function SettingsView({
 
       <section className="setting-group">
         <h2>
-          <IconLeaf size={13} /> انبار
+          <IconLeaf size={13} /> {tr('انبار', 'Storage')}
         </h2>
         <div className="card setting-form">
           <Select
-            label="محل پیشفرض قلم تازه"
+            label={tr("محل پیشفرض قلم تازه", 'Default location for new items')}
             value={String(prefs.defaultLocation)}
             onChange={(event) => patch({ defaultLocation: Number(event.target.value) })}
             options={[
-              { value: '0', label: 'خودکار' },
+              { value: '0', label: tr('خودکار', 'Automatic') },
               ...locations.map((loc) => ({ value: String(loc.location_id), label: loc.name })),
             ]}
           />
-          <p className="quiet">هشدار انقضا از چند روز قبل</p>
+          <p className="quiet">{tr('هشدار انقضا از چند روز قبل', 'Warn about expiry this many days ahead')}</p>
           <NumberStepper
-            label="روزهای هشدار انقضا"
+            label={tr("روزهای هشدار انقضا", 'Expiry warning days')}
             value={prefs.expiryWarnDays}
             min={0}
             max={14}
-            unit="روز"
+            unit={tr("روز", 'days')}
             onChange={(expiryWarnDays) => patch({ expiryWarnDays })}
           />
-          <p className="quiet">ترتیب مصرف</p>
+          <p className="quiet">{tr('ترتیب مصرف', 'Use order')}</p>
           <Choice<ConsumeOrder>
             value={prefs.consumeOrder}
-            label="ترتیب مصرف"
+            label={tr("ترتیب مصرف", 'Use order')}
             onChange={(consumeOrder) => patch({ consumeOrder })}
             options={[
-              { id: 'fefo', label: 'اول آنچه زودتر منقضی میشود' },
-              { id: 'manual', label: 'دستی' },
+              { id: 'fefo', label: tr('اول آنچه زودتر منقضی میشود', 'Soonest to expire first') },
+              { id: 'manual', label: tr('دستی', 'Manual') },
             ]}
           />
         </div>
@@ -375,27 +376,27 @@ export function SettingsView({
 
       <section className="setting-group">
         <h2>
-          <IconGear size={13} /> پخت
+          <IconGear size={13} /> {tr('پخت', 'Cooking')}
         </h2>
         <div className="card setting-form">
-          <p className="quiet">تعداد نفرات پیشفرض</p>
+          <p className="quiet">{tr('تعداد نفرات پیشفرض', 'Default number of servings')}</p>
           <NumberStepper
-            label="نفرات پیشفرض"
+            label={tr("نفرات پیشفرض", 'Default servings')}
             value={prefs.defaultServings}
             min={1}
             max={20}
-            unit="نفر"
+            unit={tr("نفر", 'servings')}
             onChange={(defaultServings) => patch({ defaultServings })}
           />
           <Toggle
             on={prefs.keepAwake}
-            label="صفحه روشن بماند"
-            hint="هنگام دنبال کردن دستور پخت صفحه خاموش نمیشود."
+            label={tr("صفحه روشن بماند", 'Keep screen on')}
+            hint={tr("هنگام دنبال کردن دستور پخت صفحه خاموش نمیشود.", 'The screen stays on while you follow a recipe.')}
             onChange={(keepAwake) => patch({ keepAwake })}
           />
-          <p className="quiet">رژیم و محدودیتها</p>
-          <div className="choice" role="group" aria-label="رژیم و محدودیتها">
-            {dietOptions.map((diet) => (
+          <p className="quiet">{tr('رژیم و محدودیتها', 'Diet and restrictions')}</p>
+          <div className="choice" role="group" aria-label={tr("رژیم و محدودیتها", 'Diet and restrictions')}>
+            {dietOptions().map((diet) => (
               <button
                 key={diet.id}
                 type="button"
@@ -412,36 +413,36 @@ export function SettingsView({
 
       <section className="setting-group">
         <h2>
-          <IconGear size={13} /> اعلانها
+          <IconGear size={13} /> {tr('اعلانها', 'Notifications')}
         </h2>
         <div className="card setting-form" style={{ paddingBlock: 2 }}>
           <Toggle
             on={prefs.notifyExpiry}
-            label="انقضای نزدیک"
-            hint="وقتی قلمی به پایان تاریخش نزدیک میشود."
+            label={tr("انقضای نزدیک", 'Expiring soon')}
+            hint={tr("وقتی قلمی به پایان تاریخش نزدیک میشود.", 'When an item nears its expiry date.')}
             onChange={(notifyExpiry) => patch({ notifyExpiry })}
           />
           <Toggle
             on={prefs.notifyShopping}
-            label="فهرست خرید"
-            hint="وقتی قلمی زیر آستانه میرود یا فهرست عوض میشود."
+            label={tr("فهرست خرید", 'Shopping list')}
+            hint={tr("وقتی قلمی زیر آستانه میرود یا فهرست عوض میشود.", 'When an item drops below its threshold or the list changes.')}
             onChange={(notifyShopping) => patch({ notifyShopping })}
           />
           <Toggle
             on={prefs.notifyHousehold}
-            label="فعالیت خانوار"
-            hint="تغییراتی که اعضای دیگر میدهند."
+            label={tr("فعالیت خانوار", 'Household activity')}
+            hint={tr("تغییراتی که اعضای دیگر میدهند.", 'Changes made by other members.')}
             onChange={(notifyHousehold) => patch({ notifyHousehold })}
           />
           <Toggle
             on={prefs.notifyWeekly}
-            label="خلاصهٔ هفتگی"
-            hint="مصرف، دورریز و برنامهٔ هفتهٔ بعد."
+            label={tr("خلاصهٔ هفتگی", 'Weekly summary')}
+            hint={tr("مصرف، دورریز و برنامهٔ هفتهٔ بعد.", 'Usage, waste and next week\'s plan.')}
             onChange={(notifyWeekly) => patch({ notifyWeekly })}
           />
           <div className="filter-row">
             <label className="field">
-              <span>ساعت سکوت از</span>
+              <span>{tr('ساعت سکوت از', 'Quiet hours from')}</span>
               <input
                 type="time"
                 dir="ltr"
@@ -450,7 +451,7 @@ export function SettingsView({
               />
             </label>
             <label className="field">
-              <span>تا</span>
+              <span>{tr('تا', 'Until')}</span>
               <input
                 type="time"
                 dir="ltr"
@@ -464,29 +465,29 @@ export function SettingsView({
 
       <section className="setting-group">
         <h2>
-          <IconLeaf size={13} /> دستیار
+          <IconLeaf size={13} /> {tr('دستیار', 'Assistant')}
         </h2>
         <div className="card setting-form">
           <Toggle
             on={prefs.assistantOn}
-            label="دستیار آشپزی"
-            hint="میانبر و گفتگوی دستیار در برنامه."
+            label={tr("دستیار آشپزی", 'Cooking assistant')}
+            hint={tr("میانبر و گفتگوی دستیار در برنامه.", 'Assistant shortcut and chat in the app.')}
             onChange={(assistantOn) => patch({ assistantOn })}
           />
-          <p className="quiet">جزئیات پاسخ</p>
+          <p className="quiet">{tr('جزئیات پاسخ', 'Answer detail')}</p>
           <Choice<Detail>
             value={prefs.assistantDetail}
-            label="جزئیات پاسخ"
+            label={tr("جزئیات پاسخ", 'Answer detail')}
             onChange={(assistantDetail) => patch({ assistantDetail })}
             options={[
-              { id: 'short', label: 'کوتاه' },
-              { id: 'full', label: 'کامل' },
+              { id: 'short', label: tr('کوتاه', 'Short') },
+              { id: 'full', label: tr('کامل', 'Full') },
             ]}
           />
           <Toggle
             on={prefs.assistantConfirm}
-            label="تأیید هر تغییر"
-            hint="تغییری که دستیار پیشنهاد میدهد تا تأیید شما اعمال نمیشود."
+            label={tr("تأیید هر تغییر", 'Confirm every change')}
+            hint={tr("تغییری که دستیار پیشنهاد میدهد تا تأیید شما اعمال نمیشود.", 'Changes the assistant suggests are not applied until you confirm.')}
             onChange={(assistantConfirm) => patch({ assistantConfirm })}
           />
         </div>
@@ -494,22 +495,22 @@ export function SettingsView({
 
       <section className="setting-group">
         <h2>
-          <IconRefresh size={13} /> برنامه
+          <IconRefresh size={13} /> {tr('برنامه', 'App')}
         </h2>
         <div className="card setting-form">
-          <p className="quiet">کانال بهروزرسانی</p>
+          <p className="quiet">{tr('کانال بهروزرسانی', 'Update channel')}</p>
           <Choice<Channel>
             value={prefs.channel}
-            label="کانال بهروزرسانی"
+            label={tr("کانال بهروزرسانی", 'Update channel')}
             onChange={(channel) => patch({ channel })}
             options={[
-              { id: 'stable', label: 'پایدار' },
-              { id: 'beta', label: 'آزمایشی' },
+              { id: 'stable', label: tr('پایدار', 'Stable') },
+              { id: 'beta', label: tr('آزمایشی', 'Beta') },
             ]}
           />
         </div>
         <div className="version-row">
-          <span>نسخهٔ نصب‌شده</span>
+          <span>{tr('نسخهٔ نصب‌شده', 'Installed version')}</span>
           <b>{version}</b>
         </div>
         <Button tone="ghost" block
@@ -522,20 +523,20 @@ export function SettingsView({
               .then((message) => {
                 if (message) setNote(message)
               })
-              .catch(() => setError('بررسی نسخه انجام نشد.'))
+              .catch(() => setError(tr('بررسی نسخه انجام نشد.', 'Version check failed.')))
               .finally(() => setChecking(false))
           }}
         >
           <IconDownload size={16} />
-          {checking ? 'در حال بررسی' : 'بررسی به‌روزرسانی'}
+          {checking ? tr('در حال بررسی', 'Checking') : tr('بررسی به‌روزرسانی', 'Check for updates')}
         </Button>
         <Button tone="plain" block onClick={onOpenGallery}>
           <IconPalette size={16} />
-          نمونهٔ اجزای طراحی
+          {tr('نمونهٔ اجزای طراحی', 'Design component gallery')}
         </Button>
         <button type="button" className="logout" onClick={onLogout}>
           <IconLogout size={17} />
-          خروج از حساب
+          {tr('خروج از حساب', 'Sign out')}
         </button>
       </section>
     </div>

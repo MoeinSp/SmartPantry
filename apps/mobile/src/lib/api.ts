@@ -2,6 +2,7 @@ import { Capacitor } from '@capacitor/core'
 import { Preferences } from '@capacitor/preferences'
 
 import { purposeCopy, type Draft, type Inspection, type Purpose } from './types'
+import { tr } from './i18n'
 
 const apiBase = String(import.meta.env.VITE_API_BASE ?? '').replace(/\/$/, '')
 
@@ -165,8 +166,8 @@ export async function sendJson(path: string, body: unknown): Promise<void> {
       dropSession()
       throw new Error(SESSION_ERROR)
     }
-    if (response.status === 409) throw new Error('موجودی برای این کسر کافی نیست')
-    throw new Error(errorText(payload, 'ثبت انجام نشد'))
+    if (response.status === 409) throw new Error(tr('موجودی برای این کسر کافی نیست', 'Not enough in stock for this'))
+    throw new Error(errorText(payload, tr('ثبت انجام نشد', 'Could not save')))
   }
 }
 
@@ -182,7 +183,7 @@ export async function writeJson<T>(path: string, body: unknown, method = 'POST')
     dropSession()
     throw new Error(SESSION_ERROR)
   }
-  if (!response.ok) throw new Error(errorText(payload, 'ثبت انجام نشد'))
+  if (!response.ok) throw new Error(errorText(payload, tr('ثبت انجام نشد', 'Could not save')))
   return payload as T
 }
 
@@ -201,7 +202,7 @@ export async function inspectPhoto(file: File, purpose: Purpose): Promise<Captur
     dropSession()
     throw new Error(SESSION_ERROR)
   }
-  if (!uploaded.ok) throw new Error('عکس فرستاده نشد')
+  if (!uploaded.ok) throw new Error(tr('عکس فرستاده نشد', 'Photo upload failed'))
   const photo = (await uploaded.json()) as { photo_id: number }
 
   const inspected = await authedFetch('/api/vision/inspections', {
@@ -213,7 +214,7 @@ export async function inspectPhoto(file: File, purpose: Purpose): Promise<Captur
     dropSession()
     throw new Error(SESSION_ERROR)
   }
-  if (!inspected.ok) throw new Error('عکس خوانده نشد')
+  if (!inspected.ok) throw new Error(tr('عکس خوانده نشد', 'Could not read the photo'))
   const inspection = (await inspected.json()) as Inspection
 
   return {

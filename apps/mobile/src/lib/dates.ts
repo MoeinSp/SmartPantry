@@ -1,6 +1,7 @@
 /* Expiry dates: days left, a short Persian label and a Shamsi date. */
 import { toman } from './format'
 import { loadPrefs } from '../prefs'
+import { isEnglish, locale, tr } from './i18n'
 
 const DAY = 86_400_000
 
@@ -21,10 +22,10 @@ export function daysUntil(iso: string, today: Date = new Date()): number {
 }
 
 export function expiryLabel(days: number): string {
-  if (days < 0) return 'گذشته'
-  if (days === 0) return 'امروز'
-  if (days === 1) return 'فردا'
-  return `${toman(String(days))} روز دیگر`
+  if (days < 0) return tr('گذشته', 'Past')
+  if (days === 0) return tr('امروز', 'Today')
+  if (days === 1) return tr('فردا', 'Tomorrow')
+  return tr(`${toman(String(days))} روز دیگر`, `In ${toman(String(days))} days`)
 }
 
 /** «۵ آذر»: Shamsi by default, Gregorian when the user picks it; digits follow the digits setting. */
@@ -32,8 +33,8 @@ export function shamsi(iso: string): string {
   const [y, m, d] = parts(iso)
   const prefs = loadPrefs()
   const calendar = prefs.calendar === 'gregorian' ? 'gregory' : 'persian'
-  const numbering = prefs.digits === 'latn' ? 'latn' : 'arabext'
-  return new Intl.DateTimeFormat(`fa-IR-u-ca-${calendar}-nu-${numbering}`, {
+  const numbering = isEnglish() || prefs.digits === 'latn' ? 'latn' : 'arabext'
+  return new Intl.DateTimeFormat(`${locale()}-u-ca-${calendar}-nu-${numbering}`, {
     day: 'numeric',
     month: 'long',
     timeZone: 'UTC',

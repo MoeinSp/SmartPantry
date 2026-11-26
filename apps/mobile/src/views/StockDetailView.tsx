@@ -9,6 +9,7 @@ import { useToast } from '../components/toast'
 import { useFilteredStocks } from '../lib/pantry'
 import { kindLabel, statusLabel, useBatches, useLocations, usePantryActions, type Batch, type Location } from '../lib/pantry'
 import { tap } from '../lib/native'
+import { tr } from '../lib/i18n'
 import type { View } from '../lib/types'
 
 type Sheet =
@@ -19,11 +20,16 @@ type Sheet =
   | { kind: 'discard'; batch: Batch }
   | null
 
+const days = (count: number) => (count === 1 ? 'day' : 'days')
+
 function expiryText(batch: Batch): string {
-  if (batch.days_left === null) return 'بدون تاریخ انقضا'
-  if (batch.days_left < 0) return `${toman(-batch.days_left)} روز از انقضا گذشته`
-  if (batch.days_left === 0) return 'امروز منقضی میشود'
-  return `${toman(batch.days_left)} روز مانده`
+  if (batch.days_left === null) return tr('بدون تاریخ انقضا', 'No expiry date')
+  if (batch.days_left < 0) {
+    const past = -batch.days_left
+    return tr(`${toman(past)} روز از انقضا گذشته`, `Expired ${toman(past)} ${days(past)} ago`)
+  }
+  if (batch.days_left === 0) return tr('امروز منقضی میشود', 'Expires today')
+  return tr(`${toman(batch.days_left)} روز مانده`, `${toman(batch.days_left)} ${days(batch.days_left)} left`)
 }
 
 function expiryTone(batch: Batch): 'good' | 'warn' | 'accent' | undefined {
@@ -86,7 +92,7 @@ export function StockDetailView({ id }: { id: number; onOpen: (view: View) => vo
       setSheet(null)
     } catch (failure) {
       tap('warn')
-      setError(failure instanceof Error ? failure.message : 'ثبت انجام نشد')
+      setError(failure instanceof Error ? failure.message : tr('ثبت انجام نشد', "Couldn't save"))
     }
   }
 
@@ -101,12 +107,12 @@ export function StockDetailView({ id }: { id: number; onOpen: (view: View) => vo
             expiresOn: expires || undefined,
             locationId: target ? Number(target) : undefined,
           }),
-        'به موجودی اضافه شد',
+        tr('به موجودی اضافه شد', 'Added to stock'),
       )
     } else if (sheet.kind === 'adjust') {
       void run(
         () => actions.adjust.mutateAsync({ ingredientId: id, quantity: qty, minThreshold: threshold || undefined, note }),
-        'مقدار تنظیم شد',
+        tr('مقدار تنظیم شد', 'Quantity updated'),
       )
     } else if (sheet.kind === 'edit') {
       void run(
@@ -115,7 +121,7 @@ export function StockDetailView({ id }: { id: number; onOpen: (view: View) => vo
             id: sheet.batch.batch_id,
             patch: expires ? { expires_on: expires } : { clear_expiry: true },
           }),
-        'تاریخ انقضا ذخیره شد',
+        tr('تاریخ انقضا ذخیره شد', 'Expiry date saved'),
       )
     } else if (sheet.kind === 'move') {
       void run(
@@ -124,50 +130,50 @@ export function StockDetailView({ id }: { id: number; onOpen: (view: View) => vo
             id: sheet.batch.batch_id,
             patch: { location_id: Number(target), qty: qty === sheet.batch.quantity ? null : qty },
           }),
-        'جابهجا شد',
+        tr('جابهجا شد', 'Moved'),
       )
     } else {
       void run(
         () => actions.discardBatch.mutateAsync({ id: sheet.batch.batch_id, reason: 'WASTE', note }),
-        'دورریز ثبت شد',
+        tr('دورریز ثبت شد', 'Waste recorded'),
       )
     }
   }
 
   const titles: Record<NonNullable<Sheet>['kind'], string> = {
-    add: 'افزودن بچ',
-    adjust: 'تنظیم دستی مقدار',
-    edit: 'ویرایش تاریخ انقضا',
-    move: 'انتقال به محل دیگر',
-    discard: 'ثبت دورریز',
+    add: tr('افزودن بچ', 'Add batch'),
+    adjust: tr('تنظیم دستی مقدار', 'Adjust quantity'),
+    edit: tr('ویرایش تاریخ انقضا', 'Edit expiry date'),
+    move: tr('انتقال به محل دیگر', 'Move to another location'),
+    discard: tr('ثبت دورریز', 'Record waste'),
   }
 
   return (
     <>
       <div className="pantry-bar">
         <div>
-          <h1>{stock?.name_fa ?? 'موجودی'}</h1>
+          <h1>{stock?.name_fa ?? tr('موجودی', 'Stock')}</h1>
           {stock ? (
             <p className="sub">
-              {toman(stock.quantity)} {unit} · آستانه {toman(stock.min_threshold)} · {statusLabel[stock.status]}
+              {toman(stock.quantity)} {unit} · {tr('آستانه', 'Threshold')} {toman(stock.min_threshold)} · {statusLabel[stock.status]}
             </p>
           ) : null}
         </div>
         {stock ? (
           <Button tone="plain" onClick={() => open({ kind: 'adjust' })}>
             <IconEdit size={15} />
-            تنظیم
+            {tr('تنظیم', 'Adjust')}
           </Button>
         ) : null}
       </div>
 
-      <QueryState queries={[stocksQuery, batchesQuery, locationsQuery]} rows={3} errorBody="این قلم را نتوانستیم بخوانیم." />
+      <QueryState queries={[stocksQuery, batchesQuery, locationsQuery]} rows={3} errorBody={tr('این قلم را نتوانستیم بخوانیم.', "We couldn't load this item.")} />
 
       {batchesQuery.data && locationsQuery.data ? (
         <section className="block">
-          <BlockHead title="بچها (اول آنچه زودتر منقضی میشود)" />
+          <BlockHead title={tr('بچها (اول آنچه زودتر منقضی میشود)', 'Batches (soonest to expire first)')} />
           {batches.length === 0 ? (
-            <EmptyState title="چیزی نمانده" body="یک بچ تازه اضافه کن." />
+            <EmptyState title={tr('چیزی نمانده', 'None left')} body={tr('یک بچ تازه اضافه کن.', 'Add a new batch.')} />
           ) : (
             <ul className="panel batches">
               {batches.map((batch) => (
@@ -180,13 +186,13 @@ export function StockDetailView({ id }: { id: number; onOpen: (view: View) => vo
                     <Chip tone={expiryTone(batch)}>{expiryText(batch)}</Chip>
                   </span>
                   <span className="batch-actions">
-                    <button type="button" className="icon-btn" aria-label="ویرایش انقضا" onClick={() => open({ kind: 'edit', batch })}>
+                    <button type="button" className="icon-btn" aria-label={tr('ویرایش انقضا', 'Edit expiry')} onClick={() => open({ kind: 'edit', batch })}>
                       <IconEdit size={16} />
                     </button>
-                    <button type="button" className="icon-btn" aria-label="انتقال" onClick={() => open({ kind: 'move', batch })}>
+                    <button type="button" className="icon-btn" aria-label={tr('انتقال', 'Move')} onClick={() => open({ kind: 'move', batch })}>
                       <IconMove size={16} />
                     </button>
-                    <button type="button" className="icon-btn" aria-label="دورریز" onClick={() => open({ kind: 'discard', batch })}>
+                    <button type="button" className="icon-btn" aria-label={tr('دورریز', 'Discard')} onClick={() => open({ kind: 'discard', batch })}>
                       <IconTrash size={16} />
                     </button>
                   </span>
@@ -196,7 +202,7 @@ export function StockDetailView({ id }: { id: number; onOpen: (view: View) => vo
           )}
           <Button tone="accent" block onClick={() => open({ kind: 'add' })}>
             <IconPlus size={16} />
-            افزودن بچ
+            {tr('افزودن بچ', 'Add batch')}
           </Button>
         </section>
       ) : null}
@@ -210,33 +216,36 @@ export function StockDetailView({ id }: { id: number; onOpen: (view: View) => vo
           }}
         >
           {sheet?.kind === 'add' || sheet?.kind === 'adjust' || sheet?.kind === 'move' ? (
-            <FloatField label={`مقدار (${unit})`} inputMode="decimal" value={qty} onChange={(e) => setQty(e.target.value)} required />
+            <FloatField label={tr(`مقدار (${unit})`, `Quantity (${unit})`)} inputMode="decimal" value={qty} onChange={(e) => setQty(e.target.value)} required />
           ) : null}
           {sheet?.kind === 'adjust' ? (
-            <FloatField label="آستانهٔ کمبود" inputMode="decimal" value={threshold} onChange={(e) => setThreshold(e.target.value)} />
+            <FloatField label={tr('آستانهٔ کمبود', 'Low-stock threshold')} inputMode="decimal" value={threshold} onChange={(e) => setThreshold(e.target.value)} />
           ) : null}
           {sheet?.kind === 'add' || sheet?.kind === 'edit' ? (
-            <FloatField label="تاریخ انقضا" type="date" value={expires} onChange={(e) => setExpires(e.target.value)} />
+            <FloatField label={tr('تاریخ انقضا', 'Expiry date')} type="date" value={expires} onChange={(e) => setExpires(e.target.value)} />
           ) : null}
           {sheet?.kind === 'add' || sheet?.kind === 'move' ? (
             <Select
-              label="محل نگهداری"
+              label={tr('محل نگهداری', 'Storage location')}
               value={target}
               onChange={(e) => setTarget(e.target.value)}
               options={locations.map((loc) => ({ value: String(loc.location_id), label: loc.name }))}
             />
           ) : null}
           {sheet?.kind === 'adjust' || sheet?.kind === 'discard' ? (
-            <FloatField label="دلیل (اختیاری)" value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} />
+            <FloatField label={tr('دلیل (اختیاری)', 'Reason (optional)')} value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} />
           ) : null}
           {sheet?.kind === 'discard' ? (
             <p className="sub">
-              {toman(sheet.batch.quantity)} {unit} از {locationName(locations, sheet.batch.location_id)} دور ریخته میشود.
+              {tr(
+                `${toman(sheet.batch.quantity)} ${unit} از ${locationName(locations, sheet.batch.location_id)} دور ریخته میشود.`,
+                `${toman(sheet.batch.quantity)} ${unit} from ${locationName(locations, sheet.batch.location_id)} will be discarded.`,
+              )}
             </p>
           ) : null}
           {error ? <Status>{error}</Status> : null}
           <Button type="submit" tone={sheet?.kind === 'discard' ? 'ink' : 'accent'} block>
-            {sheet?.kind === 'discard' ? 'ثبت دورریز' : 'ذخیره'}
+            {sheet?.kind === 'discard' ? tr('ثبت دورریز', 'Record waste') : tr('ذخیره', 'Save')}
           </Button>
         </form>
       </BottomSheet>

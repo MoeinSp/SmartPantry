@@ -15,6 +15,7 @@ import {
   type Role,
 } from '../lib/household'
 import { shamsi } from '../lib/dates'
+import { tr } from '../lib/i18n'
 import { Button, Choice, FloatField, LoadingStack, Status } from '../components/ui'
 import { Avatar } from '../components/controls'
 
@@ -22,7 +23,7 @@ import { Avatar } from '../components/controls'
 export function HouseholdView({ initialCode = '' }: { initialCode?: string }) {
   const household = useHousehold()
   if (household.isPending) return <LoadingStack rows={3} />
-  if (household.isError && household.data === undefined) return <Status>خانوار خوانده نشد.</Status>
+  if (household.isError && household.data === undefined) return <Status>{tr('خانوار خوانده نشد.', "Couldn't load the household.")}</Status>
   return household.data ? <Members household={household.data} /> : <NoHousehold initialCode={initialCode} />
 }
 
@@ -49,7 +50,7 @@ function NoHousehold({ initialCode }: { initialCode: string }) {
     try {
       await refresh(await work())
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : 'انجام نشد.')
+      setError(caught instanceof Error ? caught.message : tr('انجام نشد.', "Couldn't do that."))
     } finally {
       setBusy(false)
     }
@@ -59,7 +60,7 @@ function NoHousehold({ initialCode }: { initialCode: string }) {
     <div className="settings">
       {error ? <Status>{error}</Status> : null}
       <section className="setting-group">
-        <h2>پیوستن با کد دعوت</h2>
+        <h2>{tr('پیوستن با کد دعوت', 'Join with an invite code')}</h2>
         <form
           className="card setting-form"
           onSubmit={(event: FormEvent) => {
@@ -67,20 +68,23 @@ function NoHousehold({ initialCode }: { initialCode: string }) {
             void run(() => writeJson<Household>('/api/household/join', { code: code.trim() }))
           }}
         >
-          <FloatField label="کد دعوت" value={code} onChange={(event) => setCode(event.target.value)} dir="ltr" minLength={4} required />
+          <FloatField label={tr('کد دعوت', 'Invite code')} value={code} onChange={(event) => setCode(event.target.value)} dir="ltr" minLength={4} required />
           {preview.data ? (
             <p className="quiet">
-              «{preview.data.household_name}» — {preview.data.member_count} نفر، به عنوان {roleLabel[preview.data.role]}
+              {tr(
+                `«${preview.data.household_name}» — ${preview.data.member_count} نفر، به عنوان ${roleLabel[preview.data.role]}`,
+                `“${preview.data.household_name}” — ${preview.data.member_count} ${preview.data.member_count === 1 ? 'member' : 'members'}, joining as ${roleLabel[preview.data.role]}`,
+              )}
             </p>
           ) : null}
-          {preview.isError ? <p className="quiet">این کد معتبر نیست یا منقضی شده.</p> : null}
+          {preview.isError ? <p className="quiet">{tr('این کد معتبر نیست یا منقضی شده.', 'This code is invalid or has expired.')}</p> : null}
           <Button block type="submit" disabled={busy}>
-            پیوستن
+            {tr('پیوستن', 'Join')}
           </Button>
         </form>
       </section>
       <section className="setting-group">
-        <h2>ساختن خانوار تازه</h2>
+        <h2>{tr('ساختن خانوار تازه', 'Create a new household')}</h2>
         <form
           className="card setting-form"
           onSubmit={(event: FormEvent) => {
@@ -88,12 +92,17 @@ function NoHousehold({ initialCode }: { initialCode: string }) {
             void run(() => writeJson<Household>('/api/household', { name: name.trim() }))
           }}
         >
-          <FloatField label="نام خانوار" value={name} onChange={(event) => setName(event.target.value)} required maxLength={80} />
+          <FloatField label={tr('نام خانوار', 'Household name')} value={name} onChange={(event) => setName(event.target.value)} required maxLength={80} />
           <Button tone="ghost" block type="submit" disabled={busy}>
-            ساختن
+            {tr('ساختن', 'Create')}
           </Button>
         </form>
-        <p className="quiet">موجودی، لیست خرید، دستورها و برنامهٔ هفته بین اعضای خانوار مشترک میشود.</p>
+        <p className="quiet">
+          {tr(
+            'موجودی، لیست خرید، دستورها و برنامهٔ هفته بین اعضای خانوار مشترک میشود.',
+            'The pantry, shopping list, recipes and weekly plan are shared by everyone in the household.',
+          )}
+        </p>
       </section>
     </div>
   )
@@ -117,7 +126,7 @@ function Members({ household }: { household: Household }) {
       await refresh(result && typeof result === 'object' && 'household_id' in result ? (result as unknown as Household) : undefined)
       if (done) setNote(done)
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : 'انجام نشد.')
+      setError(caught instanceof Error ? caught.message : tr('انجام نشد.', "Couldn't do that."))
     } finally {
       setBusy(false)
     }
@@ -125,12 +134,15 @@ function Members({ household }: { household: Household }) {
 
   async function share(invite: Invite) {
     const link = inviteLink(invite)
-    const text = `به خانوار «${household.name}» در اسمارت‌پنتری بپیوند: ${link}\nکد: ${invite.code}`
+    const text = tr(
+      `به خانوار «${household.name}» در اسمارت‌پنتری بپیوند: ${link}\nکد: ${invite.code}`,
+      `Join the “${household.name}” household on SmartPantry: ${link}\nCode: ${invite.code}`,
+    )
     try {
       if (navigator.share) await navigator.share({ title: household.name, text })
       else {
         await navigator.clipboard.writeText(text)
-        setNote('لینک دعوت کپی شد.')
+        setNote(tr('لینک دعوت کپی شد.', 'Invite link copied.'))
       }
     } catch {
       // The user closed the share sheet.
@@ -142,7 +154,9 @@ function Members({ household }: { household: Household }) {
       <div className="user-card">
         <Avatar name={household.name} size="lg" />
         <span className="hello">
-          <span>خانوار · {roleLabel[household.my_role]}</span>
+          <span>
+            {tr('خانوار', 'Household')} · {roleLabel[household.my_role]}
+          </span>
           <strong>{household.name}</strong>
         </span>
       </div>
@@ -150,7 +164,7 @@ function Members({ household }: { household: Household }) {
       {note ? <p className="ok-note">{note}</p> : null}
 
       <section className="setting-group">
-        <h2>اعضا ({household.members.length})</h2>
+        <h2>{tr(`اعضا (${household.members.length})`, `Members (${household.members.length})`)}</h2>
         <div className="card setting-form">
           {household.members.map((member) => (
             <MemberRow
@@ -162,7 +176,7 @@ function Members({ household }: { household: Household }) {
                 act(() => writeJson<Household>(`/api/household/members/${member.user_id}`, { role }, 'PATCH'))
               }
               onRemove={() =>
-                act(() => writeJson<Household>(`/api/household/members/${member.user_id}`, {}, 'DELETE'), 'عضو برداشته شد.')
+                act(() => writeJson<Household>(`/api/household/members/${member.user_id}`, {}, 'DELETE'), tr('عضو برداشته شد.', 'Member removed.'))
               }
             />
           ))}
@@ -171,15 +185,15 @@ function Members({ household }: { household: Household }) {
 
       {owner ? (
         <section className="setting-group">
-          <h2>دعوت</h2>
+          <h2>{tr('دعوت', 'Invite')}</h2>
           <div className="card setting-form">
             <Choice<Exclude<Role, 'owner'>>
               value={inviteRole}
-              label="نقش عضو تازه"
+              label={tr('نقش عضو تازه', 'Role for the new member')}
               onChange={setInviteRole}
               options={[
-                { id: 'member', label: 'عضو' },
-                { id: 'guest', label: 'مهمان (فقط دیدن)' },
+                { id: 'member', label: tr('عضو', 'Member') },
+                { id: 'guest', label: tr('مهمان (فقط دیدن)', 'Guest (view only)') },
               ]}
             />
             <Button
@@ -193,23 +207,23 @@ function Members({ household }: { household: Household }) {
                 })
               }
             >
-              ساختن دعوت
+              {tr('ساختن دعوت', 'Create invite')}
             </Button>
             {household.invites.map((invite) => (
               <div className="version-row" key={invite.invite_id}>
                 <span dir="ltr">{invite.code}</span>
                 <span className="quiet">
-                  {roleLabel[invite.role]} · تا {shamsi(invite.expires_at)}
+                  {roleLabel[invite.role]} · {tr('تا', 'until')} {shamsi(invite.expires_at)}
                 </span>
                 <Button tone="plain" onClick={() => void share(invite)}>
-                  فرستادن
+                  {tr('فرستادن', 'Send')}
                 </Button>
                 <Button
                   tone="plain"
                   disabled={busy}
                   onClick={() => void act(() => writeJson(`/api/household/invites/${invite.invite_id}`, {}, 'DELETE'))}
                 >
-                  باطل
+                  {tr('باطل', 'Revoke')}
                 </Button>
               </div>
             ))}
@@ -218,10 +232,10 @@ function Members({ household }: { household: Household }) {
       ) : null}
 
       <section className="setting-group">
-        <h2>فعالیت</h2>
+        <h2>{tr('فعالیت', 'Activity')}</h2>
         <div className="card setting-form">
           {activity.isPending ? <LoadingStack rows={2} /> : null}
-          {activity.data?.length === 0 ? <p className="quiet">هنوز تغییری ثبت نشده.</p> : null}
+          {activity.data?.length === 0 ? <p className="quiet">{tr('هنوز تغییری ثبت نشده.', 'No changes yet.')}</p> : null}
           {activity.data?.map((row) => (
             <p key={row.seq} className="activity-row">
               <span>{row.text}</span>
@@ -236,11 +250,17 @@ function Members({ household }: { household: Household }) {
         className="logout"
         disabled={busy}
         onClick={() => {
-          if (window.confirm(owner ? 'ترک خانوار؟ اگر تنها عضو باشی خانوار بسته میشود.' : 'ترک خانوار؟'))
+          if (
+            window.confirm(
+              owner
+                ? tr('ترک خانوار؟ اگر تنها عضو باشی خانوار بسته میشود.', "Leave the household? If you're the only member, it will be closed.")
+                : tr('ترک خانوار؟', 'Leave the household?'),
+            )
+          )
             void act(async () => (await writeJson<{ household: Household | null }>('/api/household/leave', {})).household)
         }}
       >
-        ترک خانوار
+        {tr('ترک خانوار', 'Leave household')}
       </button>
     </div>
   )
@@ -264,25 +284,25 @@ function MemberRow({
       <Avatar name={member.display_name} size="sm" />
       <span className="member-name">
         {member.display_name}
-        {member.is_me ? ' (من)' : ''}
+        {member.is_me ? tr(' (من)', ' (me)') : ''}
       </span>
       {canManage ? (
         <>
           <select
-            aria-label={`نقش ${member.display_name}`}
+            aria-label={tr(`نقش ${member.display_name}`, `Role of ${member.display_name}`)}
             value={member.role}
             disabled={busy}
             onChange={(event) => {
               const role = event.target.value as Role
-              if (role !== 'owner' || window.confirm(`مالکیت به ${member.display_name} منتقل شود؟`)) onRole(role)
+              if (role !== 'owner' || window.confirm(tr(`مالکیت به ${member.display_name} منتقل شود؟`, `Transfer ownership to ${member.display_name}?`))) onRole(role)
             }}
           >
-            <option value="member">عضو</option>
-            <option value="guest">مهمان</option>
-            <option value="owner">مالک</option>
+            <option value="member">{tr('عضو', 'Member')}</option>
+            <option value="guest">{tr('مهمان', 'Guest')}</option>
+            <option value="owner">{tr('مالک', 'Owner')}</option>
           </select>
           <Button tone="plain" disabled={busy} onClick={onRemove}>
-            برداشتن
+            {tr('برداشتن', 'Remove')}
           </Button>
         </>
       ) : (

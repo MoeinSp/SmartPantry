@@ -2,20 +2,29 @@
 import { useQuery, type QueryClient } from '@tanstack/react-query'
 import { readJson, writeJson } from './api'
 import type { AssistantInfo, ChatReply, MealEntry, Proposal, ToShopping, Week } from './types'
+import { localizedList, localizedRecord } from './format'
 
 export type Slot = 'breakfast' | 'lunch' | 'dinner' | 'snack'
 
 export const slots: readonly Slot[] = ['breakfast', 'lunch', 'dinner', 'snack']
 
-export const slotLabel: Record<Slot, string> = {
-  breakfast: 'صبحانه',
-  lunch: 'ناهار',
-  dinner: 'شام',
-  snack: 'میانوعده',
-}
+export const slotLabel: Record<Slot, string> = localizedRecord({
+  breakfast: ['صبحانه', 'Breakfast'],
+  lunch: ['ناهار', 'Lunch'],
+  dinner: ['شام', 'Dinner'],
+  snack: ['میانوعده', 'Snack'],
+})
 
 /** The API's weekday 0 is Saturday; the Iranian week runs Saturday to Friday. */
-export const weekdayLabel = ['شنبه', 'یکشنبه', 'دوشنبه', 'سهشنبه', 'چهارشنبه', 'پنجشنبه', 'جمعه']
+export const weekdayLabel: string[] = localizedList([
+  ['شنبه', 'Saturday'],
+  ['یکشنبه', 'Sunday'],
+  ['دوشنبه', 'Monday'],
+  ['سهشنبه', 'Tuesday'],
+  ['چهارشنبه', 'Wednesday'],
+  ['پنجشنبه', 'Thursday'],
+  ['جمعه', 'Friday'],
+])
 
 export const plannerKeys = {
   week: (start: string) => ['planner', 'week', start] as const,

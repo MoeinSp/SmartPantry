@@ -4,6 +4,7 @@
  */
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import { IconRefresh } from '../lib/icons'
+import { tr } from '../lib/i18n'
 
 const THRESHOLD = 64
 const MAX = 96
@@ -71,7 +72,9 @@ export function PullIndicator({ distance, refreshing, ready }: { distance: numbe
       style={{ height: distance }}
       data-refreshing={refreshing || undefined}
       role={refreshing ? 'status' : undefined}
-      aria-label={refreshing ? 'در حال تازهسازی' : ready ? 'رها کن تا تازه شود' : undefined}
+      aria-label={
+        refreshing ? tr('در حال تازهسازی', 'Refreshing') : ready ? tr('رها کن تا تازه شود', 'Release to refresh') : undefined
+      }
     >
       <IconRefresh size={18} style={{ transform: refreshing ? undefined : `rotate(${distance * 3}deg)` }} />
     </div>

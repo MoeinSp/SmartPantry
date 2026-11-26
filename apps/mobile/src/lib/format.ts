@@ -1,9 +1,11 @@
 import { loadPrefs } from '../prefs'
+import { isEnglish, tr } from './i18n'
 
 /** Persian/Latin digits, but the numeral system follows the user's choice. */
 export function toman(value: string | number): string {
   const amount = Number(value)
   if (!Number.isFinite(amount)) return String(value)
+  if (isEnglish()) return new Intl.NumberFormat('en-US', { numberingSystem: 'latn' }).format(amount)
   const digits = loadPrefs().digits === 'latn' ? 'latn' : 'arabext'
   return new Intl.NumberFormat('fa-IR', { numberingSystem: digits }).format(amount)
 }
@@ -12,12 +14,14 @@ export function toman(value: string | number): string {
 export function money(value: string | number): string {
   const amount = Number(value)
   if (!Number.isFinite(amount)) return String(value)
-  return loadPrefs().currency === 'rial' ? `${toman(amount * 10)} ریال` : `${toman(amount)} تومان`
+  return loadPrefs().currency === 'rial'
+    ? `${toman(amount * 10)} ${tr('ریال', 'rial')}`
+    : `${toman(amount)} ${tr('تومان', 'toman')}`
 }
 
 /** Latin digits in a ready-made string (a clock, a code) shown in the user's numeral system. */
 export function localDigits(text: string): string {
-  if (loadPrefs().digits === 'latn') return text
+  if (isEnglish() || loadPrefs().digits === 'latn') return text
   return text.replace(/[0-9]/g, (digit) => '۰۱۲۳۴۵۶۷۸۹'[Number(digit)])
 }
 
@@ -26,38 +30,59 @@ export function clamp01(value: number): number {
   return Math.max(0, Math.min(1, value))
 }
 
-export const difficultyLabel: Record<string, string> = {
-  easy: 'آسان',
-  medium: 'متوسط',
-  hard: 'سخت',
+/**
+ * A label record that answers in the current language at access time. Keys
+ * stay enumerable, so Object.keys/entries and `record[key]` keep working.
+ */
+export function localizedRecord<K extends string>(pairs: Record<K, readonly [string, string]>): Record<K, string> {
+  const record = {} as Record<K, string>
+  for (const [key, [fa, en]] of Object.entries(pairs) as [K, readonly [string, string]][]) {
+    Object.defineProperty(record, key, { enumerable: true, get: () => tr(fa, en) })
+  }
+  return record
 }
 
-export const categoryLabel: Record<string, string> = {
-  produce: 'سبزی و صیفی',
-  dairy: 'لبنیات',
-  meat: 'گوشت',
-  seafood: 'دریایی',
-  grain: 'غلات',
-  spice: 'ادویه',
-  pantry: 'خشکبار و انبار',
-  beverage: 'نوشیدنی',
-  other: 'سایر',
+/** Like localizedRecord, for a fixed list indexed by position (weekday names). */
+export function localizedList(pairs: readonly (readonly [string, string])[]): string[] {
+  const list: string[] = new Array<string>(pairs.length)
+  pairs.forEach(([fa, en], index) => {
+    Object.defineProperty(list, index, { enumerable: true, get: () => tr(fa, en) })
+  })
+  return list
 }
 
-export const unitLabel: Record<string, string> = {
-  g: 'گرم',
-  kg: 'کیلوگرم',
-  ml: 'میلی‌لیتر',
-  l: 'لیتر',
-  pcs: 'عدد',
-}
+export const difficultyLabel: Record<string, string> = localizedRecord({
+  easy: ['آسان', 'Easy'],
+  medium: ['متوسط', 'Medium'],
+  hard: ['سخت', 'Hard'],
+})
 
-export const reasonLabel: Record<string, string> = {
-  PHOTO_COOK: 'پخت',
-  RESTOCK_PHOTO: 'عکس محصول',
-  RECEIPT: 'رسید',
-  MANUAL: 'دستی',
-}
+export const categoryLabel: Record<string, string> = localizedRecord({
+  produce: ['سبزی و صیفی', 'Produce'],
+  dairy: ['لبنیات', 'Dairy'],
+  meat: ['گوشت', 'Meat'],
+  seafood: ['دریایی', 'Seafood'],
+  grain: ['غلات', 'Grains'],
+  spice: ['ادویه', 'Spices'],
+  pantry: ['خشکبار و انبار', 'Dry goods'],
+  beverage: ['نوشیدنی', 'Beverages'],
+  other: ['سایر', 'Other'],
+})
+
+export const unitLabel: Record<string, string> = localizedRecord({
+  g: ['گرم', 'g'],
+  kg: ['کیلوگرم', 'kg'],
+  ml: ['میلی‌لیتر', 'ml'],
+  l: ['لیتر', 'L'],
+  pcs: ['عدد', 'pcs'],
+})
+
+export const reasonLabel: Record<string, string> = localizedRecord({
+  PHOTO_COOK: ['پخت', 'Cooked'],
+  RESTOCK_PHOTO: ['عکس محصول', 'Product photo'],
+  RECEIPT: ['رسید', 'Receipt'],
+  MANUAL: ['دستی', 'Manual'],
+})
 
 /** A colour used by the little food blocks inside the fridge illustration. */
 const categoryTint: Record<string, string> = {

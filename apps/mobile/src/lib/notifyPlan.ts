@@ -4,6 +4,7 @@
  */
 import type { Prefs } from '../prefs'
 import { daysUntil } from './dates'
+import { tr } from './i18n'
 
 export type PlannedNotice = {
   id: number
@@ -70,8 +71,14 @@ export function planNotices(
       out.push({
         id: noticeId('expiry', `${item.name}|${item.expires_on}`),
         kind: 'expiry',
-        title: 'نزدیک انقضا',
-        body: days === 0 ? `${item.name} امروز منقضی می‌شود.` : `${item.name} تا ${days} روز دیگر منقضی می‌شود.`,
+        title: tr('نزدیک انقضا', 'Expiring soon'),
+        body:
+          days === 0
+            ? tr(`${item.name} امروز منقضی می‌شود.`, `${item.name} expires today.`)
+            : tr(
+                `${item.name} تا ${days} روز دیگر منقضی می‌شود.`,
+                `${item.name} expires in ${days} ${days === 1 ? 'day' : 'days'}.`,
+              ),
         at: place(at),
       })
     }
@@ -84,8 +91,11 @@ export function planNotices(
     out.push({
       id: noticeId('shopping', at.toDateString()),
       kind: 'shopping',
-      title: 'یادآور خرید',
-      body: `${input.lowCount} قلم زیر آستانه است.`,
+      title: tr('یادآور خرید', 'Shopping reminder'),
+      body: tr(
+        `${input.lowCount} قلم زیر آستانه است.`,
+        `${input.lowCount} ${input.lowCount === 1 ? 'item is' : 'items are'} below the threshold.`,
+      ),
       at: place(at),
     })
   }
@@ -99,8 +109,11 @@ export function planNotices(
     out.push({
       id: noticeId('weekly', at.toDateString()),
       kind: 'weekly',
-      title: 'خلاصهٔ هفتگی',
-      body: 'مصرف و دورریز این هفته و برنامهٔ هفتهٔ بعد آماده است.',
+      title: tr('خلاصهٔ هفتگی', 'Weekly summary'),
+      body: tr(
+        'مصرف و دورریز این هفته و برنامهٔ هفتهٔ بعد آماده است.',
+        "This week's usage and waste, and next week's plan, are ready.",
+      ),
       at: place(at),
     })
   }

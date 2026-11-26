@@ -5,6 +5,7 @@ import { QueryState } from '../components/QueryState'
 import { useLines, useRecipes, useStocks } from '../lib/queries'
 import { expiringSoon, expiryLabel } from '../lib/dates'
 import { usePrefs } from '../prefs'
+import { tr } from '../lib/i18n'
 import type { Stock, View } from '../lib/types'
 
 /** چند قلم اول را روی سه طبقهٔ یخچال میچیند. */
@@ -17,14 +18,18 @@ function shelves(stocks: Stock[]): Stock[][] {
   return rows
 }
 
-const shortcuts: { label: string; icon: typeof IconFridge; go: View }[] = [
-  { label: 'یخچال', icon: IconFridge, go: { name: 'pantry' } },
-  { label: 'دستورها', icon: IconBook, go: { name: 'recipes' } },
-  { label: 'خرید', icon: IconBag, go: { name: 'shopping' } },
-  { label: 'برنامهٔ هفته', icon: IconCalendar, go: { name: 'planner' } },
-  { label: 'دستیار', icon: IconChat, go: { name: 'assistant' } },
-  { label: 'کاتالوگ', icon: IconSearch, go: { name: 'ingredients' } },
-]
+function shortcuts(): { label: string; icon: typeof IconFridge; go: View }[] {
+  return [
+    { label: tr('یخچال', 'Fridge'), icon: IconFridge, go: { name: 'pantry' } },
+    { label: tr('دستورها', 'Recipes'), icon: IconBook, go: { name: 'recipes' } },
+    { label: tr('خرید', 'Shopping'), icon: IconBag, go: { name: 'shopping' } },
+    { label: tr('برنامهٔ هفته', 'Week plan'), icon: IconCalendar, go: { name: 'planner' } },
+    { label: tr('دستیار', 'Assistant'), icon: IconChat, go: { name: 'assistant' } },
+    { label: tr('کاتالوگ', 'Catalog'), icon: IconSearch, go: { name: 'ingredients' } },
+  ]
+}
+
+const items = (count: number) => (count === 1 ? 'item' : 'items')
 
 export function HomeView({ who, onOpen }: { who: string; onOpen: (view: View) => void }) {
   const prefs = usePrefs()
@@ -47,18 +52,24 @@ export function HomeView({ who, onOpen }: { who: string; onOpen: (view: View) =>
   return (
     <>
       <section className="greeting">
-        <p className="kicker">آشپزخانهٔ {who}</p>
+        <p className="kicker">{tr(`آشپزخانهٔ ${who}`, `${who}'s kitchen`)}</p>
         <h1>
-          سلام، <em>{who}</em>
+          {tr('سلام، ', 'Hi, ')}
+          <em>{who}</em>
         </h1>
-        <p className="sub lead">یخچال را نگاه کن؛ چه داری، چه زود تمام میشود، و امروز چه میشود پخت.</p>
+        <p className="sub lead">
+          {tr(
+            'یخچال را نگاه کن؛ چه داری، چه زود تمام میشود، و امروز چه میشود پخت.',
+            "Check the fridge: what you have, what's running out, and what you can cook today.",
+          )}
+        </p>
       </section>
 
-      <nav className="shortcuts" aria-label="میانبرها">
-        {shortcuts.filter((item) => prefs.assistantOn || item.go.name !== 'assistant').map((item) => {
+      <nav className="shortcuts" aria-label={tr('میانبرها', 'Shortcuts')}>
+        {shortcuts().filter((item) => prefs.assistantOn || item.go.name !== 'assistant').map((item) => {
           const Glyph = item.icon
           return (
-            <button key={item.label} type="button" className="shortcut" onClick={() => onOpen(item.go)}>
+            <button key={item.go.name} type="button" className="shortcut" onClick={() => onOpen(item.go)}>
               <span className="shortcut-mark" aria-hidden="true">
                 <Glyph size={18} />
               </span>
@@ -71,7 +82,7 @@ export function HomeView({ who, onOpen }: { who: string; onOpen: (view: View) =>
       <QueryState
         queries={[recipesQuery, stocksQuery, linesQuery]}
         rows={3}
-        errorBody="خانه را نتوانستیم از سرور بخوانیم."
+        errorBody={tr('خانه را نتوانستیم از سرور بخوانیم.', "We couldn't load your home screen from the server.")}
       />
 
       {ready ? (
@@ -80,7 +91,7 @@ export function HomeView({ who, onOpen }: { who: string; onOpen: (view: View) =>
             <button
               type="button"
               className="fridge-plate"
-              aria-label="رفتن به یخچال"
+              aria-label={tr('رفتن به یخچال', 'Go to the fridge')}
               onClick={() => onOpen({ name: 'pantry' })}
             >
               <span className="fridge-body">
@@ -110,16 +121,18 @@ export function HomeView({ who, onOpen }: { who: string; onOpen: (view: View) =>
                 <span className="fridge-lamp" />
                 <span className="fridge-plate-tag">
                   <b>{toman(String(stocks.length))}</b>
-                  <small>قلم</small>
+                  <small>{tr('قلم', items(stocks.length))}</small>
                 </span>
               </span>
             </button>
             <div className="fridge-foot">
               <p className="quiet">
-                {stocks.length === 0 ? 'یخچال خالی است — با عکس محصول شروع کن.' : 'در یخچال باز است — همهچیز سر جایش.'}
+                {stocks.length === 0
+                  ? tr('یخچال خالی است — با عکس محصول شروع کن.', 'The fridge is empty — start with a product photo.')
+                  : tr('در یخچال باز است — همهچیز سر جایش.', 'The fridge door is open — everything in its place.')}
               </p>
               <button type="button" className="text-action" onClick={() => onOpen({ name: 'pantry' })}>
-                فهرست کامل
+                {tr('فهرست کامل', 'Full list')}
               </button>
             </div>
           </div>
@@ -133,13 +146,16 @@ export function HomeView({ who, onOpen }: { who: string; onOpen: (view: View) =>
               >
                 <span className="b-label">
                   <IconSparkle size={14} />
-                  امروز چه بپزیم
+                  {tr('امروز چه بپزیم', 'What to cook today')}
                 </span>
                 <span className="row-line">
                   <span>
                     <strong className="b-title">{best.title}</strong>
                     <span className="sub b-sub">
-                      {toman(String(best.available_items))} از {toman(String(best.total_needed))} ماده آماده است
+                      {tr(
+                        `${toman(String(best.available_items))} از ${toman(String(best.total_needed))} ماده آماده است`,
+                        `${toman(String(best.available_items))} of ${toman(String(best.total_needed))} ingredients ready`,
+                      )}
                     </span>
                   </span>
                   <Ring value={best.match_percentage} size="sm" />
@@ -150,29 +166,29 @@ export function HomeView({ who, onOpen }: { who: string; onOpen: (view: View) =>
             <button type="button" className="b-card" onClick={() => onOpen({ name: 'pantry' })}>
               <span className="b-label">
                 <IconFridge size={14} />
-                یخچال
+                {tr('یخچال', 'Fridge')}
               </span>
               <span className="b-value">
                 {toman(String(stocks.length))}
-                <small>قلم</small>
+                <small>{tr('قلم', items(stocks.length))}</small>
               </span>
             </button>
 
             <button type="button" className="b-card ink" onClick={() => onOpen({ name: 'shopping' })}>
               <span className="b-label">
                 <IconBag size={14} />
-                سبد خرید
+                {tr('سبد خرید', 'Shopping basket')}
               </span>
               <span className="b-value">
                 {toman(String(shopping.length))}
-                <small>قلم</small>
+                <small>{tr('قلم', items(shopping.length))}</small>
               </span>
             </button>
           </div>
 
           {expiring.length > 0 ? (
             <section className="block">
-              <BlockHead title="نزدیک انقضا" action="یخچال" onAction={() => onOpen({ name: 'pantry' })} />
+              <BlockHead title={tr('نزدیک انقضا', 'Expiring soon')} action={tr('یخچال', 'Fridge')} onAction={() => onOpen({ name: 'pantry' })} />
               <ul className="panel expiry-list">
                 {expiring.map(({ row, days }) => (
                   <li key={row.ingredient_id} data-past={days < 0 || undefined}>
@@ -188,7 +204,7 @@ export function HomeView({ who, onOpen }: { who: string; onOpen: (view: View) =>
 
           {prefs.showLowStock && low.length > 0 ? (
             <section className="block">
-              <BlockHead title="زود تمام میشود" action="یخچال" onAction={() => onOpen({ name: 'pantry' })} />
+              <BlockHead title={tr('زود تمام میشود', 'Running low')} action={tr('یخچال', 'Fridge')} onAction={() => onOpen({ name: 'pantry' })} />
               <div className="b-card wide">
                 <div className="b-runway">
                   {low.map((stock) => {
@@ -210,7 +226,7 @@ export function HomeView({ who, onOpen }: { who: string; onOpen: (view: View) =>
 
           {next.length > 0 ? (
             <section className="block">
-              <BlockHead title="بعدیها" action="همه" onAction={() => onOpen({ name: 'recipes' })} />
+              <BlockHead title={tr('بعدیها', 'Up next')} action={tr('همه', 'All')} onAction={() => onOpen({ name: 'recipes' })} />
               <div className="rail">
                 {next.map((recipe) => (
                   <button
@@ -226,7 +242,7 @@ export function HomeView({ who, onOpen }: { who: string; onOpen: (view: View) =>
                     <span className="rail-foot">
                       <IconClock size={12} />
                       <span className="sub">
-                        {toman(String(recipe.cook_time_min))} دقیقه · {difficultyLabel[recipe.difficulty]}
+                        {toman(String(recipe.cook_time_min))} {tr('دقیقه', 'min')} · {difficultyLabel[recipe.difficulty]}
                       </span>
                     </span>
                   </button>
@@ -236,9 +252,11 @@ export function HomeView({ who, onOpen }: { who: string; onOpen: (view: View) =>
           ) : null}
 
           <section className="block">
-            <BlockHead title="لیست خرید" action="سبد" onAction={() => onOpen({ name: 'shopping' })} />
+            <BlockHead title={tr('لیست خرید', 'Shopping list')} action={tr('سبد', 'Basket')} onAction={() => onOpen({ name: 'shopping' })} />
             {lines.length === 0 ? (
-              <p className="quiet">کسری نیست. سبد بعد از پخت خودش پر میشود.</p>
+              <p className="quiet">
+                {tr('کسری نیست. سبد بعد از پخت خودش پر میشود.', 'Nothing missing. The basket fills itself after you cook.')}
+              </p>
             ) : (
               <div className="peek-list">
                 {lines.map((line) => (
@@ -254,7 +272,7 @@ export function HomeView({ who, onOpen }: { who: string; onOpen: (view: View) =>
               </div>
             )}
             <Button tone="ghost" block className="peek-more" onClick={() => onOpen({ name: 'shopping' })}>
-              دیدن سبد
+              {tr('دیدن سبد', 'View basket')}
               <IconChevronLeft size={15} />
             </Button>
           </section>

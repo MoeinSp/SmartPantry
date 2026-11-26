@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { setLanguage, tr } from './lib/i18n'
 
 export type ThemeChoice = 'light' | 'dark' | 'system'
 export type AccentChoice = 'pomegranate' | 'basil' | 'saffron' | 'plum'
@@ -95,11 +96,21 @@ export function samePref(a: unknown, b: unknown): boolean {
 
 const listeners = new Set<() => void>()
 
+/** Accent names follow the current language (the getter is read at render time). */
+function accent(id: AccentChoice, fa: string, en: string): { id: AccentChoice; label: string } {
+  return {
+    id,
+    get label() {
+      return tr(fa, en)
+    },
+  }
+}
+
 export const accents: { id: AccentChoice; label: string }[] = [
-  { id: 'pomegranate', label: 'انار' },
-  { id: 'basil', label: 'ریحان' },
-  { id: 'saffron', label: 'زعفران' },
-  { id: 'plum', label: 'آلوچه' },
+  accent('pomegranate', 'انار', 'Pomegranate'),
+  accent('basil', 'ریحان', 'Basil'),
+  accent('saffron', 'زعفران', 'Saffron'),
+  accent('plum', 'آلوچه', 'Plum'),
 ]
 
 export function loadPrefs(): Prefs {
@@ -198,6 +209,7 @@ export function applyPrefs(prefs: Prefs) {
   root.dataset.scale = prefs.scale
   root.dataset.density = prefs.density
   root.dataset.motion = prefs.motion
+  setLanguage(prefs.language)
   root.lang = prefs.language
   root.dir = prefs.language === 'en' ? 'ltr' : 'rtl'
   root.style.colorScheme = theme

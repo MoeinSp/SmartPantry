@@ -4,6 +4,7 @@ import type { components } from './api-schema'
 import { readJson, writeJson } from './api'
 import { invalidateKitchen } from './queries'
 import type { Movement, Stock } from './types'
+import { localizedRecord } from './format'
 
 type Schemas = components['schemas']
 
@@ -18,19 +19,19 @@ export type BulkAction = Schemas['BulkIn']
 export type StockStatus = Stock['status']
 export type Reason = 'PHOTO_COOK' | 'RESTOCK_PHOTO' | 'RECEIPT' | 'MANUAL' | 'WASTE'
 
-export const statusLabel: Record<StockStatus, string> = {
-  ok: 'خوب',
-  low: 'کم',
-  expiring: 'نزدیک انقضا',
-  expired: 'منقضی',
-}
+export const statusLabel: Record<StockStatus, string> = localizedRecord({
+  ok: ['خوب', 'Good'],
+  low: ['کم', 'Low'],
+  expiring: ['نزدیک انقضا', 'Expiring soon'],
+  expired: ['منقضی', 'Expired'],
+})
 
-export const kindLabel: Record<LocationKind, string> = {
-  fridge: 'یخچال',
-  freezer: 'فریزر',
-  cabinet: 'کابینت',
-  custom: 'سفارشی',
-}
+export const kindLabel: Record<LocationKind, string> = localizedRecord({
+  fridge: ['یخچال', 'Fridge'],
+  freezer: ['فریزر', 'Freezer'],
+  cabinet: ['کابینت', 'Cabinet'],
+  custom: ['سفارشی', 'Custom'],
+})
 
 export type StockFilter = {
   status?: StockStatus

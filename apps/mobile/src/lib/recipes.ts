@@ -4,6 +4,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { readJson, writeJson } from './api'
 import { invalidateKitchen } from './queries'
 import type { components } from './api-schema'
+import { localizedRecord } from './format'
 
 type Schemas = components['schemas']
 
@@ -22,16 +23,16 @@ export type RecipeFull = Schemas['RecipeOut']
 export const TAGS = ['breakfast', 'lunch', 'dinner', 'snack', 'dessert', 'vegetarian', 'vegan', 'quick'] as const
 export type Tag = (typeof TAGS)[number]
 
-export const tagLabel: Record<Tag, string> = {
-  breakfast: 'صبحانه',
-  lunch: 'ناهار',
-  dinner: 'شام',
-  snack: 'میانوعده',
-  dessert: 'دسر',
-  vegetarian: 'گیاهی',
-  vegan: 'وگان',
-  quick: 'سریع',
-}
+export const tagLabel: Record<Tag, string> = localizedRecord({
+  breakfast: ['صبحانه', 'Breakfast'],
+  lunch: ['ناهار', 'Lunch'],
+  dinner: ['شام', 'Dinner'],
+  snack: ['میانوعده', 'Snack'],
+  dessert: ['دسر', 'Dessert'],
+  vegetarian: ['گیاهی', 'Vegetarian'],
+  vegan: ['وگان', 'Vegan'],
+  quick: ['سریع', 'Quick'],
+})
 
 export type RecipeFilter = {
   q?: string

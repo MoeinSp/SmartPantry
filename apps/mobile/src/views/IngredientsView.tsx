@@ -6,6 +6,7 @@ import { EmptyState } from '../components/controls'
 import { QueryState } from '../components/QueryState'
 import { useCatalogPages } from '../lib/queries'
 import type { Ingredient } from '../lib/types'
+import { tr } from '../lib/i18n'
 
 const categories = Object.keys(categoryLabel)
 
@@ -45,19 +46,21 @@ export function IngredientsView() {
     <>
       <div className="pantry-bar">
         <div>
-          <h1>کاتالوگ مواد</h1>
-          <p className="sub">{items ? `${toman(String(total))} ماده آشپزخانه` : 'فهرست کامل مواد'}</p>
+          <h1>{tr('کاتالوگ مواد', 'Ingredient catalog')}</h1>
+          <p className="sub">{items
+              ? tr(`${toman(String(total))} ماده آشپزخانه`, `${toman(String(total))} kitchen ingredients`)
+              : tr('فهرست کامل مواد', 'Full ingredient list')}</p>
         </div>
       </div>
 
       <label className="search">
-        <span className="sr">جستجو</span>
-        <input value={query} placeholder="جستجوی ماده…" onChange={(event) => setQuery(event.target.value)} />
+        <span className="sr">{tr('جستجو', 'Search')}</span>
+        <input value={query} placeholder={tr('جستجوی ماده…', 'Search ingredients…')} onChange={(event) => setQuery(event.target.value)} />
       </label>
 
-      <div className="catalog-filter" role="group" aria-label="دستهبندی">
+      <div className="catalog-filter" role="group" aria-label={tr('دستهبندی', 'Category')}>
         <button type="button" aria-pressed={category === ''} onClick={() => setCategory('')}>
-          همه
+          {tr('همه', 'All')}
         </button>
         {categories.map((id) => (
           <button key={id} type="button" aria-pressed={category === id} onClick={() => setCategory(id)}>
@@ -66,14 +69,18 @@ export function IngredientsView() {
         ))}
       </div>
 
-      <QueryState queries={[pages]} rows={4} errorBody="مواد را نتوانستیم بخوانیم." />
+      <QueryState queries={[pages]} rows={4} errorBody={tr('مواد را نتوانستیم بخوانیم.', "Couldn't load ingredients.")} />
 
       {items ? (
         <>
           {items.length === 0 ? (
             <EmptyState
-              title="مادهای پیدا نشد"
-              body={needle ? 'عبارت دیگری را امتحان کن.' : 'در این دسته هنوز مادهای ثبت نشده.'}
+              title={tr('مادهای پیدا نشد', 'No ingredients found')}
+              body={
+                needle
+                  ? tr('عبارت دیگری را امتحان کن.', 'Try a different search.')
+                  : tr('در این دسته هنوز مادهای ثبت نشده.', 'No ingredients in this category yet.')
+              }
             />
           ) : (
             <div className="catalog-groups">
@@ -106,13 +113,17 @@ export function IngredientsView() {
           {hasNextPage ? (
             <div ref={sentinel} className="load-more">
               <Button tone="ghost" block disabled={isFetchingNextPage} onClick={() => void fetchNextPage()}>
-                {isFetchingNextPage ? 'در حال بارگذاری…' : 'مواد بیشتر'}
+                {isFetchingNextPage ? tr('در حال بارگذاری…', 'Loading…') : tr('مواد بیشتر', 'More ingredients')}
               </Button>
             </div>
           ) : null}
 
           <p className="cook-note">
-            <IconSearch size={13} /> برای افزودن یا کسر، از عکس محصول یا عکس پخت در یخچال استفاده کن.
+            <IconSearch size={13} />{' '}
+            {tr(
+              'برای افزودن یا کسر، از عکس محصول یا عکس پخت در یخچال استفاده کن.',
+              'To add or remove stock, use a product photo or a cooking photo in the fridge.',
+            )}
           </p>
         </>
       ) : null}

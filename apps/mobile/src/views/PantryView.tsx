@@ -9,6 +9,7 @@ import { CaptureButton } from '../components/CaptureButton'
 import { ScanSheet } from '../components/ScanSheet'
 import { useToast } from '../components/toast'
 import { tap } from '../lib/native'
+import { tr } from '../lib/i18n'
 import {
   statusLabel,
   useBatches,
@@ -23,18 +24,22 @@ import type { Stock, View } from '../lib/types'
 type StatusFilter = 'all' | StockStatus
 type Sort = NonNullable<StockFilter['sort']>
 
-const statusOptions: { id: StatusFilter; label: string }[] = [
-  { id: 'all', label: 'همه' },
-  { id: 'low', label: statusLabel.low },
-  { id: 'expiring', label: statusLabel.expiring },
-  { id: 'expired', label: statusLabel.expired },
-]
+function statusOptions(): { id: StatusFilter; label: string }[] {
+  return [
+    { id: 'all', label: tr('همه', 'All') },
+    { id: 'low', label: statusLabel.low },
+    { id: 'expiring', label: statusLabel.expiring },
+    { id: 'expired', label: statusLabel.expired },
+  ]
+}
 
-const sortOptions: { value: Sort; label: string }[] = [
-  { value: 'expiry', label: 'زودتر منقضی' },
-  { value: 'name', label: 'نام' },
-  { value: 'quantity', label: 'مقدار' },
-]
+function sortOptions(): { value: Sort; label: string }[] {
+  return [
+    { value: 'expiry', label: tr('زودتر منقضی', 'Expiring first') },
+    { value: 'name', label: tr('نام', 'Name') },
+    { value: 'quantity', label: tr('مقدار', 'Quantity') },
+  ]
+}
 
 const statusTone: Record<StockStatus, 'good' | 'warn' | 'accent' | undefined> = {
   ok: undefined,
@@ -42,6 +47,8 @@ const statusTone: Record<StockStatus, 'good' | 'warn' | 'accent' | undefined> = 
   expiring: 'warn',
   expired: 'accent',
 }
+
+const items = (count: number) => (count === 1 ? 'item' : 'items')
 
 export function PantryView({ onOpen }: { onOpen: (view: View) => void }) {
   const [status, setStatus] = useState<StatusFilter>('all')
@@ -80,6 +87,7 @@ export function PantryView({ onOpen }: { onOpen: (view: View) => void }) {
     expired: all.filter((row) => row.status === 'expired').length,
   }
   const chosenBatches = (batchesQuery.data ?? []).filter((batch) => selected.has(batch.ingredient_id))
+  const late = counts.expiring + counts.expired
 
   function toggle(stock: Stock) {
     setSelected((current) => {
@@ -107,12 +115,12 @@ export function PantryView({ onOpen }: { onOpen: (view: View) => void }) {
         note: null,
       })
       tap('success')
-      toast.show({ message: bulk === 'move' ? 'جابهجا شد' : 'دورریز ثبت شد', tone: 'good' })
+      toast.show({ message: bulk === 'move' ? tr('جابهجا شد', 'Moved') : tr('دورریز ثبت شد', 'Waste recorded'), tone: 'good' })
       setBulk(null)
       stopSelecting()
     } catch (failure) {
       tap('warn')
-      setBulkError(failure instanceof Error ? failure.message : 'ثبت انجام نشد')
+      setBulkError(failure instanceof Error ? failure.message : tr('ثبت انجام نشد', "Couldn't save"))
     }
   }
 
@@ -120,14 +128,14 @@ export function PantryView({ onOpen }: { onOpen: (view: View) => void }) {
     <>
       <div className="pantry-bar">
         <div>
-          <h1>موجودی</h1>
+          <h1>{tr('موجودی', 'Pantry')}</h1>
           <p className="sub">
-            {allQuery.data ? `${toman(all.length)} قلم` : 'فهرست موجودی'}
-            {counts.expiring + counts.expired > 0 ? ` · ${toman(counts.expiring + counts.expired)} نزدیک یا گذشته از انقضا` : ''}
+            {allQuery.data ? tr(`${toman(all.length)} قلم`, `${toman(all.length)} ${items(all.length)}`) : tr('فهرست موجودی', 'Stock list')}
+            {late > 0 ? tr(` · ${toman(late)} نزدیک یا گذشته از انقضا`, ` · ${toman(late)} expiring or expired`) : ''}
           </p>
         </div>
         <button type="button" className="pill-count" onClick={() => onOpen({ name: 'ingredients' })}>
-          کاتالوگ
+          {tr('کاتالوگ', 'Catalog')}
           <IconChevronLeft size={13} />
         </button>
       </div>
@@ -138,8 +146,8 @@ export function PantryView({ onOpen }: { onOpen: (view: View) => void }) {
             <IconPlus size={17} />
           </span>
           <span>
-            <strong>عکس محصول</strong>
-            <small>بعد از تأیید به موجودی اضافه میشود</small>
+            <strong>{tr('عکس محصول', 'Product photo')}</strong>
+            <small>{tr('بعد از تأیید به موجودی اضافه میشود', 'Added to stock once you confirm')}</small>
           </span>
         </CaptureButton>
         <CaptureButton purpose="cook" className="capture out" onOpen={onOpen}>
@@ -147,8 +155,8 @@ export function PantryView({ onOpen }: { onOpen: (view: View) => void }) {
             <IconMinus size={17} />
           </span>
           <span>
-            <strong>عکس پخت</strong>
-            <small>مواد مصرفشده از موجودی کم میشود</small>
+            <strong>{tr('عکس پخت', 'Cooking photo')}</strong>
+            <small>{tr('مواد مصرفشده از موجودی کم میشود', 'Used ingredients are taken out of stock')}</small>
           </span>
         </CaptureButton>
       </div>
@@ -156,64 +164,67 @@ export function PantryView({ onOpen }: { onOpen: (view: View) => void }) {
       <div className="pantry-tools">
         <Button tone="plain" onClick={() => setScanning(true)}>
           <IconScan size={16} />
-          اسکن بارکد
+          {tr('اسکن بارکد', 'Scan barcode')}
         </Button>
         <Button tone="plain" onClick={() => onOpen({ name: 'history' })}>
           <IconHistory size={16} />
-          تاریخچه
+          {tr('تاریخچه', 'History')}
         </Button>
         <Button tone="plain" onClick={() => onOpen({ name: 'locations' })}>
           <IconPin size={16} />
-          محلها
+          {tr('محلها', 'Locations')}
         </Button>
       </div>
 
       <div className="pantry-filters">
         <label className="field">
-          <span>جستجو</span>
-          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="نام ماده" maxLength={60} />
+          <span>{tr('جستجو', 'Search')}</span>
+          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr('نام ماده', 'Ingredient name')} maxLength={60} />
         </label>
-        <Segment value={status} options={statusOptions} onChange={setStatus} label="وضعیت" />
+        <Segment value={status} options={statusOptions()} onChange={setStatus} label={tr('وضعیت', 'Status')} />
         <div className="filter-row">
           <Select
-            label="محل"
+            label={tr('محل', 'Location')}
             value={location}
             onChange={(e) => setLocation(e.target.value)}
-            options={[{ value: '', label: 'همه' }, ...locations.map((loc) => ({ value: String(loc.location_id), label: loc.name }))]}
+            options={[{ value: '', label: tr('همه', 'All') }, ...locations.map((loc) => ({ value: String(loc.location_id), label: loc.name }))]}
           />
           <Select
-            label="دسته"
+            label={tr('دسته', 'Category')}
             value={category}
             onChange={(e) => setCategory(e.target.value)}
-            options={[{ value: '', label: 'همه' }, ...categories.map((c) => ({ value: c, label: categoryLabel[c] ?? c }))]}
+            options={[{ value: '', label: tr('همه', 'All') }, ...categories.map((c) => ({ value: c, label: categoryLabel[c] ?? c }))]}
           />
-          <Select label="ترتیب" value={sort} onChange={(e) => setSort(e.target.value as Sort)} options={sortOptions} />
+          <Select label={tr('ترتیب', 'Sort')} value={sort} onChange={(e) => setSort(e.target.value as Sort)} options={sortOptions()} />
         </div>
       </div>
 
-      <QueryState queries={[stocksQuery]} rows={4} errorBody="موجودی را نتوانستیم بخوانیم." />
+      <QueryState queries={[stocksQuery]} rows={4} errorBody={tr('موجودی را نتوانستیم بخوانیم.', "We couldn't load your stock.")} />
 
       {stocksQuery.data ? (
         stocks.length === 0 ? (
           all.length === 0 ? (
-            <EmptyState title="موجودی خالی است" body="با عکس محصول یا اسکن بارکد اولین قلمها را اضافه کن." />
+            <EmptyState
+              title={tr('موجودی خالی است', 'Your pantry is empty')}
+              body={tr('با عکس محصول یا اسکن بارکد اولین قلمها را اضافه کن.', 'Add your first items with a product photo or a barcode scan.')}
+            />
           ) : (
-            <EmptyState title="چیزی پیدا نشد" body="فیلترها را عوض کن." />
+            <EmptyState title={tr('چیزی پیدا نشد', 'Nothing found')} body={tr('فیلترها را عوض کن.', 'Try different filters.')} />
           )
         ) : (
           <section className="block">
             <div className="select-bar">
               {selecting ? (
                 <>
-                  <span>{toman(selected.size)} انتخاب شده</span>
+                  <span>{tr(`${toman(selected.size)} انتخاب شده`, `${toman(selected.size)} selected`)}</span>
                   <Button tone="plain" onClick={stopSelecting}>
-                    لغو
+                    {tr('لغو', 'Cancel')}
                   </Button>
                 </>
               ) : (
                 <Button tone="plain" onClick={() => setSelecting(true)}>
                   <IconCheck size={15} />
-                  انتخاب چندتایی
+                  {tr('انتخاب چندتایی', 'Select multiple')}
                 </Button>
               )}
             </div>
@@ -234,7 +245,9 @@ export function PantryView({ onOpen }: { onOpen: (view: View) => void }) {
                         <strong>{stock.name_fa}</strong>
                         <span className="sub">
                           {toman(stock.quantity)} {unitLabel[stock.unit] ?? stock.unit}
-                          {stock.batch_count > 1 ? ` · ${toman(stock.batch_count)} بچ` : ''}
+                          {stock.batch_count > 1
+                            ? tr(` · ${toman(stock.batch_count)} بچ`, ` · ${toman(stock.batch_count)} batches`)
+                            : ''}
                         </span>
                         {stock.status === 'low' ? (
                           <span style={{ display: 'block', width: 90, marginTop: 5 }}>
@@ -263,7 +276,7 @@ export function PantryView({ onOpen }: { onOpen: (view: View) => void }) {
             }}
           >
             <IconMove size={16} />
-            انتقال
+            {tr('انتقال', 'Move')}
           </Button>
           <Button
             tone="ink"
@@ -273,12 +286,12 @@ export function PantryView({ onOpen }: { onOpen: (view: View) => void }) {
             }}
           >
             <IconTrash size={16} />
-            دورریز
+            {tr('دورریز', 'Discard')}
           </Button>
         </div>
       ) : null}
 
-      <BottomSheet open={bulk === 'move'} onClose={() => setBulk(null)} title="انتقال گروهی">
+      <BottomSheet open={bulk === 'move'} onClose={() => setBulk(null)} title={tr('انتقال گروهی', 'Move selected')}>
         <form
           className="sheet-form"
           onSubmit={(event) => {
@@ -286,16 +299,21 @@ export function PantryView({ onOpen }: { onOpen: (view: View) => void }) {
             void runBulk()
           }}
         >
-          <p className="sub">{toman(chosenBatches.length)} بچ از {toman(selected.size)} قلم جابهجا میشود.</p>
+          <p className="sub">
+            {tr(
+              `${toman(chosenBatches.length)} بچ از ${toman(selected.size)} قلم جابهجا میشود.`,
+              `${toman(chosenBatches.length)} ${chosenBatches.length === 1 ? 'batch' : 'batches'} from ${toman(selected.size)} ${items(selected.size)} will be moved.`,
+            )}
+          </p>
           <Select
-            label="به"
+            label={tr('به', 'To')}
             value={moveTo}
             onChange={(e) => setMoveTo(e.target.value)}
             options={locations.map((loc) => ({ value: String(loc.location_id), label: loc.name }))}
           />
           {bulkError ? <Status>{bulkError}</Status> : null}
           <Button type="submit" tone="accent" block disabled={chosenBatches.length === 0}>
-            انتقال
+            {tr('انتقال', 'Move')}
           </Button>
         </form>
       </BottomSheet>
@@ -303,19 +321,24 @@ export function PantryView({ onOpen }: { onOpen: (view: View) => void }) {
       <Dialog
         open={bulk === 'discard'}
         onClose={() => setBulk(null)}
-        title="دورریز گروهی"
+        title={tr('دورریز گروهی', 'Discard selected')}
         actions={
           <>
             <Button tone="plain" onClick={() => setBulk(null)}>
-              لغو
+              {tr('لغو', 'Cancel')}
             </Button>
             <Button tone="ink" onClick={() => void runBulk()} disabled={chosenBatches.length === 0}>
-              دور بریز
+              {tr('دور بریز', 'Discard')}
             </Button>
           </>
         }
       >
-        <p>همهٔ موجودی {toman(selected.size)} قلم انتخابشده به‌عنوان دورریز ثبت میشود.</p>
+        <p>
+          {tr(
+            `همهٔ موجودی ${toman(selected.size)} قلم انتخابشده به‌عنوان دورریز ثبت میشود.`,
+            `All stock of the ${toman(selected.size)} selected ${items(selected.size)} will be recorded as waste.`,
+          )}
+        </p>
         {bulkError ? <Status>{bulkError}</Status> : null}
       </Dialog>
 

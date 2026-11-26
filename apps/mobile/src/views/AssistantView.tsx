@@ -6,18 +6,24 @@ import { Chip } from '../components/controls'
 import { useToast } from '../components/toast'
 import { askAssistant, confirmProposal, invalidatePlan, rejectProposal, useAssistantInfo, type ChatLine } from '../lib/planner'
 import type { Proposal, View } from '../lib/types'
+import { tr } from '../lib/i18n'
+import { localizedRecord } from '../lib/format'
 
 type Turn = ChatLine & { key: number; proposals?: Proposal[] }
 
-const starters = ['با این موجودی چی بپزم؟', 'برای هفته برنامهٔ غذایی بچین', 'لیست خرید مهمانی ۸ نفره']
+const starters = () => [
+  tr('با این موجودی چی بپزم؟', 'What can I cook with what I have?'),
+  tr('برای هفته برنامهٔ غذایی بچین', 'Plan my meals for the week'),
+  tr('لیست خرید مهمانی ۸ نفره', 'Shopping list for a party of 8'),
+]
 
-const statusLabel: Record<string, string> = {
-  pending: 'منتظر تأیید',
-  running: 'در حال اجرا',
-  done: 'انجام شد',
-  rejected: 'رد شد',
-  failed: 'انجام نشد',
-}
+const statusLabel: Record<string, string> = localizedRecord({
+  pending: ['منتظر تأیید', 'Awaiting approval'],
+  running: ['در حال اجرا', 'Running'],
+  done: ['انجام شد', 'Done'],
+  rejected: ['رد شد', 'Rejected'],
+  failed: ['انجام نشد', 'Failed'],
+})
 
 /** Where a finished proposal's result can be seen. */
 function resultView(proposal: Proposal): View | null {
@@ -54,7 +60,7 @@ export function AssistantView({ onOpen }: { onOpen: (view: View) => void }) {
       const reply = await askAssistant(history.map(({ role, content: body }) => ({ role, content: body })))
       setTurns((current) => [...current, { key: nextKey.current++, role: 'assistant', content: reply.reply, proposals: reply.proposals }])
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'دستیار جواب نداد')
+      setError(err instanceof Error ? err.message : tr('دستیار جواب نداد', "The assistant didn't respond"))
     } finally {
       setBusy(false)
     }
@@ -80,12 +86,12 @@ export function AssistantView({ onOpen }: { onOpen: (view: View) => void }) {
         await invalidatePlan(client)
         toast.show(
           updated.status === 'done'
-            ? { message: 'انجام شد', tone: 'good' }
-            : { message: String(updated.result?.error ?? 'انجام نشد'), tone: 'warn' },
+            ? { message: tr('انجام شد', 'Done'), tone: 'good' }
+            : { message: String(updated.result?.error ?? tr('انجام نشد', 'Failed')), tone: 'warn' },
         )
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'انجام نشد')
+      setError(err instanceof Error ? err.message : tr('انجام نشد', 'Failed'))
     } finally {
       setDeciding(null)
     }
@@ -95,9 +101,10 @@ export function AssistantView({ onOpen }: { onOpen: (view: View) => void }) {
     <>
       <div className="pantry-bar">
         <div>
-          <h1>دستیار آشپزخانه</h1>
+          <h1>{tr('دستیار آشپزخانه', 'Kitchen assistant')}</h1>
           <p className="sub">
-            {info?.model === 'llm' ? 'با هوش مصنوعی' : 'حالت آفلاین'} · هر تغییری اول از تو تأیید میگیرد
+            {info?.model === 'llm' ? tr('با هوش مصنوعی', 'AI-powered') : tr('حالت آفلاین', 'Offline mode')} ·{' '}
+            {tr('هر تغییری اول از تو تأیید میگیرد', 'every change needs your approval first')}
           </p>
         </div>
       </div>
@@ -105,8 +112,8 @@ export function AssistantView({ onOpen }: { onOpen: (view: View) => void }) {
       <div className="as-thread" aria-live="polite">
         {turns.length === 0 ? (
           <div className="as-starters">
-            <p className="sub">میتوانی بپرسی:</p>
-            {starters.map((starter) => (
+            <p className="sub">{tr('میتوانی بپرسی:', 'You can ask:')}</p>
+            {starters().map((starter) => (
               <button key={starter} type="button" className="as-starter" onClick={() => void send(starter)}>
                 <IconSparkle size={14} />
                 {starter}
@@ -131,17 +138,17 @@ export function AssistantView({ onOpen }: { onOpen: (view: View) => void }) {
                     <span className="as-actions">
                       <Button tone="plain" disabled={deciding !== null} onClick={() => void decide(proposal, false)}>
                         <IconClose size={15} />
-                        نه
+                        {tr('نه', 'No')}
                       </Button>
                       <Button tone="accent" disabled={deciding !== null} onClick={() => void decide(proposal, true)}>
                         <IconCheck size={15} />
-                        {deciding === proposal.proposal_id ? 'در حال انجام' : 'تأیید'}
+                        {deciding === proposal.proposal_id ? tr('در حال انجام', 'Working') : tr('تأیید', 'Approve')}
                       </Button>
                     </span>
                   ) : null}
                   {open ? (
                     <button type="button" className="text-action" onClick={() => onOpen(open)}>
-                      {open.name === 'planner' ? 'دیدن برنامه' : 'دیدن لیست خرید'}
+                      {open.name === 'planner' ? tr('دیدن برنامه', 'View plan') : tr('دیدن لیست خرید', 'View shopping list')}
                     </button>
                   ) : null}
                 </div>
@@ -149,7 +156,7 @@ export function AssistantView({ onOpen }: { onOpen: (view: View) => void }) {
             })}
           </div>
         ))}
-        {busy ? <p className="as-turn assistant as-typing">در حال فکر کردن…</p> : null}
+        {busy ? <p className="as-turn assistant as-typing">{tr('در حال فکر کردن…', 'Thinking…')}</p> : null}
         <div ref={end} />
       </div>
 
@@ -163,14 +170,14 @@ export function AssistantView({ onOpen }: { onOpen: (view: View) => void }) {
         }}
       >
         <input
-          aria-label="پیام به دستیار"
-          placeholder="مثلاً: شام امشب چی درست کنم؟"
+          aria-label={tr('پیام به دستیار', 'Message the assistant')}
+          placeholder={tr('مثلاً: شام امشب چی درست کنم؟', 'e.g. What should I make for dinner tonight?')}
           value={text}
           maxLength={2000}
           onChange={(event) => setText(event.target.value)}
         />
         <Button type="submit" tone="accent" disabled={busy || !text.trim()}>
-          بفرست
+          {tr('بفرست', 'Send')}
         </Button>
       </form>
     </>

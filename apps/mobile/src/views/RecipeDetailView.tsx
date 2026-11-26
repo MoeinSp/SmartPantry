@@ -10,6 +10,7 @@ import { QueryState } from '../components/QueryState'
 import { loadPrefs } from '../prefs'
 import { clock, tagLabel, useCookPreview, useMissing, useRecipeActions, useRecipeAt, type Tag } from '../lib/recipes'
 import type { RecipeItem, View } from '../lib/types'
+import { tr } from '../lib/i18n'
 
 function fillOf(item: RecipeItem): number {
   const required = Number(item.required_qty)
@@ -48,14 +49,14 @@ export function RecipeDetailView({ id, onOpen }: { id: number; onOpen: (view: Vi
         onSuccess: (event) => {
           setPreviewOpen(false)
           tap('success')
-          toast.undoable(`«${recipe.title}» پخته شد؛ موجودی کم شد.`, () =>
+          toast.undoable(tr(`«${recipe.title}» پخته شد؛ موجودی کم شد.`, `“${recipe.title}” cooked; stock updated.`), () =>
             actions.undo.mutate(event.event_id, {
-              onSuccess: () => toast.show({ message: 'پخت برگردانده شد؛ موجودی سر جایش است.', tone: 'good' }),
-              onError: (caught) => toast.show({ message: errorOf(caught, 'برگرداندن نشد.'), tone: 'warn' }),
+              onSuccess: () => toast.show({ message: tr('پخت برگردانده شد؛ موجودی سر جایش است.', 'Cooking undone; stock restored.'), tone: 'good' }),
+              onError: (caught) => toast.show({ message: errorOf(caught, tr('برگرداندن نشد.', 'Could not undo.')), tone: 'warn' }),
             }),
           )
         },
-        onError: (caught) => setError(errorOf(caught, 'موجودی برای این دستور کافی نیست')),
+        onError: (caught) => setError(errorOf(caught, tr('موجودی برای این دستور کافی نیست', 'Not enough stock for this recipe'))),
       },
     )
   }
@@ -71,24 +72,24 @@ export function RecipeDetailView({ id, onOpen }: { id: number; onOpen: (view: Vi
       {
         onSuccess: (rows) => {
           tap('success')
-          toast.show({ message: `${toman(rows.length)} قلم به سبد خرید رفت.`, tone: 'good' })
+          toast.show({ message: tr(`${toman(rows.length)} قلم به سبد خرید رفت.`, `${toman(rows.length)} ${rows.length === 1 ? 'item' : 'items'} added to the shopping list.`), tone: 'good' })
         },
-        onError: (caught) => toast.show({ message: errorOf(caught, 'به سبد خرید نرفت.'), tone: 'warn' }),
+        onError: (caught) => toast.show({ message: errorOf(caught, tr('به سبد خرید نرفت.', 'Could not add to the shopping list.')), tone: 'warn' }),
       },
     )
   }
 
   function setMeta(patch: { is_favorite?: boolean; rating?: number | null; note?: string | null }) {
-    actions.setMeta.mutate({ id, patch }, { onError: (caught) => toast.show({ message: errorOf(caught, 'ذخیره نشد.'), tone: 'warn' }) })
+    actions.setMeta.mutate({ id, patch }, { onError: (caught) => toast.show({ message: errorOf(caught, tr('ذخیره نشد.', 'Could not save.')), tone: 'warn' }) })
   }
 
   function remove() {
     actions.remove.mutate(id, {
       onSuccess: () => {
-        toast.show({ message: 'دستور پاک شد.', tone: 'good' })
+        toast.show({ message: tr('دستور پاک شد.', 'Recipe deleted.'), tone: 'good' })
         onOpen({ name: 'recipes' })
       },
-      onError: (caught) => toast.show({ message: errorOf(caught, 'پاک نشد.'), tone: 'warn' }),
+      onError: (caught) => toast.show({ message: errorOf(caught, tr('پاک نشد.', 'Could not delete.')), tone: 'warn' }),
     })
   }
 
@@ -100,37 +101,40 @@ export function RecipeDetailView({ id, onOpen }: { id: number; onOpen: (view: Vi
 
   return (
     <>
-      <QueryState queries={[recipeQuery]} rows={3} errorBody="این دستور را نتوانستیم بخوانیم." />
+      <QueryState queries={[recipeQuery]} rows={3} errorBody={tr('این دستور را نتوانستیم بخوانیم.', 'We could not load this recipe.')} />
 
       {recipe ? (
         <>
           <section className="recipe-hero">
             <div className="rh-title">
               <span className="sub">
-                <IconLeaf size={12} /> {toman(recipe.match_percentage)}٪ پوشش مواد
-                {recipe.expiring_items > 0 ? ` · ${toman(recipe.expiring_items)} مادهٔ رو به انقضا` : ''}
+                <IconLeaf size={12} /> {tr(`${toman(recipe.match_percentage)}٪ پوشش مواد`, `${toman(recipe.match_percentage)}% ingredient match`)}
+                {recipe.expiring_items > 0 ? tr(` · ${toman(recipe.expiring_items)} مادهٔ رو به انقضا`, ` · ${toman(recipe.expiring_items)} expiring soon`) : ''}
               </span>
               <h1>{recipe.title}</h1>
             </div>
             <div className="rx-hero-actions">
               <IconButton
                 icon={IconHeart}
-                label={recipe.is_favorite ? 'حذف از علاقهمندیها' : 'افزودن به علاقهمندیها'}
+                label={recipe.is_favorite ? tr('حذف از علاقهمندیها', 'Remove from favorites') : tr('افزودن به علاقهمندیها', 'Add to favorites')}
                 tone={recipe.is_favorite ? 'accent' : undefined}
                 aria-pressed={recipe.is_favorite}
                 onClick={() => setMeta({ is_favorite: !recipe.is_favorite })}
               />
               {recipe.is_custom ? (
                 <>
-                  <IconButton icon={IconEdit} label="ویرایش" onClick={() => onOpen({ name: 'recipe-edit', id })} />
-                  <IconButton icon={IconTrash} label="پاک کردن" onClick={() => setConfirmDelete(true)} />
+                  <IconButton icon={IconEdit} label={tr('ویرایش', 'Edit')} onClick={() => onOpen({ name: 'recipe-edit', id })} />
+                  <IconButton icon={IconTrash} label={tr('پاک کردن', 'Delete')} onClick={() => setConfirmDelete(true)} />
                 </>
               ) : null}
             </div>
             <div className="row-line">
               <Ring value={recipe.match_percentage} size="lg" />
               <span className="sub">
-                {toman(recipe.available_items)} از {toman(recipe.total_needed)} مادهٔ لازم همین حالا در یخچال است.
+                {tr(
+                  `${toman(recipe.available_items)} از ${toman(recipe.total_needed)} مادهٔ لازم همین حالا در یخچال است.`,
+                  `${toman(recipe.available_items)} of ${toman(recipe.total_needed)} needed ingredients are in your pantry now.`,
+                )}
               </span>
             </div>
             {recipe.tags.length > 0 ? (
@@ -146,63 +150,63 @@ export function RecipeDetailView({ id, onOpen }: { id: number; onOpen: (view: Vi
 
           <div className="facts">
             <div>
-              <span>آمادهسازی</span>
-              <b>{toman(recipe.prep_time_min)} دقیقه</b>
+              <span>{tr('آمادهسازی', 'Prep')}</span>
+              <b>{tr(`${toman(recipe.prep_time_min)} دقیقه`, `${toman(recipe.prep_time_min)} min`)}</b>
             </div>
             <div>
-              <span>پخت</span>
-              <b>{toman(recipe.cook_time_min)} دقیقه</b>
+              <span>{tr('پخت', 'Cook')}</span>
+              <b>{tr(`${toman(recipe.cook_time_min)} دقیقه`, `${toman(recipe.cook_time_min)} min`)}</b>
             </div>
             <div>
-              <span>سطح</span>
+              <span>{tr('سطح', 'Difficulty')}</span>
               <b>{difficultyLabel[recipe.difficulty] ?? recipe.difficulty}</b>
             </div>
           </div>
 
           <section className="block rx-servings">
-            <BlockHead title="چند نفر؟" />
-            <NumberStepper value={shown} min={1} max={50} label="تعداد نفرات" unit="نفر" onChange={setServings} />
+            <BlockHead title={tr('چند نفر؟', 'Servings')} />
+            <NumberStepper value={shown} min={1} max={50} label={tr('تعداد نفرات', 'Number of servings')} unit={tr('نفر', 'servings')} onChange={setServings} />
             {shown !== recipe.base_servings ? (
-              <small className="quiet">مقدارها از دستور {toman(recipe.base_servings)} نفره حساب شده.</small>
+              <small className="quiet">{tr(`مقدارها از دستور ${toman(recipe.base_servings)} نفره حساب شده.`, `Amounts are scaled from a ${toman(recipe.base_servings)}-serving recipe.`)}</small>
             ) : null}
           </section>
 
           {nutrition ? (
             <section className="block">
-              <BlockHead title="ارزش غذایی" />
+              <BlockHead title={tr('ارزش غذایی', 'Nutrition')} />
               <div className="facts">
                 <div>
-                  <span>کالری هر نفر</span>
+                  <span>{tr('کالری هر نفر', 'Calories per serving')}</span>
                   <b>{toman(Math.round(Number(nutrition.calories_per_serving)))}</b>
                 </div>
                 <div>
-                  <span>پروتئین هر نفر</span>
-                  <b>{nutrition.protein_per_serving === null ? '—' : `${toman(Math.round(Number(nutrition.protein_per_serving)))} گرم`}</b>
+                  <span>{tr('پروتئین هر نفر', 'Protein per serving')}</span>
+                  <b>{nutrition.protein_per_serving === null ? '—' : tr(`${toman(Math.round(Number(nutrition.protein_per_serving)))} گرم`, `${toman(Math.round(Number(nutrition.protein_per_serving)))} g`)}</b>
                 </div>
                 <div>
-                  <span>کالری کل</span>
+                  <span>{tr('کالری کل', 'Total calories')}</span>
                   <b>{toman(Math.round(Number(nutrition.calories)))}</b>
                 </div>
               </div>
-              {!nutrition.complete ? <small className="quiet">برای بعضی مواد اطلاعات غذایی نداریم؛ عددها تقریبی است.</small> : null}
+              {!nutrition.complete ? <small className="quiet">{tr('برای بعضی مواد اطلاعات غذایی نداریم؛ عددها تقریبی است.', 'Some ingredients have no nutrition data; figures are approximate.')}</small> : null}
             </section>
           ) : null}
 
           <section className="block">
-            <BlockHead title="مواد" />
+            <BlockHead title={tr('مواد', 'Ingredients')} />
             {short.length > 0 ? (
               <p className="warn" style={{ marginBottom: 8 }}>
-                <IconAlert size={13} /> {toman(short.length)} قلم کم است
+                <IconAlert size={13} /> {tr(`${toman(short.length)} قلم کم است`, `${toman(short.length)} ${short.length === 1 ? 'item is' : 'items are'} short`)}
               </p>
             ) : (
               <p className="ok-note" style={{ marginBottom: 8 }}>
-                <IconCheck size={13} /> همهٔ مواد لازم کافی است
+                <IconCheck size={13} /> {tr('همهٔ مواد لازم کافی است', 'You have everything you need')}
               </p>
             )}
             <ul className="ingredients">
               {recipe.items.map((item) => {
                 const state = item.is_optional ? 'optional' : item.is_missing ? 'short' : 'ok'
-                const tag = item.is_optional ? 'اختیاری' : state === 'ok' ? 'کافی' : 'کم است'
+                const tag = item.is_optional ? tr('اختیاری', 'Optional') : state === 'ok' ? tr('کافی', 'Enough') : tr('کم است', 'Short')
                 return (
                   <li key={item.ingredient_id} className={state}>
                     <div className="line">
@@ -213,7 +217,7 @@ export function RecipeDetailView({ id, onOpen }: { id: number; onOpen: (view: Vi
                       <i style={{ width: `${fillOf(item)}%` }} />
                     </span>
                     <small>
-                      لازم {toman(item.required_qty)} {unitLabel[item.unit] ?? item.unit} · موجود {toman(item.on_hand_qty)}{' '}
+                      {tr('لازم', 'Need')} {toman(item.required_qty)} {unitLabel[item.unit] ?? item.unit} · {tr('موجود', 'Have')} {toman(item.on_hand_qty)}{' '}
                       {unitLabel[item.unit] ?? item.unit}
                     </small>
                   </li>
@@ -222,13 +226,17 @@ export function RecipeDetailView({ id, onOpen }: { id: number; onOpen: (view: Vi
             </ul>
             {missing.length > 0 ? (
               <Button tone="ghost" block className="rx-missing" disabled={actions.addMissing.isPending} onClick={addMissing}>
-                <IconBag size={16} /> {toman(missing.length)} قلم کموکسر به سبد خرید
+                <IconBag size={16} />{' '}
+                {tr(
+                  `${toman(missing.length)} قلم کموکسر به سبد خرید`,
+                  `Add ${toman(missing.length)} missing ${missing.length === 1 ? 'item' : 'items'} to the shopping list`,
+                )}
               </Button>
             ) : null}
           </section>
 
           <section className="block">
-            <BlockHead title="روش" />
+            <BlockHead title={tr('روش', 'Method')} />
             <ol className="steps">
               {recipe.steps.map((step) => (
                 <li key={step.position}>
@@ -245,20 +253,21 @@ export function RecipeDetailView({ id, onOpen }: { id: number; onOpen: (view: Vi
               ))}
             </ol>
             <Button tone="ink" block className="rx-cookmode" onClick={() => onOpen({ name: 'cook', id, servings })}>
-              <IconChef size={16} /> حالت آشپزی{timed > 0 ? ` · ${toman(timed)} تایمر` : ''}
+              <IconChef size={16} /> {tr('حالت آشپزی', 'Cooking mode')}
+              {timed > 0 ? tr(` · ${toman(timed)} تایمر`, ` · ${toman(timed)} ${timed === 1 ? 'timer' : 'timers'}`) : ''}
             </Button>
           </section>
 
           <section className="block">
-            <BlockHead title="نظر تو" />
-            <div className="rx-stars" role="radiogroup" aria-label="امتیاز">
+            <BlockHead title={tr('نظر تو', 'Your review')} />
+            <div className="rx-stars" role="radiogroup" aria-label={tr('امتیاز', 'Rating')}>
               {[1, 2, 3, 4, 5].map((value) => (
                 <button
                   key={value}
                   type="button"
                   role="radio"
                   aria-checked={recipe.rating === value}
-                  aria-label={`${toman(value)} ستاره`}
+                  aria-label={tr(`${toman(value)} ستاره`, `${toman(value)} ${value === 1 ? 'star' : 'stars'}`)}
                   className={(recipe.rating ?? 0) >= value ? 'on' : undefined}
                   onClick={() => setMeta({ rating: recipe.rating === value ? null : value })}
                 >
@@ -274,17 +283,17 @@ export function RecipeDetailView({ id, onOpen }: { id: number; onOpen: (view: Vi
           <div className="block">
             <Button tone="accent" block size="lg" disabled={!canCook || actions.cook.isPending} onClick={startCook}>
               <IconFlame size={17} />
-              {actions.cook.isPending ? 'در حال ثبت' : canCook ? `برای ${toman(shown)} نفر بپز` : 'مواد لازم کامل نیست'}
+              {actions.cook.isPending ? tr('در حال ثبت', 'Saving') : canCook ? tr(`برای ${toman(shown)} نفر بپز`, `Cook for ${toman(shown)}`) : tr('مواد لازم کامل نیست', 'Ingredients missing')}
             </Button>
             <p className="cook-note" style={{ marginTop: 10 }}>
               {canCook
-                ? 'اول مواد نزدیک به انقضا مصرف میشود؛ تا ۲۴ ساعت میتوانی پخت را برگردانی.'
-                : 'تا مواد لازم به اندازهٔ دستور نباشد، پخت ثبت نمیشود.'}
+                ? tr('اول مواد نزدیک به انقضا مصرف میشود؛ تا ۲۴ ساعت میتوانی پخت را برگردانی.', 'Items closest to expiry are used first; you can undo cooking within 24 hours.')
+                : tr('تا مواد لازم به اندازهٔ دستور نباشد، پخت ثبت نمیشود.', 'Cooking cannot be recorded until you have enough of every ingredient.')}
             </p>
           </div>
 
-          <BottomSheet open={previewOpen} onClose={() => setPreviewOpen(false)} title="پیش از پخت">
-            <QueryState queries={[previewQuery]} rows={3} errorBody="پیشنمایش را نتوانستیم بخوانیم." />
+          <BottomSheet open={previewOpen} onClose={() => setPreviewOpen(false)} title={tr('پیش از پخت', 'Before cooking')}>
+            <QueryState queries={[previewQuery]} rows={3} errorBody={tr('پیشنمایش را نتوانستیم بخوانیم.', 'We could not load the preview.')} />
             {previewQuery.data ? (
               <>
                 <ul className="rx-preview">
@@ -293,7 +302,7 @@ export function RecipeDetailView({ id, onOpen }: { id: number; onOpen: (view: Vi
                       <strong>{line.name_fa}</strong>
                       <small>
                         {line.status === 'skipped'
-                          ? 'اختیاری؛ کم نمیشود'
+                          ? tr('اختیاری؛ کم نمیشود', 'Optional; not deducted')
                           : `${toman(line.have)} → ${toman(line.after)} ${unitLabel[line.unit] ?? line.unit}`}
                       </small>
                       <em>
@@ -304,7 +313,7 @@ export function RecipeDetailView({ id, onOpen }: { id: number; onOpen: (view: Vi
                 </ul>
                 {error ? <Status>{error}</Status> : null}
                 <Button tone="accent" block size="lg" disabled={!previewQuery.data.can_cook || actions.cook.isPending} onClick={cook}>
-                  <IconFlame size={17} /> {previewQuery.data.can_cook ? 'حتماً بپز' : 'موجودی کافی نیست'}
+                  <IconFlame size={17} /> {previewQuery.data.can_cook ? tr('حتماً بپز', 'Cook it') : tr('موجودی کافی نیست', 'Not enough stock')}
                 </Button>
               </>
             ) : null}
@@ -313,19 +322,19 @@ export function RecipeDetailView({ id, onOpen }: { id: number; onOpen: (view: Vi
           <Dialog
             open={confirmDelete}
             onClose={() => setConfirmDelete(false)}
-            title="این دستور پاک شود؟"
+            title={tr('این دستور پاک شود؟', 'Delete this recipe?')}
             actions={
               <>
                 <Button tone="ghost" onClick={() => setConfirmDelete(false)}>
-                  نه
+                  {tr('نه', 'No')}
                 </Button>
                 <Button tone="accent" disabled={actions.remove.isPending} onClick={remove}>
-                  پاک کن
+                  {tr('پاک کن', 'Delete')}
                 </Button>
               </>
             }
           >
-            «{recipe.title}» و امتیاز و یادداشتش پاک میشود.
+            {tr(`«${recipe.title}» و امتیاز و یادداشتش پاک میشود.`, `“${recipe.title}” and its rating and note will be deleted.`)}
           </Dialog>
         </>
       ) : null}
@@ -337,12 +346,12 @@ function NoteField({ saved, onSave }: { saved: string | null; onSave: (note: str
   const [note, setNote] = useState(saved ?? '')
   return (
     <label className="field rx-note">
-      <span>یادداشت</span>
+      <span>{tr('یادداشت', 'Note')}</span>
       <textarea
         value={note}
         rows={3}
         maxLength={2000}
-        placeholder="مثلاً: نمکش را کمتر کن"
+        placeholder={tr('مثلاً: نمکش را کمتر کن', 'e.g. use less salt')}
         onChange={(event) => setNote(event.target.value)}
         onBlur={() => {
           const next = note.trim() || null

@@ -10,6 +10,7 @@ import { useCatalogAll } from '../lib/queries'
 import { TAGS, tagLabel, useRecipeActions, useRecipeAt } from '../lib/recipes'
 import { blankLine, blankStep, bodyOf, empty, formOf, type Difficulty, type Form, type Line, type StepDraft } from '../lib/recipeForm'
 import type { View } from '../lib/types'
+import { tr } from '../lib/i18n'
 
 export function RecipeEditView({ id, onOpen }: { id?: number; onOpen: (view: View) => void }) {
   const editing = id !== undefined
@@ -21,12 +22,12 @@ export function RecipeEditView({ id, onOpen }: { id?: number; onOpen: (view: Vie
     <>
       <div className="pantry-bar">
         <div>
-          <h1>{editing ? 'ویرایش دستور' : 'دستور تازه'}</h1>
-          <p className="sub">دستورهای تو فقط برای خودت است.</p>
+          <h1>{editing ? tr('ویرایش دستور', 'Edit recipe') : tr('دستور تازه', 'New recipe')}</h1>
+          <p className="sub">{tr('دستورهای تو فقط برای خودت است.', 'Your recipes are visible only to you.')}</p>
         </div>
       </div>
 
-      <QueryState queries={editing ? [recipeQuery, catalogQuery] : [catalogQuery]} rows={4} errorBody="اطلاعات لازم را نتوانستیم بخوانیم." />
+      <QueryState queries={editing ? [recipeQuery, catalogQuery] : [catalogQuery]} rows={4} errorBody={tr('اطلاعات لازم را نتوانستیم بخوانیم.', 'We could not load the required data.')} />
 
       {initial ? <RecipeForm key={id ?? 'new'} id={id} initial={initial} catalogQuery={catalogQuery} onOpen={onOpen} /> : null}
     </>
@@ -70,10 +71,10 @@ function RecipeForm({
       { id, body: result.body },
       {
         onSuccess: (saved) => {
-          toast.show({ message: editing ? 'دستور ذخیره شد.' : 'دستور تازه ساخته شد.', tone: 'good' })
+          toast.show({ message: editing ? tr('دستور ذخیره شد.', 'Recipe saved.') : tr('دستور تازه ساخته شد.', 'New recipe created.'), tone: 'good' })
           onOpen({ name: 'recipe', id: saved.recipe_id })
         },
-        onError: (caught) => setProblem(caught instanceof Error && caught.message ? caught.message : 'ذخیره نشد.'),
+        onError: (caught) => setProblem(caught instanceof Error && caught.message ? caught.message : tr('ذخیره نشد.', 'Could not save.')),
       },
     )
   }
@@ -86,36 +87,36 @@ function RecipeForm({
             save()
           }}
         >
-          <FloatField label="نام دستور" value={form.title} maxLength={120} required onChange={(event) => patch({ title: event.target.value })} />
+          <FloatField label={tr('نام دستور', 'Recipe name')} value={form.title} maxLength={120} required onChange={(event) => patch({ title: event.target.value })} />
 
           <div className="rx-row">
-            <span className="rx-label">آمادهسازی</span>
-            <NumberStepper value={form.prep} min={0} max={600} step={5} label="زمان آمادهسازی" unit="دقیقه" onChange={(prep) => patch({ prep })} />
+            <span className="rx-label">{tr('آمادهسازی', 'Prep')}</span>
+            <NumberStepper value={form.prep} min={0} max={600} step={5} label={tr('زمان آمادهسازی', 'Prep time')} unit={tr('دقیقه', 'min')} onChange={(prep) => patch({ prep })} />
           </div>
           <div className="rx-row">
-            <span className="rx-label">پخت</span>
-            <NumberStepper value={form.cook} min={0} max={600} step={5} label="زمان پخت" unit="دقیقه" onChange={(cook) => patch({ cook })} />
+            <span className="rx-label">{tr('پخت', 'Cook')}</span>
+            <NumberStepper value={form.cook} min={0} max={600} step={5} label={tr('زمان پخت', 'Cook time')} unit={tr('دقیقه', 'min')} onChange={(cook) => patch({ cook })} />
           </div>
           <div className="rx-row">
-            <span className="rx-label">برای چند نفر</span>
-            <NumberStepper value={form.servings} min={1} max={50} label="تعداد نفرات" unit="نفر" onChange={(servings) => patch({ servings })} />
+            <span className="rx-label">{tr('برای چند نفر', 'Servings')}</span>
+            <NumberStepper value={form.servings} min={1} max={50} label={tr('تعداد نفرات', 'Number of servings')} unit={tr('نفر', 'servings')} onChange={(servings) => patch({ servings })} />
           </div>
 
-          <span className="rx-label">سختی</span>
+          <span className="rx-label">{tr('سختی', 'Difficulty')}</span>
           <Segment<Difficulty>
             value={form.difficulty}
-            label="سختی"
+            label={tr('سختی', 'Difficulty')}
             className="trio"
             onChange={(difficulty) => patch({ difficulty })}
             options={[
-              { id: 'easy', label: 'آسان' },
-              { id: 'medium', label: 'متوسط' },
-              { id: 'hard', label: 'سخت' },
+              { id: 'easy', label: tr('آسان', 'Easy') },
+              { id: 'medium', label: tr('متوسط', 'Medium') },
+              { id: 'hard', label: tr('سخت', 'Hard') },
             ]}
           />
 
-          <span className="rx-label">برچسبها</span>
-          <div className="rx-tags" role="group" aria-label="برچسبها">
+          <span className="rx-label">{tr('برچسبها', 'Tags')}</span>
+          <div className="rx-tags" role="group" aria-label={tr('برچسبها', 'Tags')}>
             {TAGS.map((tag) => (
               <button
                 key={tag}
@@ -128,19 +129,19 @@ function RecipeForm({
             ))}
           </div>
 
-          <h2 className="rx-section">مواد</h2>
+          <h2 className="rx-section">{tr('مواد', 'Ingredients')}</h2>
           <ul className="rx-lines">
             {form.lines.map((line) => {
               const unit = line.ingredient_id === null ? undefined : units.get(line.ingredient_id)
               return (
                 <li key={line.key}>
                   <label className="field select-field">
-                    <span>ماده</span>
+                    <span>{tr('ماده', 'Ingredient')}</span>
                     <select
                       value={line.ingredient_id ?? ''}
                       onChange={(event) => setLine(line.key, { ingredient_id: event.target.value ? Number(event.target.value) : null })}
                     >
-                      <option value="">انتخاب کن</option>
+                      <option value="">{tr('انتخاب کن', 'Choose')}</option>
                       {catalog.map((item) => (
                         <option key={item.ingredient_id} value={item.ingredient_id}>
                           {item.name_fa}
@@ -149,16 +150,16 @@ function RecipeForm({
                     </select>
                   </label>
                   <label className="field rx-qty">
-                    <span>مقدار{unit ? ` (${unitLabel[unit] ?? unit})` : ''}</span>
+                    <span>{tr('مقدار', 'Quantity')}{unit ? ` (${unitLabel[unit] ?? unit})` : ''}</span>
                     <input inputMode="decimal" value={line.qty} onChange={(event) => setLine(line.key, { qty: event.target.value })} />
                   </label>
                   <label className="rx-optional">
                     <input type="checkbox" checked={line.is_optional} onChange={(event) => setLine(line.key, { is_optional: event.target.checked })} />
-                    اختیاری
+                    {tr('اختیاری', 'Optional')}
                   </label>
                   <IconButton
                     icon={IconTrash}
-                    label="حذف ماده"
+                    label={tr('حذف ماده', 'Remove ingredient')}
                     size="sm"
                     disabled={form.lines.length === 1}
                     onClick={() => patch({ lines: form.lines.filter((item) => item.key !== line.key) })}
@@ -168,25 +169,25 @@ function RecipeForm({
             })}
           </ul>
           <Button tone="ghost" onClick={() => patch({ lines: [...form.lines, blankLine()] })}>
-            <IconPlus size={16} /> ماده دیگر
+            <IconPlus size={16} /> {tr('ماده دیگر', 'Another ingredient')}
           </Button>
 
-          <h2 className="rx-section">گامها</h2>
+          <h2 className="rx-section">{tr('گامها', 'Steps')}</h2>
           <ol className="rx-steps">
             {form.steps.map((step, index) => (
               <li key={step.key}>
                 <span className="step-no">{toman(index + 1)}</span>
                 <label className="field">
-                  <span>چه کنیم</span>
+                  <span>{tr('چه کنیم', 'What to do')}</span>
                   <textarea rows={2} value={step.body} maxLength={1000} onChange={(event) => setStep(step.key, { body: event.target.value })} />
                 </label>
                 <label className="field rx-qty">
-                  <span>تایمر (دقیقه)</span>
+                  <span>{tr('تایمر (دقیقه)', 'Timer (min)')}</span>
                   <input inputMode="decimal" value={step.minutes} placeholder="—" onChange={(event) => setStep(step.key, { minutes: event.target.value })} />
                 </label>
                 <IconButton
                   icon={IconTrash}
-                  label="حذف گام"
+                  label={tr('حذف گام', 'Remove step')}
                   size="sm"
                   disabled={form.steps.length === 1}
                   onClick={() => patch({ steps: form.steps.filter((item) => item.key !== step.key) })}
@@ -195,13 +196,13 @@ function RecipeForm({
             ))}
           </ol>
           <Button tone="ghost" onClick={() => patch({ steps: [...form.steps, blankStep()] })}>
-            <IconPlus size={16} /> گام دیگر
+            <IconPlus size={16} /> {tr('گام دیگر', 'Another step')}
           </Button>
 
           {problem ? <Status>{problem}</Status> : null}
 
           <Button type="submit" tone="accent" block size="lg" disabled={actions.save.isPending}>
-            {actions.save.isPending ? 'در حال ذخیره' : editing ? 'ذخیرهٔ تغییرها' : 'ساختن دستور'}
+            {actions.save.isPending ? tr('در حال ذخیره', 'Saving') : editing ? tr('ذخیرهٔ تغییرها', 'Save changes') : tr('ساختن دستور', 'Create recipe')}
           </Button>
         </form>
   )

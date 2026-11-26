@@ -5,6 +5,7 @@
  */
 import { LoadingStack } from './ui'
 import { EmptyState, ErrorState } from './controls'
+import { tr } from '../lib/i18n'
 
 type QueryLike = {
   data: unknown
@@ -36,8 +37,11 @@ export function QueryState({
   if (queries.some((query) => query.fetchStatus === 'paused' && query.data === undefined)) {
     return (
       <EmptyState
-        title="آفلاین هستی"
-        body="این بخش هنوز ذخیره نشده. با وصل شدن اینترنت خودش بارگذاری میشود."
+        title={tr('آفلاین هستی', "You're offline")}
+        body={tr(
+          'این بخش هنوز ذخیره نشده. با وصل شدن اینترنت خودش بارگذاری میشود.',
+          "This section isn't saved yet. It will load once you're back online.",
+        )}
       />
     )
   }

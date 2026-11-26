@@ -8,6 +8,7 @@ import { QueryState } from '../components/QueryState'
 import { clock, useRecipeAt } from '../lib/recipes'
 import { leftOf, useTimers, type Timer } from '../lib/timers'
 import type { View } from '../lib/types'
+import { tr } from '../lib/i18n'
 
 type WakeLock = { release: () => Promise<void> }
 type WakeNavigator = Navigator & { wakeLock?: { request: (type: 'screen') => Promise<WakeLock> } }
@@ -57,12 +58,14 @@ export function CookingView({ id, servings, onOpen }: { id: number; servings?: n
 
   return (
     <div className="cook-mode">
-      <QueryState queries={[recipeQuery]} rows={3} errorBody="این دستور را نتوانستیم بخوانیم." />
+      <QueryState queries={[recipeQuery]} rows={3} errorBody={tr('این دستور را نتوانستیم بخوانیم.', "Couldn't load this recipe.")} />
 
       {recipe ? (
         <>
           <header className="cm-head">
-            <span className="sub">{index < 0 ? `مواد برای ${toman(recipe.servings)} نفر` : `گام ${toman(index + 1)} از ${toman(steps.length)}`}</span>
+            <span className="sub">{index < 0
+                ? tr(`مواد برای ${toman(recipe.servings)} نفر`, `Ingredients for ${toman(recipe.servings)}`)
+                : tr(`گام ${toman(index + 1)} از ${toman(steps.length)}`, `Step ${toman(index + 1)} of ${toman(steps.length)}`)}</span>
             <h1>{recipe.title}</h1>
             <span className="cm-progress" aria-hidden="true">
               <i style={{ width: `${steps.length ? ((index + 1) / steps.length) * 100 : 0}%` }} />
@@ -70,7 +73,7 @@ export function CookingView({ id, servings, onOpen }: { id: number; servings?: n
           </header>
 
           {others.length > 0 ? (
-            <ul className="cm-running" aria-label="تایمرهای دیگر">
+            <ul className="cm-running" aria-label={tr('تایمرهای دیگر', 'Other timers')}>
               {others.map(({ at, timer }) => {
                 const left = leftOf(timer, clockwork.now)
                 return (
@@ -82,7 +85,8 @@ export function CookingView({ id, servings, onOpen }: { id: number; servings?: n
                       data-paused={(timer.endsAt === null && left > 0) || undefined}
                       onClick={() => setIndex(at)}
                     >
-                      <IconTimer size={14} /> گام {toman(at + 1)} · <output>{left === 0 ? 'تمام' : localDigits(clock(left))}</output>
+                      <IconTimer size={14} /> {tr('گام', 'Step')} {toman(at + 1)} ·{' '}
+                      <output>{left === 0 ? tr('تمام', 'Done') : localDigits(clock(left))}</output>
                     </button>
                   </li>
                 )
@@ -97,7 +101,7 @@ export function CookingView({ id, servings, onOpen }: { id: number; servings?: n
                   <strong>{item.name_fa}</strong>
                   <span>
                     {toman(item.required_qty)} {unitLabel[item.unit] ?? item.unit}
-                    {item.is_optional ? ' · اختیاری' : ''}
+                    {item.is_optional ? tr(' · اختیاری', ' · optional') : ''}
                   </span>
                 </li>
               ))}
@@ -120,15 +124,15 @@ export function CookingView({ id, servings, onOpen }: { id: number; servings?: n
 
           <nav className="cm-nav">
             <Button tone="ghost" disabled={index < 0} onClick={() => setIndex((value) => value - 1)}>
-              <IconChevronRight size={18} /> قبلی
+              <IconChevronRight size={18} /> {tr('قبلی', 'Previous')}
             </Button>
             {last ? (
               <Button tone="accent" onClick={() => onOpen({ name: 'recipe', id })}>
-                <IconCheck size={18} /> تمام شد
+                <IconCheck size={18} /> {tr('تمام شد', 'Finished')}
               </Button>
             ) : (
               <Button tone="accent" disabled={steps.length === 0} onClick={() => setIndex((value) => value + 1)}>
-                {index < 0 ? 'شروع' : 'بعدی'} <IconChevronLeft size={18} />
+                {index < 0 ? tr('شروع', 'Start') : tr('بعدی', 'Next')} <IconChevronLeft size={18} />
               </Button>
             )}
           </nav>
@@ -162,14 +166,14 @@ function StepTimer({
       <output>{localDigits(clock(left))}</output>
       {running ? (
         <Button tone="ghost" onClick={onPause}>
-          <IconPause size={16} /> مکث
+          <IconPause size={16} /> {tr('مکث', 'Pause')}
         </Button>
       ) : (
         <Button tone="accent" onClick={onStart}>
-          <IconPlay size={16} /> {left < total && left > 0 ? 'ادامه' : 'شروع'}
+          <IconPlay size={16} /> {left < total && left > 0 ? tr('ادامه', 'Resume') : tr('شروع', 'Start')}
         </Button>
       )}
-      <button type="button" className="icon-btn" data-size="sm" aria-label="از اول" onClick={onReset}>
+      <button type="button" className="icon-btn" data-size="sm" aria-label={tr('از اول', 'Restart')} onClick={onReset}>
         <IconReset size={16} />
       </button>
     </div>

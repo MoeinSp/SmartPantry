@@ -1,5 +1,6 @@
 /* The personal-recipe form: its state, loading it from a recipe and turning it into a request. */
 import { latinDigits, TAGS, type RecipeFull, type RecipeInput, type Tag } from './recipes'
+import { tr } from './i18n'
 
 export type Line = { key: string; ingredient_id: number | null; qty: string; is_optional: boolean }
 export type StepDraft = { key: string; body: string; minutes: string }
@@ -52,28 +53,28 @@ export function formOf(recipe: RecipeFull): Form {
 /** The request body, or the first thing that is wrong with the form. */
 export function bodyOf(form: Form): { body: RecipeInput } | { problem: string } {
   const title = form.title.trim()
-  if (title.length < 2) return { problem: 'نام دستور را بنویس.' }
+  if (title.length < 2) return { problem: tr('نام دستور را بنویس.', 'Enter a recipe name.') }
   const items = []
   const seen = new Set<number>()
   for (const line of form.lines) {
     if (line.ingredient_id === null && !line.qty.trim()) continue
-    if (line.ingredient_id === null) return { problem: 'برای هر ردیف یک ماده انتخاب کن.' }
+    if (line.ingredient_id === null) return { problem: tr('برای هر ردیف یک ماده انتخاب کن.', 'Choose an ingredient for each row.') }
     const qty = Number(latinDigits(line.qty))
-    if (!Number.isFinite(qty) || qty <= 0) return { problem: 'مقدار هر ماده باید بیشتر از صفر باشد.' }
-    if (seen.has(line.ingredient_id)) return { problem: 'یک ماده دو بار آمده.' }
+    if (!Number.isFinite(qty) || qty <= 0) return { problem: tr('مقدار هر ماده باید بیشتر از صفر باشد.', 'Each amount must be greater than zero.') }
+    if (seen.has(line.ingredient_id)) return { problem: tr('یک ماده دو بار آمده.', 'An ingredient is listed twice.') }
     seen.add(line.ingredient_id)
     items.push({ ingredient_id: line.ingredient_id, qty: String(qty), is_optional: line.is_optional })
   }
-  if (items.length === 0) return { problem: 'دست کم یک ماده لازم است.' }
+  if (items.length === 0) return { problem: tr('دست کم یک ماده لازم است.', 'Add at least one ingredient.') }
   const steps = []
   for (const step of form.steps) {
     const body = step.body.trim()
     if (!body) continue
     const minutes = step.minutes.trim() ? Number(latinDigits(step.minutes)) : 0
-    if (!Number.isFinite(minutes) || minutes < 0) return { problem: 'زمان گامها باید عدد باشد.' }
+    if (!Number.isFinite(minutes) || minutes < 0) return { problem: tr('زمان گامها باید عدد باشد.', 'Step times must be numbers.') }
     steps.push({ body, timer_sec: minutes > 0 ? Math.round(minutes * 60) : null })
   }
-  if (steps.length === 0) return { problem: 'دست کم یک گام بنویس.' }
+  if (steps.length === 0) return { problem: tr('دست کم یک گام بنویس.', 'Write at least one step.') }
   return {
     body: {
       title,

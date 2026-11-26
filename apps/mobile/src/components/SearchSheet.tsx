@@ -7,6 +7,7 @@ import { useCatalogAll, useRecipes, useStocks } from '../lib/queries'
 import { categoryLabel, toman, unitLabel } from '../lib/format'
 import type { View } from '../lib/types'
 import { BottomSheet } from './overlays'
+import { tr } from '../lib/i18n'
 
 const LIMIT = 6
 
@@ -47,7 +48,10 @@ export function SearchSheet({
       .map((row) => ({
         key: `r${row.recipe_id}`,
         title: row.title,
-        meta: `${toman(String(Math.round(Number(row.match_percentage))))}٪ آماده`,
+        meta: tr(
+          `${toman(String(Math.round(Number(row.match_percentage))))}٪ آماده`,
+          `${toman(String(Math.round(Number(row.match_percentage))))}% ready`,
+        ),
         go: { name: 'recipe', id: row.recipe_id },
       }))
     const stockHits: Hit[] = (stocks.data ?? [])
@@ -70,9 +74,9 @@ export function SearchSheet({
         go: { name: 'ingredients' },
       }))
     return [
-      { title: 'دستورها', hits: recipeHits },
-      { title: 'در یخچال', hits: stockHits },
-      { title: 'کاتالوگ', hits: catalogHits },
+      { title: tr('دستورها', 'Recipes'), hits: recipeHits },
+      { title: tr('در یخچال', 'In the fridge'), hits: stockHits },
+      { title: tr('کاتالوگ', 'Catalog'), hits: catalogHits },
     ].filter((group) => group.hits.length > 0)
   }, [needle, recipes.data, stocks.data, catalog.data])
 
@@ -82,21 +86,21 @@ export function SearchSheet({
   }
 
   return (
-    <BottomSheet open={open} onClose={close} title="جستجو">
+    <BottomSheet open={open} onClose={close} title={tr('جستجو', 'Search')}>
       <div className="search-sheet">
         <label>
-          <span className="sr">جستجو در دستورها و مواد</span>
+          <span className="sr">{tr('جستجو در دستورها و مواد', 'Search recipes and ingredients')}</span>
           <input
             type="search"
             value={query}
-            placeholder="دستور، ماده یا قلم یخچال…"
+            placeholder={tr('دستور، ماده یا قلم یخچال…', 'Recipe, ingredient or fridge item…')}
             enterKeyHint="search"
             onChange={(event) => setQuery(event.target.value)}
           />
         </label>
 
-        {needle && groups.length === 0 ? <p className="quiet">چیزی پیدا نشد.</p> : null}
-        {!needle ? <p className="quiet">نام یک دستور یا ماده را بنویس.</p> : null}
+        {needle && groups.length === 0 ? <p className="quiet">{tr('چیزی پیدا نشد.', 'Nothing found.')}</p> : null}
+        {!needle ? <p className="quiet">{tr('نام یک دستور یا ماده را بنویس.', 'Type a recipe or ingredient name.')}</p> : null}
 
         {groups.map((group) => (
           <section className="search-group" key={group.title} aria-label={group.title}>

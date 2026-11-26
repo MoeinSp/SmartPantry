@@ -6,6 +6,7 @@ import { useId, useRef, type ButtonHTMLAttributes, type KeyboardEvent, type Reac
 import { motion, useReducedMotion, type PanInfo } from 'motion/react'
 import { IconAlert, IconMinus, IconPlus, IconRefresh, type Icon } from '../lib/icons'
 import { initials, toman } from '../lib/format'
+import { tr } from '../lib/i18n'
 
 type Tone = 'good' | 'warn' | 'accent' | 'ghost'
 
@@ -56,7 +57,7 @@ export function Badge({ count, tone = 'accent', label }: { count: number; tone?:
   if (count <= 0) return null
   return (
     <span className="badge" data-tone={tone} aria-label={label}>
-      {count > 99 ? '۹۹+' : toman(String(count))}
+      {count > 99 ? tr('۹۹+', '99+') : toman(String(count))}
     </span>
   )
 }
@@ -115,7 +116,7 @@ export function ListItem({
 
 export function Avatar({ name, size = 'md' }: { name: string; size?: 'sm' | 'md' | 'lg' }) {
   return (
-    <span className="avatar" data-size={size === 'md' ? undefined : size} role="img" aria-label={name || 'کاربر'}>
+    <span className="avatar" data-size={size === 'md' ? undefined : size} role="img" aria-label={name || tr('کاربر', 'User')}>
       {initials(name)}
     </span>
   )
@@ -143,14 +144,14 @@ export function NumberStepper({
   const clamp = (next: number) => Math.min(max, Math.max(min, Math.round(next * 1000) / 1000))
   return (
     <div className="stepper" role="group" aria-label={label}>
-      <button type="button" aria-label={`کم کردن ${label}`} disabled={value <= min} onClick={() => onChange(clamp(value - step))}>
+      <button type="button" aria-label={tr(`کم کردن ${label}`, `Decrease ${label}`)} disabled={value <= min} onClick={() => onChange(clamp(value - step))}>
         <IconMinus size={16} />
       </button>
       <output aria-live="polite">
         {toman(String(value))}
         {unit ? <small> {unit}</small> : null}
       </output>
-      <button type="button" aria-label={`زیاد کردن ${label}`} disabled={value >= max} onClick={() => onChange(clamp(value + step))}>
+      <button type="button" aria-label={tr(`زیاد کردن ${label}`, `Increase ${label}`)} disabled={value >= max} onClick={() => onChange(clamp(value + step))}>
         <IconPlus size={16} />
       </button>
     </div>
@@ -269,7 +270,7 @@ export function EmptyState({
 }
 
 export function ErrorState({
-  title = 'چیزی درست پیش نرفت',
+  title = tr('چیزی درست پیش نرفت', 'Something went wrong'),
   body,
   onRetry,
 }: {
@@ -287,7 +288,7 @@ export function ErrorState({
       {onRetry ? (
         <button type="button" className="btn btn-ghost" onClick={onRetry}>
           <IconRefresh size={15} />
-          تلاش دوباره
+          {tr('تلاش دوباره', 'Try again')}
         </button>
       ) : null}
     </div>

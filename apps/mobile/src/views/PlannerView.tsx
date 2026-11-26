@@ -8,6 +8,7 @@ import { BottomSheet } from '../components/overlays'
 import { QueryState } from '../components/QueryState'
 import { useToast } from '../components/toast'
 import { useRecipes } from '../lib/queries'
+import { tr } from '../lib/i18n'
 import {
   addDays,
   addEntry,
@@ -35,7 +36,7 @@ type Sheet =
   | { kind: 'autofill' }
   | null
 
-const slotOptions = slots.map((slot) => ({ id: slot, label: slotLabel[slot] }))
+const slotOptions = () => slots.map((slot) => ({ id: slot, label: slotLabel[slot] }))
 
 export function PlannerView({ onOpen }: { onOpen: (view: View) => void }) {
   const client = useQueryClient()
@@ -57,7 +58,7 @@ export function PlannerView({ onOpen }: { onOpen: (view: View) => void }) {
       done?.(value)
       setSheet(null)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'انجام نشد')
+      setError(err instanceof Error ? err.message : tr('انجام نشد', "Couldn't do that"))
     } finally {
       setBusy(false)
     }
@@ -67,7 +68,7 @@ export function PlannerView({ onOpen }: { onOpen: (view: View) => void }) {
     void run(
       () => removeEntry(entry.entry_id),
       () =>
-        toast.undoable(`${entry.title} از برنامه برداشته شد`, () => {
+        toast.undoable(tr(`${entry.title} از برنامه برداشته شد`, `${entry.title} removed from the plan`), () => {
           void run(() => addEntry({ day: entry.day, slot: isSlot(entry.slot) ? entry.slot : 'lunch', recipe_id: entry.recipe_id, servings: entry.servings }))
         }),
     )
@@ -76,7 +77,14 @@ export function PlannerView({ onOpen }: { onOpen: (view: View) => void }) {
   function toShopping() {
     void run(
       () => weekToShopping(start),
-      (sent) => toast.show({ message: `${toman(sent.added)} قلم به «${sent.list_name}» اضافه شد`, tone: 'good' }),
+      (sent) =>
+        toast.show({
+          message: tr(
+            `${toman(sent.added)} قلم به «${sent.list_name}» اضافه شد`,
+            `${toman(sent.added)} ${sent.added === 1 ? 'item' : 'items'} added to “${sent.list_name}”`,
+          ),
+          tone: 'good',
+        }),
     )
   }
 
@@ -84,59 +92,71 @@ export function PlannerView({ onOpen }: { onOpen: (view: View) => void }) {
     <>
       <div className="pantry-bar">
         <div>
-          <h1>برنامهٔ غذایی</h1>
-          <p className="sub">{week ? `${localDigits(week.days[0].jalali)} تا ${localDigits(week.days[6].jalali)}` : 'هفتهٔ شنبه تا جمعه'}</p>
+          <h1>{tr('برنامهٔ غذایی', 'Meal plan')}</h1>
+          <p className="sub">
+            {week
+              ? tr(
+                  `${localDigits(week.days[0].jalali)} تا ${localDigits(week.days[6].jalali)}`,
+                  `${localDigits(week.days[0].jalali)} to ${localDigits(week.days[6].jalali)}`,
+                )
+              : tr('هفتهٔ شنبه تا جمعه', 'Saturday to Friday')}
+          </p>
         </div>
         <span className="pl-nav">
-          <IconButton icon={IconChevronRight} label="هفتهٔ قبل" onClick={() => setStart(addDays(start, -7))} />
+          <IconButton icon={IconChevronRight} label={tr('هفتهٔ قبل', 'Previous week')} onClick={() => setStart(addDays(start, -7))} />
           {start !== saturdayOf(today) ? (
             <button type="button" className="more" onClick={() => setStart(saturdayOf(today))}>
-              این هفته
+              {tr('این هفته', 'This week')}
             </button>
           ) : null}
-          <IconButton icon={IconChevronLeft} label="هفتهٔ بعد" onClick={() => setStart(addDays(start, 7))} />
+          <IconButton icon={IconChevronLeft} label={tr('هفتهٔ بعد', 'Next week')} onClick={() => setStart(addDays(start, 7))} />
         </span>
       </div>
 
       <div className="sh-actions">
         <Button tone="ghost" onClick={() => setSheet({ kind: 'autofill' })} disabled={busy}>
           <IconSparkle size={15} />
-          چیدن خودکار
+          {tr('چیدن خودکار', 'Auto-fill')}
         </Button>
         <Button tone="accent" onClick={toShopping} disabled={busy || !week || week.meal_count === 0}>
           <IconBag size={15} />
-          لیست خرید هفته
+          {tr('لیست خرید هفته', "Week's shopping list")}
         </Button>
         <Button tone="plain" onClick={() => onOpen({ name: 'assistant' })}>
-          از دستیار بپرس
+          {tr('از دستیار بپرس', 'Ask the assistant')}
         </Button>
       </div>
       {error ? <Status>{error}</Status> : null}
 
-      <QueryState queries={[weekQuery]} rows={4} errorBody="برنامهٔ این هفته را نتوانستیم بخوانیم." />
+      <QueryState queries={[weekQuery]} rows={4} errorBody={tr('برنامهٔ این هفته را نتوانستیم بخوانیم.', "We couldn't load this week's plan.")} />
       {week
         ? week.days.map((day) => {
             const entries = bySlot(day.entries)
             return (
               <section key={day.day} className={`block pl-day${day.day === today ? ' today' : ''}`}>
                 <BlockHead title={`${weekdayLabel[day.weekday] ?? ''} · ${localDigits(day.jalali)}`} />
-                {entries.length === 0 ? <p className="sub">هنوز چیزی برنامه نشده.</p> : null}
+                {entries.length === 0 ? <p className="sub">{tr('هنوز چیزی برنامه نشده.', 'Nothing planned yet.')}</p> : null}
                 <ul className="panel pl-entries">
                   {entries.map((entry) => (
                     <li key={entry.entry_id}>
                       <button type="button" className="pl-title" onClick={() => onOpen({ name: 'recipe', id: entry.recipe_id })}>
                         <Chip>{isSlot(entry.slot) ? slotLabel[entry.slot] : entry.slot}</Chip>
                         <strong>{entry.title}</strong>
-                        <small>{toman(entry.servings)} نفر{entry.minutes ? ` · ${toman(entry.minutes)} دقیقه` : ''}</small>
+                        <small>
+                          {tr(
+                            `${toman(entry.servings)} نفر${entry.minutes ? ` · ${toman(entry.minutes)} دقیقه` : ''}`,
+                            `${toman(entry.servings)} ${entry.servings === 1 ? 'serving' : 'servings'}${entry.minutes ? ` · ${toman(entry.minutes)} min` : ''}`,
+                          )}
+                        </small>
                       </button>
-                      <IconButton icon={IconMove} label={`جابهجا کردن ${entry.title}`} onClick={() => setSheet({ kind: 'move', entry })} />
-                      <IconButton icon={IconTrash} label={`برداشتن ${entry.title}`} onClick={() => remove(entry)} />
+                      <IconButton icon={IconMove} label={tr(`جابهجا کردن ${entry.title}`, `Move ${entry.title}`)} onClick={() => setSheet({ kind: 'move', entry })} />
+                      <IconButton icon={IconTrash} label={tr(`برداشتن ${entry.title}`, `Remove ${entry.title}`)} onClick={() => remove(entry)} />
                     </li>
                   ))}
                 </ul>
                 <button type="button" className="text-action pl-add" onClick={() => setSheet({ kind: 'add', day: day.day, slot: 'lunch' })}>
                   <IconPlus size={14} />
-                  افزودن وعده
+                  {tr('افزودن وعده', 'Add meal')}
                 </button>
               </section>
             )
@@ -168,7 +188,14 @@ export function PlannerView({ onOpen }: { onOpen: (view: View) => void }) {
           onFill={(chosen, servings) =>
             void run(
               () => autofillWeek(start, chosen, servings),
-              (filled) => toast.show({ message: `برنامه ${toman(filled.meal_count)} وعده دارد`, tone: 'good' }),
+              (filled) =>
+                toast.show({
+                  message: tr(
+                    `برنامه ${toman(filled.meal_count)} وعده دارد`,
+                    `The plan has ${toman(filled.meal_count)} ${filled.meal_count === 1 ? 'meal' : 'meals'}`,
+                  ),
+                  tone: 'good',
+                }),
             )
           }
         />
@@ -197,20 +224,20 @@ function AddSheet({
   const [recipeId, setRecipeId] = useState<number | null>(null)
   const chosen = recipeId ?? recipes[0]?.recipe_id ?? null
   return (
-    <BottomSheet open onClose={onClose} title="افزودن وعده">
-      <Segment value={slot} options={slotOptions} onChange={setSlot} label="وعده" />
-      <QueryState queries={[recipesQuery]} rows={1} errorBody="دستورها را نتوانستیم بخوانیم." />
+    <BottomSheet open onClose={onClose} title={tr('افزودن وعده', 'Add meal')}>
+      <Segment value={slot} options={slotOptions()} onChange={setSlot} label={tr('وعده', 'Meal')} />
+      <QueryState queries={[recipesQuery]} rows={1} errorBody={tr('دستورها را نتوانستیم بخوانیم.', "We couldn't load recipes.")} />
       {recipes.length ? (
         <Select
-          label="دستور"
+          label={tr('دستور', 'Recipe')}
           value={chosen === null ? '' : String(chosen)}
           onChange={(event) => setRecipeId(Number(event.target.value))}
           options={recipes.map((recipe) => ({ value: String(recipe.recipe_id), label: recipe.title }))}
         />
       ) : null}
-      <NumberStepper value={servings} onChange={setServings} label="نفر" min={1} max={50} unit="نفر" />
+      <NumberStepper value={servings} onChange={setServings} label={tr('نفر', 'Servings')} min={1} max={50} unit={tr('نفر', 'servings')} />
       <Button tone="accent" block disabled={busy || chosen === null} onClick={() => chosen !== null && onAdd({ day, slot, recipe_id: chosen, servings })}>
-        افزودن
+        {tr('افزودن', 'Add')}
       </Button>
     </BottomSheet>
   )
@@ -233,12 +260,12 @@ function MoveSheet({
   const [slot, setSlot] = useState<Slot>(isSlot(entry.slot) ? entry.slot : 'lunch')
   const [servings, setServings] = useState(entry.servings)
   return (
-    <BottomSheet open onClose={onClose} title={`جابهجایی ${entry.title}`}>
-      <Select label="روز" value={day} onChange={(event) => setDay(event.target.value)} options={days} />
-      <Segment value={slot} options={slotOptions} onChange={setSlot} label="وعده" />
-      <NumberStepper value={servings} onChange={setServings} label="نفر" min={1} max={50} unit="نفر" />
+    <BottomSheet open onClose={onClose} title={tr(`جابهجایی ${entry.title}`, `Move ${entry.title}`)}>
+      <Select label={tr('روز', 'Day')} value={day} onChange={(event) => setDay(event.target.value)} options={days} />
+      <Segment value={slot} options={slotOptions()} onChange={setSlot} label={tr('وعده', 'Meal')} />
+      <NumberStepper value={servings} onChange={setServings} label={tr('نفر', 'Servings')} min={1} max={50} unit={tr('نفر', 'servings')} />
       <Button tone="accent" block disabled={busy} onClick={() => onMove({ day, slot, servings })}>
-        ذخیره
+        {tr('ذخیره', 'Save')}
       </Button>
     </BottomSheet>
   )
@@ -258,18 +285,23 @@ function AutofillSheet({
   const toggle = (slot: Slot) =>
     setChosen((current) => (current.includes(slot) ? current.filter((item) => item !== slot) : [...current, slot]))
   return (
-    <BottomSheet open onClose={onClose} title="چیدن خودکار هفته">
-      <p className="sub">وعدههای خالی با دستورهایی پر میشوند که با موجودیات جور است. وعدههای فعلی دستنخورده میمانند.</p>
-      <div className="pl-slots" role="group" aria-label="وعدهها">
+    <BottomSheet open onClose={onClose} title={tr('چیدن خودکار هفته', 'Auto-fill the week')}>
+      <p className="sub">
+        {tr(
+          'وعدههای خالی با دستورهایی پر میشوند که با موجودیات جور است. وعدههای فعلی دستنخورده میمانند.',
+          'Empty meals are filled with recipes that match your pantry. Existing meals stay as they are.',
+        )}
+      </p>
+      <div className="pl-slots" role="group" aria-label={tr('وعدهها', 'Meals')}>
         {slots.map((slot) => (
           <button key={slot} type="button" aria-pressed={chosen.includes(slot)} onClick={() => toggle(slot)}>
             {slotLabel[slot]}
           </button>
         ))}
       </div>
-      <NumberStepper value={servings} onChange={setServings} label="نفر" min={1} max={50} unit="نفر" />
+      <NumberStepper value={servings} onChange={setServings} label={tr('نفر', 'Servings')} min={1} max={50} unit={tr('نفر', 'servings')} />
       <Button tone="accent" block disabled={busy || chosen.length === 0} onClick={() => onFill(chosen, servings)}>
-        بچین
+        {tr('بچین', 'Fill')}
       </Button>
     </BottomSheet>
   )

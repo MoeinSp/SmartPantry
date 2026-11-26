@@ -8,15 +8,20 @@ import { isValidCode, normalizeCode, scanBarcode } from '../lib/barcode'
 import { lookupBarcode, usePantryActions } from '../lib/pantry'
 import { useCatalogAll } from '../lib/queries'
 import { isNative, tap } from '../lib/native'
+import { tr } from '../lib/i18n'
+import { localizedRecord } from '../lib/format'
 
 type Step = { kind: 'code' } | { kind: 'looking' } | { kind: 'link'; code: string }
 
-const unavailableText: Record<string, string> = {
-  web: 'روی وب دوربین بارکدخوان نداریم؛ کد را تایپ کن.',
-  unsupported: 'این دستگاه بارکدخوان ندارد؛ کد را تایپ کن.',
-  installing: 'بارکدخوان در حال نصب است؛ چند لحظهٔ دیگر دوباره امتحان کن یا کد را تایپ کن.',
-  error: 'اسکن انجام نشد؛ کد را تایپ کن.',
-}
+const unavailableText: Record<string, string> = localizedRecord({
+  web: ['روی وب دوربین بارکدخوان نداریم؛ کد را تایپ کن.', 'No barcode camera on the web; type the code.'],
+  unsupported: ['این دستگاه بارکدخوان ندارد؛ کد را تایپ کن.', "This device can't scan barcodes; type the code."],
+  installing: [
+    'بارکدخوان در حال نصب است؛ چند لحظهٔ دیگر دوباره امتحان کن یا کد را تایپ کن.',
+    'The barcode scanner is installing; try again in a moment or type the code.',
+  ],
+  error: ['اسکن انجام نشد؛ کد را تایپ کن.', 'Scan failed; type the code.'],
+})
 
 /**
  * Scan (or type) a barcode. A known code opens its ingredient; an unknown one
@@ -34,7 +39,7 @@ export function ScanSheet({ open, onClose, onFound }: { open: boolean; onClose: 
   async function resolve(raw: string) {
     const clean = normalizeCode(raw)
     if (!isValidCode(clean)) {
-      setError('کد بارکد باید ۴ تا ۶۴ حرف یا رقم باشد.')
+      setError(tr('کد بارکد باید ۴ تا ۶۴ حرف یا رقم باشد.', 'A barcode must be 4 to 64 letters or digits.'))
       return
     }
     setError('')
@@ -50,7 +55,7 @@ export function ScanSheet({ open, onClose, onFound }: { open: boolean; onClose: 
       }
     } catch (failure) {
       setStep({ kind: 'code' })
-      setError(failure instanceof Error ? failure.message : 'بارکد را نتوانستیم بخوانیم')
+      setError(failure instanceof Error ? failure.message : tr('بارکد را نتوانستیم بخوانیم', "Couldn't read the barcode"))
     }
   }
 
@@ -70,12 +75,12 @@ export function ScanSheet({ open, onClose, onFound }: { open: boolean; onClose: 
     try {
       await actions.linkBarcode.mutateAsync({ code: codeToLink, ingredientId })
       tap('success')
-      toast.show({ message: 'بارکد ذخیره شد', tone: 'good' })
+      toast.show({ message: tr('بارکد ذخیره شد', 'Barcode saved'), tone: 'good' })
       onClose()
       onFound(ingredientId)
     } catch (failure) {
       tap('warn')
-      setError(failure instanceof Error ? failure.message : 'ثبت انجام نشد')
+      setError(failure instanceof Error ? failure.message : tr('ثبت انجام نشد', 'Could not save'))
     }
   }
 
@@ -83,15 +88,19 @@ export function ScanSheet({ open, onClose, onFound }: { open: boolean; onClose: 
   const matches = (catalog.data ?? []).filter((item) => !needle || fold(item.name_fa).includes(needle)).slice(0, 30)
 
   return (
-    <BottomSheet open={open} onClose={onClose} title={step.kind === 'link' ? 'این بارکد چیست؟' : 'اسکن بارکد'}>
+    <BottomSheet open={open} onClose={onClose} title={step.kind === 'link' ? tr('این بارکد چیست؟', 'What is this barcode?') : tr('اسکن بارکد', 'Scan barcode')}>
       {step.kind === 'link' ? (
         <div className="sheet-form">
           <p className="sub">
-            بارکد <bdi>{step.code}</bdi> هنوز شناخته نشده. مادهاش را انتخاب کن تا دفعهٔ بعد خودکار پیدا شود.
+            {tr('بارکد', 'Barcode')} <bdi>{step.code}</bdi>{' '}
+            {tr(
+              'هنوز شناخته نشده. مادهاش را انتخاب کن تا دفعهٔ بعد خودکار پیدا شود.',
+              "isn't known yet. Pick its ingredient so it's found automatically next time.",
+            )}
           </p>
           <label className="field">
-            <span>جستجو در کاتالوگ</span>
-            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="نام ماده" autoFocus />
+            <span>{tr('جستجو در کاتالوگ', 'Search the catalog')}</span>
+            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr('نام ماده', 'Ingredient name')} autoFocus />
           </label>
           <ul className="panel pick-list">
             {matches.map((item) => (
@@ -104,7 +113,7 @@ export function ScanSheet({ open, onClose, onFound }: { open: boolean; onClose: 
           </ul>
           {error ? <Status>{error}</Status> : null}
           <Button tone="plain" block onClick={() => setStep({ kind: 'code' })}>
-            بارکد دیگر
+            {tr('بارکد دیگر', 'Another barcode')}
           </Button>
         </div>
       ) : (
@@ -118,11 +127,11 @@ export function ScanSheet({ open, onClose, onFound }: { open: boolean; onClose: 
           {isNative ? (
             <Button tone="accent" block size="lg" onClick={() => void scan()} disabled={step.kind === 'looking'}>
               <IconScan size={18} />
-              باز کردن دوربین
+              {tr('باز کردن دوربین', 'Open camera')}
             </Button>
           ) : null}
           <FloatField
-            label="کد بارکد"
+            label={tr('کد بارکد', 'Barcode')}
             inputMode="numeric"
             value={code}
             onChange={(e) => setCode(e.target.value)}
@@ -131,7 +140,7 @@ export function ScanSheet({ open, onClose, onFound }: { open: boolean; onClose: 
           />
           {error ? <Status>{error}</Status> : null}
           <Button type="submit" tone={isNative ? 'plain' : 'accent'} block disabled={step.kind === 'looking' || !code.trim()}>
-            {step.kind === 'looking' ? 'در حال جستجو' : 'پیدا کن'}
+            {step.kind === 'looking' ? tr('در حال جستجو', 'Searching') : tr('پیدا کن', 'Find')}
           </Button>
         </form>
       )}

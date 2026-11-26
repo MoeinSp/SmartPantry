@@ -21,6 +21,7 @@ import {
 } from '../components/controls'
 import { BottomSheet, Dialog } from '../components/overlays'
 import { useToast } from '../components/toast'
+import { tr } from '../lib/i18n'
 
 type DemoTab = 'one' | 'two' | 'three'
 
@@ -36,106 +37,106 @@ export function GalleryView() {
   return (
     <div className="gallery">
       <section>
-        <h2>دکمهها</h2>
+        <h2>{tr('دکمهها', 'Buttons')}</h2>
         <div className="row">
-          <Button tone="accent">اصلی</Button>
-          <Button tone="ink">پررنگ</Button>
-          <Button tone="ghost">کمرنگ</Button>
-          <Button tone="plain">ساده</Button>
+          <Button tone="accent">{tr('اصلی', 'Primary')}</Button>
+          <Button tone="ink">{tr('پررنگ', 'Strong')}</Button>
+          <Button tone="ghost">{tr('کمرنگ', 'Subtle')}</Button>
+          <Button tone="plain">{tr('ساده', 'Plain')}</Button>
           <Button tone="accent" disabled>
-            غیرفعال
+            {tr('غیرفعال', 'Disabled')}
           </Button>
         </div>
         <div className="row">
-          <IconButton icon={IconPlus} label="افزودن" tone="accent" />
-          <IconButton icon={IconSearch} label="جستجو" />
-          <IconButton icon={IconTrash} label="حذف" size="sm" tone="ghost" />
+          <IconButton icon={IconPlus} label={tr("افزودن", 'Add')} tone="accent" />
+          <IconButton icon={IconSearch} label={tr("جستجو", 'Search')} />
+          <IconButton icon={IconTrash} label={tr("حذف", 'Delete')} size="sm" tone="ghost" />
         </div>
       </section>
 
       <section>
-        <h2>برچسبها</h2>
+        <h2>{tr('برچسبها', 'Tags')}</h2>
         <div className="row">
-          <Chip>معمولی</Chip>
+          <Chip>{tr('معمولی', 'Normal')}</Chip>
           <Chip tone="good" icon={IconCheck}>
-            موجود
+            {tr('موجود', 'In stock')}
           </Chip>
-          <Chip tone="warn">رو به اتمام</Chip>
+          <Chip tone="warn">{tr('رو به اتمام', 'Running low')}</Chip>
           <Chip tone="accent" icon={IconLeaf}>
-            فصلی
+            {tr('فصلی', 'Seasonal')}
           </Chip>
-          <Badge count={3} label="۳ مورد تازه" />
-          <Badge count={120} tone="warn" label="بیش از ۹۹ مورد" />
-          <Avatar name="مریم" size="sm" />
-          <Avatar name="علی رضایی" />
-          <Avatar name="سارا" size="lg" />
+          <Badge count={3} label={tr("۳ مورد تازه", '3 new items')} />
+          <Badge count={120} tone="warn" label={tr("بیش از ۹۹ مورد", 'More than 99 items')} />
+          <Avatar name={tr("مریم", 'Maryam')} size="sm" />
+          <Avatar name={tr("علی رضایی", 'Ali Rezaei')} />
+          <Avatar name={tr("سارا", 'Sara')} size="lg" />
         </div>
       </section>
 
       <section>
-        <h2>ورودیها</h2>
-        <NumberStepper label="مقدار" value={qty} onChange={setQty} unit="عدد" min={0} max={10} />
+        <h2>{tr('ورودیها', 'Inputs')}</h2>
+        <NumberStepper label={tr("مقدار", 'Amount')} value={qty} onChange={setQty} unit={tr("عدد", 'pcs')} min={0} max={10} />
         <Select
-          label="واحد"
+          label={tr("واحد", 'Unit')}
           value={unit}
           onChange={(event) => setUnit(event.target.value)}
           options={[
-            { value: 'g', label: 'گرم' },
-            { value: 'kg', label: 'کیلوگرم' },
-            { value: 'pcs', label: 'عدد' },
+            { value: 'g', label: tr('گرم', 'Grams') },
+            { value: 'kg', label: tr('کیلوگرم', 'Kilograms') },
+            { value: 'pcs', label: tr('عدد', 'Pieces') },
           ]}
         />
-        <Toggle on={on} label="کلید" hint="یک توضیح کوتاه" onChange={setOn} />
+        <Toggle on={on} label={tr("کلید", 'Switch')} hint={tr("یک توضیح کوتاه", 'A short hint')} onChange={setOn} />
         <Tabs<DemoTab>
-          label="نمونهٔ زبانه"
+          label={tr("نمونهٔ زبانه", 'Sample tabs')}
           value={tab}
           onChange={setTab}
           tabs={[
-            { id: 'one', label: 'یک', count: 4 },
-            { id: 'two', label: 'دو' },
-            { id: 'three', label: 'سه', count: 12 },
+            { id: 'one', label: tr('یک', 'One'), count: 4 },
+            { id: 'two', label: tr('دو', 'Two') },
+            { id: 'three', label: tr('سه', 'Three'), count: 12 },
           ]}
         />
       </section>
 
       <section>
-        <h2>کارت و فهرست</h2>
+        <h2>{tr('کارت و فهرست', 'Cards and lists')}</h2>
         <Card lip>
-          <strong>کارت با لبه</strong>
-          <p className="quiet">متن نمونه برای دیدن فاصلهها.</p>
+          <strong>{tr('کارت با لبه', 'Card with lip')}</strong>
+          <p className="quiet">{tr('متن نمونه برای دیدن فاصلهها.', 'Sample text to check the spacing.')}</p>
         </Card>
         <Card pad={false}>
-          <ListItem title="گوجهفرنگی" subtitle="۵۰۰ گرم" leading={<Avatar name="گوجه" size="sm" />} trailing={<Chip tone="good">کافی</Chip>} />
-          <ListItem title="پیاز" subtitle="۱ عدد" trailing={<Chip tone="warn">کم</Chip>} onClick={() => toast.show({ message: 'پیاز' })} />
+          <ListItem title={tr("گوجهفرنگی", 'Tomato')} subtitle={tr("۵۰۰ گرم", '500 g')} leading={<Avatar name={tr("گوجه", 'Tomato')} size="sm" />} trailing={<Chip tone="good">{tr('کافی', 'Enough')}</Chip>} />
+          <ListItem title={tr("پیاز", 'Onion')} subtitle={tr("۱ عدد", '1 pc')} trailing={<Chip tone="warn">{tr('کم', 'Low')}</Chip>} onClick={() => toast.show({ message: tr('پیاز', 'Onion') })} />
         </Card>
-        <SwipeRow actionLabel="حذف" actionIcon={IconTrash} onAction={() => toast.undoable('حذف شد', () => toast.show({ message: 'برگشت', tone: 'good' }))}>
-          <ListItem title="برای حذف بکشید" subtitle="یا دکمهٔ حذف را بزنید" />
+        <SwipeRow actionLabel={tr("حذف", 'Delete')} actionIcon={IconTrash} onAction={() => toast.undoable(tr('حذف شد', 'Deleted'), () => toast.show({ message: tr('برگشت', 'Restored'), tone: 'good' }))}>
+          <ListItem title={tr("برای حذف بکشید", 'Swipe to delete')} subtitle={tr("یا دکمهٔ حذف را بزنید", 'or tap the delete button')} />
         </SwipeRow>
       </section>
 
       <section>
-        <h2>وضعیتها</h2>
+        <h2>{tr('وضعیتها', 'States')}</h2>
         <LoadingStack rows={2} />
-        <EmptyCard title="خالی" body="هنوز چیزی اینجا نیست." />
-        <EmptyState title="یخچال خالی است" body="اولین قلم را اضافه کنید." icon={IconLeaf} action={{ label: 'افزودن', onClick: () => {} }} />
-        <ErrorState body="اتصال برقرار نشد." onRetry={() => toast.show({ message: 'دوباره امتحان شد' })} />
-        <Status>پیام خطای کوتاه</Status>
+        <EmptyCard title={tr("خالی", 'Empty')} body={tr("هنوز چیزی اینجا نیست.", 'Nothing here yet.')} />
+        <EmptyState title={tr("یخچال خالی است", 'The pantry is empty')} body={tr("اولین قلم را اضافه کنید.", 'Add your first item.')} icon={IconLeaf} action={{ label: tr('افزودن', 'Add'), onClick: () => {} }} />
+        <ErrorState body={tr("اتصال برقرار نشد.", 'Could not connect.')} onRetry={() => toast.show({ message: tr('دوباره امتحان شد', 'Retried') })} />
+        <Status>{tr('پیام خطای کوتاه', 'Short error message')}</Status>
       </section>
 
       <section>
-        <h2>پوششها</h2>
+        <h2>{tr('پوششها', 'Overlays')}</h2>
         <div className="row">
           <Button tone="ghost" onClick={() => setDialog(true)}>
-            پنجره
+            {tr('پنجره', 'Dialog')}
           </Button>
           <Button tone="ghost" onClick={() => setSheet(true)}>
-            برگهٔ پایین
+            {tr('برگهٔ پایین', 'Bottom sheet')}
           </Button>
-          <Button tone="ghost" onClick={() => toast.show({ message: 'ذخیره شد', tone: 'good' })}>
-            پیام
+          <Button tone="ghost" onClick={() => toast.show({ message: tr('ذخیره شد', 'Saved'), tone: 'good' })}>
+            {tr('پیام', 'Toast')}
           </Button>
-          <Button tone="ghost" onClick={() => toast.show({ message: 'موجودی کم است', tone: 'warn' })}>
-            هشدار
+          <Button tone="ghost" onClick={() => toast.show({ message: tr('موجودی کم است', 'Stock is low'), tone: 'warn' })}>
+            {tr('هشدار', 'Warning')}
           </Button>
         </div>
       </section>
@@ -143,23 +144,23 @@ export function GalleryView() {
       <Dialog
         open={dialog}
         onClose={() => setDialog(false)}
-        title="پنجرهٔ نمونه"
+        title={tr("پنجرهٔ نمونه", 'Sample dialog')}
         actions={
           <>
             <Button tone="plain" onClick={() => setDialog(false)}>
-              بستن
+              {tr('بستن', 'Close')}
             </Button>
             <Button tone="accent" onClick={() => setDialog(false)}>
-              تأیید
+              {tr('تأیید', 'Confirm')}
             </Button>
           </>
         }
       >
-        <p>متن پنجره.</p>
+        <p>{tr('متن پنجره.', 'Dialog text.')}</p>
       </Dialog>
 
-      <BottomSheet open={sheet} onClose={() => setSheet(false)} title="برگهٔ نمونه">
-        <p>برای بستن پایین بکشید.</p>
+      <BottomSheet open={sheet} onClose={() => setSheet(false)} title={tr("برگهٔ نمونه", 'Sample sheet')}>
+        <p>{tr('برای بستن پایین بکشید.', 'Swipe down to close.')}</p>
       </BottomSheet>
     </div>
   )

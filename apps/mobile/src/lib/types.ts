@@ -1,4 +1,5 @@
 import type { components } from './api-schema'
+import { tr } from './i18n'
 
 export type Purpose = 'product' | 'receipt' | 'cook'
 
@@ -68,8 +69,21 @@ export type ChatReply = Schemas['ChatOut']
 export type Proposal = Schemas['ProposalOut']
 export type AssistantInfo = Schemas['AssistantInfo']
 
+/** Title and button text follow the current language; `kind` is the API value. */
+function copy(kind: string, title: [string, string], action: [string, string]) {
+  return {
+    kind,
+    get title() {
+      return tr(...title)
+    },
+    get action() {
+      return tr(...action)
+    },
+  }
+}
+
 export const purposeCopy: Record<Purpose, { title: string; kind: string; action: string }> = {
-  product: { title: 'تأیید عکس محصول', kind: 'product', action: 'به یخچال اضافه کن' },
-  receipt: { title: 'خریدهای رسید', kind: 'receipt', action: 'به یخچال اضافه کن' },
-  cook: { title: 'تأیید مواد پخت', kind: 'scene', action: 'از موجودی کم کن' },
+  product: copy('product', ['تأیید عکس محصول', 'Confirm product photo'], ['به یخچال اضافه کن', 'Add to fridge']),
+  receipt: copy('receipt', ['خریدهای رسید', 'Receipt items'], ['به یخچال اضافه کن', 'Add to fridge']),
+  cook: copy('scene', ['تأیید مواد پخت', 'Confirm cooked ingredients'], ['از موجودی کم کن', 'Take from stock']),
 }

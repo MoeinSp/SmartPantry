@@ -14,6 +14,7 @@ import {
 import { AnimatePresence, motion, useReducedMotion, type PanInfo } from 'motion/react'
 import { IconClose } from '../lib/icons'
 import { ToastContext, type ToastInput, type ToastItem } from './toast'
+import { tr } from '../lib/i18n'
 
 /* ---------- focus handling shared by dialog and sheet ---------- */
 
@@ -167,7 +168,7 @@ export function BottomSheet({
             <span className="sheet-grip" aria-hidden="true" />
             <header className="sheet-head">
               <h2 id={titleId}>{title}</h2>
-              <button type="button" className="icon-btn" data-size="sm" aria-label="بستن" onClick={onClose}>
+              <button type="button" className="icon-btn" data-size="sm" aria-label={tr('بستن', 'Close')} onClick={onClose}>
                 <IconClose size={16} />
               </button>
             </header>
@@ -210,7 +211,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   )
 
   const undoable = useCallback(
-    (message: string, onUndo: () => void) => show({ message, action: { label: 'برگرداندن', onAction: onUndo } }),
+    (message: string, onUndo: () => void) => show({ message, action: { label: tr('برگرداندن', 'Undo'), onAction: onUndo } }),
     [show],
   )
 
@@ -250,7 +251,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                   {item.action.label}
                 </button>
               ) : null}
-              <button type="button" className="toast-close" aria-label="بستن پیام" onClick={() => dismiss(item.id)}>
+              <button type="button" className="toast-close" aria-label={tr('بستن پیام', 'Dismiss message')} onClick={() => dismiss(item.id)}>
                 <IconClose size={14} />
               </button>
             </motion.div>
