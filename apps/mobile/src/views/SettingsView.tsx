@@ -8,13 +8,31 @@ import {
   savePrefs,
   usePrefs,
   type AccentChoice,
+  type CalendarChoice,
+  type Channel,
+  type ConsumeOrder,
+  type Currency,
   type Density,
+  type Detail,
+  type Diet,
   type DigitStyle,
+  type Language,
   type MotionChoice,
   type Prefs,
   type ThemeChoice,
   type TypeScale,
 } from '../prefs'
+import { NumberStepper, Select } from '../components/controls'
+import { useLocations } from '../lib/pantry'
+
+const dietOptions: { id: Diet; label: string }[] = [
+  { id: 'vegetarian', label: 'گیاهخوار' },
+  { id: 'vegan', label: 'وگان' },
+  { id: 'gluten', label: 'بدون گلوتن' },
+  { id: 'lactose', label: 'بدون لاکتوز' },
+  { id: 'nuts', label: 'بدون آجیل' },
+  { id: 'halal', label: 'حلال' },
+]
 import {
   IconDownload,
   IconGear,
@@ -84,6 +102,13 @@ export function SettingsView({
 
   function patch(partial: Partial<Prefs>) {
     savePrefs({ ...prefs, ...partial })
+  }
+
+  const locations = useLocations().data ?? []
+
+  function toggleDiet(diet: Diet) {
+    const diets = prefs.diets.includes(diet) ? prefs.diets.filter((item) => item !== diet) : [...prefs.diets, diet]
+    patch({ diets })
   }
 
   async function saveName(event: FormEvent) {
@@ -276,8 +301,213 @@ export function SettingsView({
 
       <section className="setting-group">
         <h2>
+          <IconType size={13} /> زبان و منطقه
+        </h2>
+        <div className="card setting-form">
+          <p className="quiet">زبان</p>
+          <Choice<Language>
+            value={prefs.language}
+            label="زبان"
+            onChange={(language) => patch({ language })}
+            options={[
+              { id: 'fa', label: 'فارسی' },
+              { id: 'en', label: 'English' },
+            ]}
+          />
+          <p className="quiet">تقویم</p>
+          <Choice<CalendarChoice>
+            value={prefs.calendar}
+            label="تقویم"
+            onChange={(calendar) => patch({ calendar })}
+            options={[
+              { id: 'shamsi', label: 'شمسی' },
+              { id: 'gregorian', label: 'میلادی' },
+            ]}
+          />
+          <p className="quiet">واحد پول</p>
+          <Choice<Currency>
+            value={prefs.currency}
+            label="واحد پول"
+            onChange={(currency) => patch({ currency })}
+            options={[
+              { id: 'toman', label: 'تومان' },
+              { id: 'rial', label: 'ریال' },
+            ]}
+          />
+        </div>
+      </section>
+
+      <section className="setting-group">
+        <h2>
+          <IconLeaf size={13} /> انبار
+        </h2>
+        <div className="card setting-form">
+          <Select
+            label="محل پیشفرض قلم تازه"
+            value={String(prefs.defaultLocation)}
+            onChange={(event) => patch({ defaultLocation: Number(event.target.value) })}
+            options={[
+              { value: '0', label: 'خودکار' },
+              ...locations.map((loc) => ({ value: String(loc.location_id), label: loc.name })),
+            ]}
+          />
+          <p className="quiet">هشدار انقضا از چند روز قبل</p>
+          <NumberStepper
+            label="روزهای هشدار انقضا"
+            value={prefs.expiryWarnDays}
+            min={0}
+            max={14}
+            unit="روز"
+            onChange={(expiryWarnDays) => patch({ expiryWarnDays })}
+          />
+          <p className="quiet">ترتیب مصرف</p>
+          <Choice<ConsumeOrder>
+            value={prefs.consumeOrder}
+            label="ترتیب مصرف"
+            onChange={(consumeOrder) => patch({ consumeOrder })}
+            options={[
+              { id: 'fefo', label: 'اول آنچه زودتر منقضی میشود' },
+              { id: 'manual', label: 'دستی' },
+            ]}
+          />
+        </div>
+      </section>
+
+      <section className="setting-group">
+        <h2>
+          <IconGear size={13} /> پخت
+        </h2>
+        <div className="card setting-form">
+          <p className="quiet">تعداد نفرات پیشفرض</p>
+          <NumberStepper
+            label="نفرات پیشفرض"
+            value={prefs.defaultServings}
+            min={1}
+            max={20}
+            unit="نفر"
+            onChange={(defaultServings) => patch({ defaultServings })}
+          />
+          <Toggle
+            on={prefs.keepAwake}
+            label="صفحه روشن بماند"
+            hint="هنگام دنبال کردن دستور پخت صفحه خاموش نمیشود."
+            onChange={(keepAwake) => patch({ keepAwake })}
+          />
+          <p className="quiet">رژیم و محدودیتها</p>
+          <div className="choice" role="group" aria-label="رژیم و محدودیتها">
+            {dietOptions.map((diet) => (
+              <button
+                key={diet.id}
+                type="button"
+                role="checkbox"
+                aria-checked={prefs.diets.includes(diet.id)}
+                onClick={() => toggleDiet(diet.id)}
+              >
+                {diet.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="setting-group">
+        <h2>
+          <IconGear size={13} /> اعلانها
+        </h2>
+        <div className="card setting-form" style={{ paddingBlock: 2 }}>
+          <Toggle
+            on={prefs.notifyExpiry}
+            label="انقضای نزدیک"
+            hint="وقتی قلمی به پایان تاریخش نزدیک میشود."
+            onChange={(notifyExpiry) => patch({ notifyExpiry })}
+          />
+          <Toggle
+            on={prefs.notifyShopping}
+            label="فهرست خرید"
+            hint="وقتی قلمی زیر آستانه میرود یا فهرست عوض میشود."
+            onChange={(notifyShopping) => patch({ notifyShopping })}
+          />
+          <Toggle
+            on={prefs.notifyHousehold}
+            label="فعالیت خانوار"
+            hint="تغییراتی که اعضای دیگر میدهند."
+            onChange={(notifyHousehold) => patch({ notifyHousehold })}
+          />
+          <Toggle
+            on={prefs.notifyWeekly}
+            label="خلاصهٔ هفتگی"
+            hint="مصرف، دورریز و برنامهٔ هفتهٔ بعد."
+            onChange={(notifyWeekly) => patch({ notifyWeekly })}
+          />
+          <div className="filter-row">
+            <label className="field">
+              <span>ساعت سکوت از</span>
+              <input
+                type="time"
+                dir="ltr"
+                value={prefs.quietFrom}
+                onChange={(event) => patch({ quietFrom: event.target.value })}
+              />
+            </label>
+            <label className="field">
+              <span>تا</span>
+              <input
+                type="time"
+                dir="ltr"
+                value={prefs.quietTo}
+                onChange={(event) => patch({ quietTo: event.target.value })}
+              />
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <section className="setting-group">
+        <h2>
+          <IconLeaf size={13} /> دستیار
+        </h2>
+        <div className="card setting-form">
+          <Toggle
+            on={prefs.assistantOn}
+            label="دستیار آشپزی"
+            hint="میانبر و گفتگوی دستیار در برنامه."
+            onChange={(assistantOn) => patch({ assistantOn })}
+          />
+          <p className="quiet">جزئیات پاسخ</p>
+          <Choice<Detail>
+            value={prefs.assistantDetail}
+            label="جزئیات پاسخ"
+            onChange={(assistantDetail) => patch({ assistantDetail })}
+            options={[
+              { id: 'short', label: 'کوتاه' },
+              { id: 'full', label: 'کامل' },
+            ]}
+          />
+          <Toggle
+            on={prefs.assistantConfirm}
+            label="تأیید هر تغییر"
+            hint="تغییری که دستیار پیشنهاد میدهد تا تأیید شما اعمال نمیشود."
+            onChange={(assistantConfirm) => patch({ assistantConfirm })}
+          />
+        </div>
+      </section>
+
+      <section className="setting-group">
+        <h2>
           <IconRefresh size={13} /> برنامه
         </h2>
+        <div className="card setting-form">
+          <p className="quiet">کانال بهروزرسانی</p>
+          <Choice<Channel>
+            value={prefs.channel}
+            label="کانال بهروزرسانی"
+            onChange={(channel) => patch({ channel })}
+            options={[
+              { id: 'stable', label: 'پایدار' },
+              { id: 'beta', label: 'آزمایشی' },
+            ]}
+          />
+        </div>
         <div className="version-row">
           <span>نسخهٔ نصب‌شده</span>
           <b>{version}</b>
