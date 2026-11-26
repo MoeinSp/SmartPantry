@@ -231,6 +231,26 @@ export interface paths {
         patch: operations["rename_api_household_patch"];
         trace?: never;
     };
+    "/api/household/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Activity
+         * @description Newest first; with ``after``, the rows since that seq, oldest first.
+         */
+        get: operations["activity_api_household_activity_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/household/boundary": {
         parameters: {
             query?: never;
@@ -351,6 +371,29 @@ export interface paths {
         patch: operations["set_role_api_household_members__member_id__patch"];
         trace?: never;
     };
+    "/api/household/stream": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Stream
+         * @description Server-sent events, one ``activity`` event per change in the household.
+         *
+         *     EventSource can't send headers, so the token comes in the query string.
+         *     ``once`` closes the stream after the first batch, for clients that poll.
+         */
+        get: operations["stream_api_household_stream_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/identity/boundary": {
         parameters: {
             query?: never;
@@ -379,6 +422,23 @@ export interface paths {
         put?: never;
         /** Login */
         post: operations["login_api_identity_login_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/identity/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Logout */
+        post: operations["logout_api_identity_logout_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -414,6 +474,58 @@ export interface paths {
         put?: never;
         /** Change Password */
         post: operations["change_password_api_identity_password_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/identity/prefs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Prefs */
+        get: operations["read_prefs_api_identity_prefs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Write Prefs */
+        patch: operations["write_prefs_api_identity_prefs_patch"];
+        trace?: never;
+    };
+    "/api/identity/prefs/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pref Changes */
+        get: operations["pref_changes_api_identity_prefs_changes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/identity/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Refresh */
+        post: operations["refresh_api_identity_refresh_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1464,6 +1576,26 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** ActivityOut */
+        ActivityOut: {
+            /** Action */
+            action: string;
+            /** Actor Id */
+            actor_id: number;
+            /** Actor Name */
+            actor_name: string;
+            /** Area */
+            area: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Seq */
+            seq: number;
+            /** Text */
+            text: string;
+        };
         /** AdjustIn */
         AdjustIn: {
             /** Min Threshold */
@@ -2296,6 +2428,62 @@ export interface components {
             /** Title */
             title: string;
         };
+        /** PrefChangeOut */
+        PrefChangeOut: {
+            /** Base Version */
+            base_version: number;
+            /** Change Id */
+            change_id: number;
+            /** Changed */
+            changed: {
+                [key: string]: unknown;
+            };
+            /** Conflict */
+            conflict: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Device */
+            device: string | null;
+            /** New Version */
+            new_version: number;
+            /** Overwritten */
+            overwritten: {
+                [key: string]: unknown;
+            };
+        };
+        /** PrefsIn */
+        PrefsIn: {
+            /**
+             * Base Version
+             * @default 0
+             */
+            base_version: number;
+            /** Changes */
+            changes?: {
+                [key: string]: unknown;
+            };
+            /** Device */
+            device?: string | null;
+        };
+        /** PrefsOut */
+        PrefsOut: {
+            /**
+             * Conflict
+             * @default false
+             */
+            conflict: boolean;
+            /** Prefs */
+            prefs: {
+                [key: string]: unknown;
+            };
+            /** Updated At */
+            updated_at?: string | null;
+            /** Version */
+            version: number;
+        };
         /** PriceHistoryOut */
         PriceHistoryOut: {
             /** Average */
@@ -2603,6 +2791,11 @@ export interface components {
             /** Total Needed */
             total_needed: number;
         };
+        /** RefreshIn */
+        RefreshIn: {
+            /** Refresh Token */
+            refresh_token: string;
+        };
         /** RegisterIn */
         RegisterIn: {
             /** Display Name */
@@ -2647,6 +2840,10 @@ export interface components {
             display_name: string;
             /** Email */
             email: string;
+            /** Expires In */
+            expires_in?: number | null;
+            /** Refresh Token */
+            refresh_token?: string | null;
             /**
              * Token Type
              * @default bearer
@@ -3569,6 +3766,40 @@ export interface operations {
             };
         };
     };
+    activity_api_household_activity_get: {
+        parameters: {
+            query?: {
+                after?: number | null;
+                limit?: number;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActivityOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     show_boundary_api_household_boundary_get: {
         parameters: {
             query?: never;
@@ -3828,6 +4059,39 @@ export interface operations {
             };
         };
     };
+    stream_api_household_stream_get: {
+        parameters: {
+            query: {
+                token: string;
+                after?: number;
+                once?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     show_boundary_api_identity_boundary_get: {
         parameters: {
             query?: never;
@@ -3870,6 +4134,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SessionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    logout_api_identity_logout_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RefreshIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
             /** @description Validation Error */
@@ -3973,6 +4272,138 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_prefs_api_identity_prefs_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrefsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    write_prefs_api_identity_prefs_patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PrefsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrefsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pref_changes_api_identity_prefs_changes_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrefChangeOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    refresh_api_identity_refresh_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RefreshIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionOut"];
                 };
             };
             /** @description Validation Error */
