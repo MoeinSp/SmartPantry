@@ -3,7 +3,7 @@ import { AnimatePresence, MotionConfig, motion } from 'motion/react'
 import { useLocation, useNavigate } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { installRelease, lookForUpdate, type Release } from './update'
-import { dropSession, TOKEN_KEY } from './lib/api'
+import { endSession, saveSession, TOKEN_KEY } from './lib/api'
 import { forgetPrefsSync, startPrefsSync, syncPrefs } from './lib/prefsSync'
 import { startLiveSync } from './lib/liveSync'
 import { HouseholdView } from './views/HouseholdView'
@@ -308,10 +308,10 @@ function Shell() {
     await Promise.all([clearCache(), clearOutbox()])
   }
 
-  function enter(token: string, name: string, isNew = false) {
+  function enter(token: string, name: string, isNew = false, refresh: string | null = null) {
     void forget()
     forgetPrefsSync()
-    localStorage.setItem(TOKEN_KEY, token)
+    saveSession(token, refresh)
     // A brand-new account gets the tour; an existing one keeps whatever its server prefs say.
     if (isNew) savePrefs({ ...loadPrefs(), onboarded: false })
     setWho(name)
@@ -320,7 +320,7 @@ function Shell() {
   }
 
   function logout() {
-    dropSession()
+    void endSession()
     forgetPrefsSync()
     void forget()
     setWho('')

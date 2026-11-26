@@ -7,6 +7,7 @@ export function api(path: string): string {
 }
 
 export const TOKEN_KEY = 'smartpantry.token'
+export const REFRESH_KEY = 'smartpantry.refresh'
 
 /** The message every request throws when the session has expired. */
 export const SESSION_ERROR = 'وارد حساب شو'
@@ -16,9 +17,71 @@ export function authHeader(): Record<string, string> {
   return token ? { Authorization: `Bearer ${token}` } : {}
 }
 
+/** Keep the pair the server just handed out. */
+export function saveSession(access: string, refresh?: string | null) {
+  localStorage.setItem(TOKEN_KEY, access)
+  if (refresh) localStorage.setItem(REFRESH_KEY, refresh)
+  else localStorage.removeItem(REFRESH_KEY)
+}
+
 export function dropSession() {
   localStorage.removeItem(TOKEN_KEY)
+  localStorage.removeItem(REFRESH_KEY)
   window.dispatchEvent(new Event('smartpantry-session'))
+}
+
+/** Sign out on the server too, so the refresh token can't be used again. */
+export async function endSession(): Promise<void> {
+  const refresh = localStorage.getItem(REFRESH_KEY)
+  dropSession()
+  if (!refresh) return
+  await fetch(api('/api/identity/logout'), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ refresh_token: refresh }),
+  }).catch(() => {})
+}
+
+let refreshing: Promise<boolean> | null = null
+
+/**
+ * Trade the refresh token for a new pair. Concurrent callers share one request:
+ * the server rotates tokens, so a second refresh with the same token would look
+ * like theft and end the session.
+ */
+export function refreshSession(): Promise<boolean> {
+  if (refreshing) return refreshing
+  const refresh = localStorage.getItem(REFRESH_KEY)
+  if (!refresh) return Promise.resolve(false)
+  refreshing = (async () => {
+    try {
+      const response = await fetch(api('/api/identity/refresh'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ refresh_token: refresh }),
+      })
+      if (!response.ok) return false
+      const body = (await response.json()) as { access_token?: string; refresh_token?: string }
+      if (!body.access_token) return false
+      saveSession(body.access_token, body.refresh_token ?? null)
+      return true
+    } catch {
+      return false
+    } finally {
+      refreshing = null
+    }
+  })()
+  return refreshing
+}
+
+/** fetch with the bearer token; an expired access token is refreshed once and the call retried. */
+export async function authedFetch(path: string, init: RequestInit = {}, retry = true): Promise<Response> {
+  const send = () =>
+    fetch(api(path), { ...init, headers: { ...(init.headers as Record<string, string>), ...authHeader() } })
+  const response = await send()
+  if (response.status !== 401 || !retry || !localStorage.getItem(REFRESH_KEY)) return response
+  if (!(await refreshSession())) return response
+  return send()
 }
 
 export function errorText(payload: { detail?: unknown }, fallback: string): string {
@@ -26,7 +89,7 @@ export function errorText(payload: { detail?: unknown }, fallback: string): stri
 }
 
 export async function readJson<T>(path: string): Promise<T> {
-  const response = await fetch(api(path), { headers: authHeader() })
+  const response = await authedFetch(path)
   if (response.status === 401) {
     dropSession()
     throw new Error(SESSION_ERROR)
@@ -39,7 +102,7 @@ export type Page<T> = { rows: T[]; total: number }
 
 /** A list endpoint read a page at a time; the total comes from X-Total-Count. */
 export async function readPage<T>(path: string): Promise<Page<T>> {
-  const response = await fetch(api(path), { headers: authHeader() })
+  const response = await authedFetch(path)
   if (response.status === 401) {
     dropSession()
     throw new Error(SESSION_ERROR)
@@ -51,9 +114,9 @@ export async function readPage<T>(path: string): Promise<Page<T>> {
 }
 
 export async function sendJson(path: string, body: unknown): Promise<void> {
-  const response = await fetch(api(path), {
+  const response = await authedFetch(path, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...authHeader() },
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   })
   if (!response.ok) {
@@ -68,11 +131,12 @@ export async function sendJson(path: string, body: unknown): Promise<void> {
 }
 
 export async function writeJson<T>(path: string, body: unknown, method = 'POST'): Promise<T> {
-  const response = await fetch(api(path), {
-    method,
-    headers: { 'Content-Type': 'application/json', ...authHeader() },
-    body: JSON.stringify(body),
-  })
+  const response = await authedFetch(
+    path,
+    { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) },
+    // A 401 here means the current password was wrong, not that the session expired.
+    path !== '/api/identity/password',
+  )
   const payload = (await response.json().catch(() => ({}))) as { detail?: unknown }
   if (response.status === 401 && path !== '/api/identity/password') {
     dropSession()
@@ -92,7 +156,7 @@ export type Captured = {
 export async function inspectPhoto(file: File, purpose: Purpose): Promise<Captured> {
   const body = new FormData()
   body.append('file', file)
-  const uploaded = await fetch(api('/api/media/photos'), { method: 'POST', body, headers: authHeader() })
+  const uploaded = await authedFetch('/api/media/photos', { method: 'POST', body })
   if (uploaded.status === 401) {
     dropSession()
     throw new Error(SESSION_ERROR)
@@ -100,9 +164,9 @@ export async function inspectPhoto(file: File, purpose: Purpose): Promise<Captur
   if (!uploaded.ok) throw new Error('عکس فرستاده نشد')
   const photo = (await uploaded.json()) as { photo_id: number }
 
-  const inspected = await fetch(api('/api/vision/inspections'), {
+  const inspected = await authedFetch('/api/vision/inspections', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...authHeader() },
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ photo_id: photo.photo_id, kind: purposeCopy[purpose].kind }),
   })
   if (inspected.status === 401) {

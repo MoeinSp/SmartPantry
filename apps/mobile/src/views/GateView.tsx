@@ -6,7 +6,7 @@ import { Status, Button, FloatField } from '../components/ui'
 type Mode = 'login' | 'register'
 
 /** ورود/ثبت‌نام: دیورامای آشپزخانهٔ شب و شیت کشویی. */
-export function GateView({ onEnter }: { onEnter: (token: string, name: string, isNew: boolean) => void }) {
+export function GateView({ onEnter }: { onEnter: (token: string, name: string, isNew: boolean, refresh: string | null) => void }) {
   const [mode, setMode] = useState<Mode>('login')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -29,12 +29,13 @@ export function GateView({ onEnter }: { onEnter: (token: string, name: string, i
       const payload = (await response.json().catch(() => ({}))) as {
         detail?: unknown
         access_token?: string
+        refresh_token?: string
         display_name?: string
       }
       if (!response.ok || !payload.access_token || !payload.display_name) {
         throw new Error(errorText(payload, 'ورود انجام نشد'))
       }
-      onEnter(payload.access_token, payload.display_name, mode === 'register')
+      onEnter(payload.access_token, payload.display_name, mode === 'register', payload.refresh_token ?? null)
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : 'ورود انجام نشد')
       setBusy(false)
