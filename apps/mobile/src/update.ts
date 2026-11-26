@@ -15,7 +15,7 @@ type UpdateInstallerPlugin = {
 
 const UpdateInstaller = registerPlugin<UpdateInstallerPlugin>('UpdateInstaller')
 
-export const APP_VERSION_NAME = '1.4.1'
+export const APP_VERSION_NAME = '1.4.2'
 
 export async function installedVersion(): Promise<string> {
   if (!Capacitor.isNativePlatform()) return APP_VERSION_NAME
