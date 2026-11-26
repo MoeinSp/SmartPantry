@@ -9,7 +9,8 @@ import { startLiveSync } from './lib/liveSync'
 import { HouseholdView } from './views/HouseholdView'
 import type { Tab, View } from './lib/types'
 import { IconBag, IconBook, IconChevronLeft, IconDownload, IconFridge, IconGear, IconHome, IconSearch, type Icon } from './lib/icons'
-import { loadPrefs, subscribePrefs, type MotionChoice } from './prefs'
+import { loadPrefs, savePrefs, subscribePrefs, usePrefs, type MotionChoice } from './prefs'
+import { OnboardingView } from './views/OnboardingView'
 import { pathFromUrl, pathOf, stateOf, viewOf } from './lib/routes'
 import { fetchMe, keys, type Me } from './lib/queries'
 import { clearCache } from './lib/query'
@@ -208,6 +209,7 @@ function Shell() {
   const [updateDismissed, setUpdateDismissed] = useState(false)
   const [installing, setInstalling] = useState(false)
   const [installError, setInstallError] = useState('')
+  const onboarded = usePrefs().onboarded
   const [searching, setSearching] = useState(false)
   const screen = useRef<HTMLDivElement>(null)
   const handlers = useRef({ goBack, navigate, searching, closeSearch: () => setSearching(false) })
@@ -306,10 +308,12 @@ function Shell() {
     await Promise.all([clearCache(), clearOutbox()])
   }
 
-  function enter(token: string, name: string) {
+  function enter(token: string, name: string, isNew = false) {
     void forget()
     forgetPrefsSync()
     localStorage.setItem(TOKEN_KEY, token)
+    // A brand-new account gets the tour; an existing one keeps whatever its server prefs say.
+    if (isNew) savePrefs({ ...loadPrefs(), onboarded: false })
     setWho(name)
     setView({ name: 'home' }, true)
     setSession('in')
@@ -355,6 +359,14 @@ function Shell() {
           )}
         </div>
         {updateOffer}
+      </main>
+    )
+  }
+
+  if (!onboarded) {
+    return (
+      <main className="gate-frame">
+        <OnboardingView who={who} onDone={() => setView({ name: 'home' }, true)} />
       </main>
     )
   }
