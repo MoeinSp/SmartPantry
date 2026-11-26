@@ -4,6 +4,7 @@ import { useLocation, useNavigate } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { installRelease, lookForUpdate, type Release } from './update'
 import { dropSession, TOKEN_KEY } from './lib/api'
+import { forgetPrefsSync, startPrefsSync, syncPrefs } from './lib/prefsSync'
 import type { Tab, View } from './lib/types'
 import { IconBag, IconBook, IconChevronLeft, IconDownload, IconFridge, IconGear, IconHome, IconSearch, type Icon } from './lib/icons'
 import { loadPrefs, subscribePrefs, type MotionChoice } from './prefs'
@@ -280,6 +281,13 @@ function Shell() {
   }, [session, client])
 
   useEffect(() => {
+    if (session !== 'in') return
+    const stop = startPrefsSync()
+    syncPrefs().catch(() => {})
+    return stop
+  }, [session])
+
+  useEffect(() => {
     screen.current?.scrollTo(0, 0)
   }, [stage])
 
@@ -294,6 +302,7 @@ function Shell() {
 
   function enter(token: string, name: string) {
     void forget()
+    forgetPrefsSync()
     localStorage.setItem(TOKEN_KEY, token)
     setWho(name)
     setView({ name: 'home' }, true)
@@ -302,6 +311,7 @@ function Shell() {
 
   function logout() {
     dropSession()
+    forgetPrefsSync()
     void forget()
     setWho('')
     setView({ name: 'home' }, true)
