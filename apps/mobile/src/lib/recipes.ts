@@ -28,7 +28,7 @@ export const tagLabel: Record<Tag, string> = localizedRecord({
   breakfast: ['صبحانه', 'Breakfast'],
   lunch: ['ناهار', 'Lunch'],
   dinner: ['شام', 'Dinner'],
-  snack: ['میانوعده', 'Snack'],
+  snack: ['میان‌وعده', 'Snack'],
   dessert: ['دسر', 'Dessert'],
   vegetarian: ['گیاهی', 'Vegetarian'],
   vegan: ['وگان', 'Vegan'],

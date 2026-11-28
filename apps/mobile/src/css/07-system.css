@@ -316,7 +316,6 @@ button.list-item:active { background: color-mix(in oklab, var(--surface-3) 60%, 
   place-items: center;
   padding: 22px;
   background: rgb(12 9 7 / 58%);
-  backdrop-filter: blur(5px);
 }
 
 .dialog {

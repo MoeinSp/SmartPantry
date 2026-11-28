@@ -15,7 +15,7 @@ function renderGallery() {
 describe('GalleryView', () => {
   it('renders every section of the design system', () => {
     renderGallery()
-    for (const heading of ['دکمهها', 'برچسبها', 'ورودیها', 'کارت و فهرست', 'وضعیتها', 'پوششها']) {
+    for (const heading of ['دکمه‌ها', 'برچسب‌ها', 'ورودی‌ها', 'کارت و فهرست', 'وضعیت‌ها', 'پوشش‌ها']) {
       expect(screen.getByRole('heading', { name: heading })).toBeInTheDocument()
     }
   })

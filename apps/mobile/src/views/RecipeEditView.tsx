@@ -90,8 +90,8 @@ function RecipeForm({
           <FloatField label={tr('نام دستور', 'Recipe name')} value={form.title} maxLength={120} required onChange={(event) => patch({ title: event.target.value })} />
 
           <div className="rx-row">
-            <span className="rx-label">{tr('آمادهسازی', 'Prep')}</span>
-            <NumberStepper value={form.prep} min={0} max={600} step={5} label={tr('زمان آمادهسازی', 'Prep time')} unit={tr('دقیقه', 'min')} onChange={(prep) => patch({ prep })} />
+            <span className="rx-label">{tr('آماده‌سازی', 'Prep')}</span>
+            <NumberStepper value={form.prep} min={0} max={600} step={5} label={tr('زمان آماده‌سازی', 'Prep time')} unit={tr('دقیقه', 'min')} onChange={(prep) => patch({ prep })} />
           </div>
           <div className="rx-row">
             <span className="rx-label">{tr('پخت', 'Cook')}</span>
@@ -115,8 +115,8 @@ function RecipeForm({
             ]}
           />
 
-          <span className="rx-label">{tr('برچسبها', 'Tags')}</span>
-          <div className="rx-tags" role="group" aria-label={tr('برچسبها', 'Tags')}>
+          <span className="rx-label">{tr('برچسب‌ها', 'Tags')}</span>
+          <div className="rx-tags" role="group" aria-label={tr('برچسب‌ها', 'Tags')}>
             {TAGS.map((tag) => (
               <button
                 key={tag}
@@ -172,7 +172,7 @@ function RecipeForm({
             <IconPlus size={16} /> {tr('ماده دیگر', 'Another ingredient')}
           </Button>
 
-          <h2 className="rx-section">{tr('گامها', 'Steps')}</h2>
+          <h2 className="rx-section">{tr('گام‌ها', 'Steps')}</h2>
           <ol className="rx-steps">
             {form.steps.map((step, index) => (
               <li key={step.key}>

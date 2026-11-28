@@ -232,7 +232,7 @@ class RecipeService:
                 elif not line.is_optional:
                     raise ConflictError(f"موجودی کافی نیست برای ماده {line.ingredient_id} (موجود {have}، لازم {need})")
             if not items:
-                raise ConflictError("هیچ مادهای برای کسر وجود ندارد")
+                raise ConflictError("هیچ ماده‌ای برای کسر وجود ندارد")
             items.sort(key=lambda row: row[0])
             batches = dict(state.batches)
             before = {row.ingredient_id: row for row in state.stock_rows()}
@@ -376,10 +376,10 @@ class RecipeService:
                 reasons.append(f"{summary.available_items} از {summary.total_needed} ماده را داری")
             if summary.expiring_items:
                 score += min(30, 10 * summary.expiring_items)
-                reasons.append(f"{summary.expiring_items} مادهٔ رو به انقضا را مصرف میکند")
+                reasons.append(f"{summary.expiring_items} مادهٔ رو به انقضا را مصرف می‌کند")
             if summary.is_favorite:
                 score += 10
-                reasons.append("جزو علاقهمندیهای توست")
+                reasons.append("جزو علاقه‌مندی‌های توست")
             if summary.rating:
                 score += 2 * summary.rating
             times = recent.get(recipe.recipe_id, 0)
@@ -388,7 +388,7 @@ class RecipeService:
             cooked = last.get(recipe.recipe_id)
             if cooked is not None and now - cooked <= timedelta(days=2):
                 score -= 15
-                reasons.append("به تازگی پختهای")
+                reasons.append("به تازگی پخته‌ای")
             ranked.append(
                 SuggestionOut(
                     **summary.model_dump(),

@@ -99,7 +99,7 @@ function NoHousehold({ initialCode }: { initialCode: string }) {
         </form>
         <p className="quiet">
           {tr(
-            'موجودی، لیست خرید، دستورها و برنامهٔ هفته بین اعضای خانوار مشترک میشود.',
+            'موجودی، لیست خرید، دستورها و برنامهٔ هفته بین اعضای خانوار مشترک می‌شود.',
             'The pantry, shopping list, recipes and weekly plan are shared by everyone in the household.',
           )}
         </p>
@@ -253,7 +253,7 @@ function Members({ household }: { household: Household }) {
           if (
             window.confirm(
               owner
-                ? tr('ترک خانوار؟ اگر تنها عضو باشی خانوار بسته میشود.', "Leave the household? If you're the only member, it will be closed.")
+                ? tr('ترک خانوار؟ اگر تنها عضو باشی خانوار بسته می‌شود.', "Leave the household? If you're the only member, it will be closed.")
                 : tr('ترک خانوار؟', 'Leave the household?'),
             )
           )

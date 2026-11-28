@@ -9,7 +9,7 @@ import { usePrefs } from '../prefs'
 import { tr } from '../lib/i18n'
 import type { Stock, View } from '../lib/types'
 
-/** چند قلم اول را روی سه طبقهٔ یخچال میچیند. */
+/** چند قلم اول را روی سه طبقهٔ یخچال می‌چیند. */
 function shelves(stocks: Stock[]): Stock[][] {
   const rows: Stock[][] = [[], [], []]
   const busy = stocks.slice(0, 11)
@@ -60,7 +60,7 @@ export function HomeView({ who, onOpen }: { who: string; onOpen: (view: View) =>
         </h1>
         <p className="sub lead">
           {tr(
-            'یخچال را نگاه کن؛ چه داری، چه زود تمام میشود، و امروز چه میشود پخت.',
+            'یخچال را نگاه کن؛ چه داری، چه زود تمام می‌شود، و امروز چه می‌شود پخت.',
             "Check the fridge: what you have, what's running out, and what you can cook today.",
           )}
         </p>
@@ -130,7 +130,7 @@ export function HomeView({ who, onOpen }: { who: string; onOpen: (view: View) =>
               <p className="quiet">
                 {stocks.length === 0
                   ? tr('یخچال خالی است — با عکس محصول شروع کن.', 'The fridge is empty — start with a product photo.')
-                  : tr('در یخچال باز است — همهچیز سر جایش.', 'The fridge door is open — everything in its place.')}
+                  : tr('در یخچال باز است — همه‌چیز سر جایش.', 'The fridge door is open — everything in its place.')}
               </p>
               <button type="button" className="text-action" onClick={() => onOpen({ name: 'pantry' })}>
                 {tr('فهرست کامل', 'Full list')}
@@ -206,7 +206,7 @@ export function HomeView({ who, onOpen }: { who: string; onOpen: (view: View) =>
 
           {prefs.showLowStock && low.length > 0 ? (
             <section className="block">
-              <BlockHead title={tr('زود تمام میشود', 'Running low')} action={tr('یخچال', 'Fridge')} onAction={() => onOpen({ name: 'pantry' })} />
+              <BlockHead title={tr('زود تمام می‌شود', 'Running low')} action={tr('یخچال', 'Fridge')} onAction={() => onOpen({ name: 'pantry' })} />
               <div className="b-card wide">
                 <div className="b-runway">
                   {low.map((stock) => {
@@ -228,7 +228,7 @@ export function HomeView({ who, onOpen }: { who: string; onOpen: (view: View) =>
 
           {next.length > 0 ? (
             <section className="block">
-              <BlockHead title={tr('بعدیها', 'Up next')} action={tr('همه', 'All')} onAction={() => onOpen({ name: 'recipes' })} />
+              <BlockHead title={tr('بعدی‌ها', 'Up next')} action={tr('همه', 'All')} onAction={() => onOpen({ name: 'recipes' })} />
               <div className="rail">
                 {next.map((recipe) => (
                   <button
@@ -258,7 +258,7 @@ export function HomeView({ who, onOpen }: { who: string; onOpen: (view: View) =>
             <BlockHead title={tr('لیست خرید', 'Shopping list')} action={tr('سبد', 'Basket')} onAction={() => onOpen({ name: 'shopping' })} />
             {lines.length === 0 ? (
               <p className="quiet">
-                {tr('کسری نیست. سبد بعد از پخت خودش پر میشود.', 'Nothing missing. The basket fills itself after you cook.')}
+                {tr('کسری نیست. سبد بعد از پخت خودش پر می‌شود.', 'Nothing missing. The basket fills itself after you cook.')}
               </p>
             ) : (
               <div className="peek-list">

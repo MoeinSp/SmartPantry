@@ -116,7 +116,7 @@ export function RecipeDetailView({ id, onOpen }: { id: number; onOpen: (view: Vi
             <div className="rx-hero-actions">
               <IconButton
                 icon={IconHeart}
-                label={recipe.is_favorite ? tr('حذف از علاقهمندیها', 'Remove from favorites') : tr('افزودن به علاقهمندیها', 'Add to favorites')}
+                label={recipe.is_favorite ? tr('حذف از علاقه‌مندی‌ها', 'Remove from favorites') : tr('افزودن به علاقه‌مندی‌ها', 'Add to favorites')}
                 tone={recipe.is_favorite ? 'accent' : undefined}
                 aria-pressed={recipe.is_favorite}
                 onClick={() => setMeta({ is_favorite: !recipe.is_favorite })}
@@ -150,7 +150,7 @@ export function RecipeDetailView({ id, onOpen }: { id: number; onOpen: (view: Vi
 
           <div className="facts">
             <div>
-              <span>{tr('آمادهسازی', 'Prep')}</span>
+              <span>{tr('آماده‌سازی', 'Prep')}</span>
               <b>{tr(`${toman(recipe.prep_time_min)} دقیقه`, `${toman(recipe.prep_time_min)} min`)}</b>
             </div>
             <div>
@@ -228,7 +228,7 @@ export function RecipeDetailView({ id, onOpen }: { id: number; onOpen: (view: Vi
               <Button tone="ghost" block className="rx-missing" disabled={actions.addMissing.isPending} onClick={addMissing}>
                 <IconBag size={16} />{' '}
                 {tr(
-                  `${toman(missing.length)} قلم کموکسر به سبد خرید`,
+                  `${toman(missing.length)} قلم کم‌و‌کسر به سبد خرید`,
                   `Add ${toman(missing.length)} missing ${missing.length === 1 ? 'item' : 'items'} to the shopping list`,
                 )}
               </Button>
@@ -287,13 +287,13 @@ export function RecipeDetailView({ id, onOpen }: { id: number; onOpen: (view: Vi
             </Button>
             <p className="cook-note" style={{ marginTop: 10 }}>
               {canCook
-                ? tr('اول مواد نزدیک به انقضا مصرف میشود؛ تا ۲۴ ساعت میتوانی پخت را برگردانی.', 'Items closest to expiry are used first; you can undo cooking within 24 hours.')
-                : tr('تا مواد لازم به اندازهٔ دستور نباشد، پخت ثبت نمیشود.', 'Cooking cannot be recorded until you have enough of every ingredient.')}
+                ? tr('اول مواد نزدیک به انقضا مصرف می‌شود؛ تا ۲۴ ساعت می‌توانی پخت را برگردانی.', 'Items closest to expiry are used first; you can undo cooking within 24 hours.')
+                : tr('تا مواد لازم به اندازهٔ دستور نباشد، پخت ثبت نمی‌شود.', 'Cooking cannot be recorded until you have enough of every ingredient.')}
             </p>
           </div>
 
           <BottomSheet open={previewOpen} onClose={() => setPreviewOpen(false)} title={tr('پیش از پخت', 'Before cooking')}>
-            <QueryState queries={[previewQuery]} rows={3} errorBody={tr('پیشنمایش را نتوانستیم بخوانیم.', 'We could not load the preview.')} />
+            <QueryState queries={[previewQuery]} rows={3} errorBody={tr('پیش‌نمایش را نتوانستیم بخوانیم.', 'We could not load the preview.')} />
             {previewQuery.data ? (
               <>
                 <ul className="rx-preview">
@@ -302,7 +302,7 @@ export function RecipeDetailView({ id, onOpen }: { id: number; onOpen: (view: Vi
                       <strong>{line.name_fa}</strong>
                       <small>
                         {line.status === 'skipped'
-                          ? tr('اختیاری؛ کم نمیشود', 'Optional; not deducted')
+                          ? tr('اختیاری؛ کم نمی‌شود', 'Optional; not deducted')
                           : `${toman(line.have)} → ${toman(line.after)} ${unitLabel[line.unit] ?? line.unit}`}
                       </small>
                       <em>
@@ -334,7 +334,7 @@ export function RecipeDetailView({ id, onOpen }: { id: number; onOpen: (view: Vi
               </>
             }
           >
-            {tr(`«${recipe.title}» و امتیاز و یادداشتش پاک میشود.`, `“${recipe.title}” and its rating and note will be deleted.`)}
+            {tr(`«${recipe.title}» و امتیاز و یادداشتش پاک می‌شود.`, `“${recipe.title}” and its rating and note will be deleted.`)}
           </Dialog>
         </>
       ) : null}

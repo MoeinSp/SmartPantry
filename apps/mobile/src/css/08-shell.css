@@ -36,11 +36,24 @@
 /* ---------- pull to refresh ---------- */
 
 .ptr {
+  position: absolute;
+  top: 0;
+  inset-inline: 0;
+  z-index: 13;
   display: grid;
   place-items: center;
-  overflow: hidden;
+  height: 44px;
+  pointer-events: none;
   color: var(--accent-deep);
-  transition: height 0.18s var(--ease);
+  will-change: transform;
+}
+
+.ptr svg {
+  box-sizing: content-box;
+  padding: 9px;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: var(--sh-2);
 }
 
 .ptr[data-refreshing] svg { animation: spin 0.9s linear infinite; }
@@ -98,7 +111,6 @@
 @media (prefers-reduced-motion: reduce) {
   .spin,
   .ptr[data-refreshing] svg { animation: none; }
-  .ptr { transition: none; }
 }
 
 /* ---------- home: shortcuts and expiry ---------- */
@@ -163,7 +175,6 @@
     0 1px 0 var(--line) inset,
     0 12px 26px -14px rgb(46 28 14 / 34%),
     0 0 0 1px var(--line);
-  backdrop-filter: blur(18px) saturate(1.2);
 }
 
 :root[data-theme='dark'] .tabbar {
@@ -237,3 +248,136 @@
   font-variant-numeric: tabular-nums;
 }
 
+
+/* ---------- screens ---------- */
+
+/*
+ * Tab screens stay mounted; the inactive ones are skipped by the renderer but
+ * keep their layout, so a tab switch is a cheap show. Deeper screens slide in.
+ */
+.stage[data-inactive] {
+  content-visibility: hidden;
+  /* takes no room while hidden */
+  height: 0;
+  overflow: hidden;
+}
+
+/* Laid out once in the background (invisible, out of flow) right after it mounts. */
+.stage[data-inactive][data-warm] {
+  content-visibility: visible;
+  position: absolute;
+  inset-inline: var(--pad);
+  top: 0;
+  height: auto;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.stage-deep[data-enter] { animation: stage-forward .18s var(--ease) both; }
+.stage-deep[data-enter='back'] { animation-name: stage-back; }
+
+/* Forward moves toward the reading end: leftwards in RTL, rightwards in LTR. */
+@keyframes stage-forward {
+  from { opacity: 0; transform: translate3d(-18px, 0, 0); }
+}
+@keyframes stage-back {
+  from { opacity: 0; transform: translate3d(18px, 0, 0); }
+}
+:root[dir='ltr'] .stage-deep[data-enter] { animation-name: stage-forward-ltr; }
+:root[dir='ltr'] .stage-deep[data-enter='back'] { animation-name: stage-back-ltr; }
+@keyframes stage-forward-ltr {
+  from { opacity: 0; transform: translate3d(18px, 0, 0); }
+}
+@keyframes stage-back-ltr {
+  from { opacity: 0; transform: translate3d(-18px, 0, 0); }
+}
+
+/* ---------- settings drawer ---------- */
+
+/* The strip on the reading-start edge that starts the open gesture (touch screens only). */
+.drawer-edge {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  inset-inline-start: 0;
+  z-index: 30;
+  display: none;
+  touch-action: none;
+}
+
+@media (pointer: coarse) {
+  .drawer-edge { display: block; }
+}
+
+.drawer {
+  position: absolute;
+  inset: 0;
+  z-index: 45;
+  pointer-events: none;
+  visibility: hidden;
+  /* stay visible until the closing slide has finished */
+  transition: visibility 0s linear .3s;
+}
+
+.drawer[data-state='open'],
+.drawer[data-state='drag'] {
+  pointer-events: auto;
+  visibility: visible;
+  transition: none;
+}
+
+.drawer-scrim {
+  position: absolute;
+  inset: 0;
+  background: rgb(8 10 12 / 48%);
+  opacity: 0;
+  transition: opacity .28s var(--ease);
+}
+
+.drawer[data-state='open'] .drawer-scrim { opacity: 1; }
+
+.drawer-panel {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  inset-inline-start: 0;
+  width: min(88%, 380px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  scrollbar-width: none;
+  padding:
+    max(14px, env(safe-area-inset-top))
+    var(--pad)
+    calc(24px + env(safe-area-inset-bottom));
+  background: var(--bg);
+  box-shadow: 0 0 0 1px var(--line), 0 0 48px rgb(0 0 0 / 22%);
+  transform: translate3d(100%, 0, 0);
+  transition: transform .3s cubic-bezier(.32, .72, 0, 1);
+  will-change: transform;
+  outline: none;
+}
+
+:root[dir='ltr'] .drawer-panel { transform: translate3d(-100%, 0, 0); }
+
+.drawer-panel::-webkit-scrollbar { width: 0; }
+
+.drawer[data-state='open'] .drawer-panel { transform: none; }
+
+.drawer[data-state='drag'] .drawer-panel,
+.drawer[data-state='drag'] .drawer-scrim { transition: none; }
+
+.drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0 14px;
+}
+
+.drawer-head h1 { font-size: calc(24px * var(--t)); }
+
+@media (prefers-reduced-motion: reduce) {
+  .stage-deep[data-enter] { animation: none; }
+  .drawer-panel, .drawer-scrim { transition-duration: .001ms; }
+}

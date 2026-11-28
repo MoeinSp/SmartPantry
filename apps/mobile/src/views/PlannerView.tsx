@@ -150,7 +150,7 @@ export function PlannerView({ onOpen }: { onOpen: (view: View) => void }) {
                           )}
                         </small>
                       </button>
-                      <IconButton icon={IconMove} label={tr(`جابهجا کردن ${entry.title}`, `Move ${entry.title}`)} onClick={() => setSheet({ kind: 'move', entry })} />
+                      <IconButton icon={IconMove} label={tr(`جابه‌جا کردن ${entry.title}`, `Move ${entry.title}`)} onClick={() => setSheet({ kind: 'move', entry })} />
                       <IconButton icon={IconTrash} label={tr(`برداشتن ${entry.title}`, `Remove ${entry.title}`)} onClick={() => remove(entry)} />
                     </li>
                   ))}
@@ -261,7 +261,7 @@ function MoveSheet({
   const [slot, setSlot] = useState<Slot>(isSlot(entry.slot) ? entry.slot : 'lunch')
   const [servings, setServings] = useState(entry.servings)
   return (
-    <BottomSheet open onClose={onClose} title={tr(`جابهجایی ${entry.title}`, `Move ${entry.title}`)}>
+    <BottomSheet open onClose={onClose} title={tr(`جابه‌جایی ${entry.title}`, `Move ${entry.title}`)}>
       <Select label={tr('روز', 'Day')} value={day} onChange={(event) => setDay(event.target.value)} options={days} />
       <Segment value={slot} options={slotOptions()} onChange={setSlot} label={tr('وعده', 'Meal')} />
       <NumberStepper value={servings} onChange={setServings} label={tr('نفر', 'Servings')} min={1} max={50} unit={tr('نفر', 'servings')} />
@@ -289,11 +289,11 @@ function AutofillSheet({
     <BottomSheet open onClose={onClose} title={tr('چیدن خودکار هفته', 'Auto-fill the week')}>
       <p className="sub">
         {tr(
-          'وعدههای خالی با دستورهایی پر میشوند که با موجودیات جور است. وعدههای فعلی دستنخورده میمانند.',
+          'وعده‌های خالی با دستورهایی پر می‌شوند که با موجودیات جور است. وعده‌های فعلی دست‌نخورده می‌مانند.',
           'Empty meals are filled with recipes that match your pantry. Existing meals stay as they are.',
         )}
       </p>
-      <div className="pl-slots" role="group" aria-label={tr('وعدهها', 'Meals')}>
+      <div className="pl-slots" role="group" aria-label={tr('وعده‌ها', 'Meals')}>
         {slots.map((slot) => (
           <button key={slot} type="button" aria-pressed={chosen.includes(slot)} onClick={() => toggle(slot)}>
             {slotLabel[slot]}

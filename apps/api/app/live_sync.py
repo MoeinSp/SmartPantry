@@ -28,7 +28,7 @@ _RULES: tuple[tuple[re.Pattern[str], str, str | None], ...] = tuple(
         (r"^/api/recipes", "recipes", "دستورهای خانوار را تغییر داد"),
         (r"^/api/pantry/cooks$", "pantry", "از موجودی مصرف کرد"),
         (r"^/api/pantry/batches/\d+/discard$", "pantry", "چیزی را دور ریخت"),
-        (r"^/api/pantry", "pantry", "موجودی را بهروز کرد"),
+        (r"^/api/pantry", "pantry", "موجودی را به‌روز کرد"),
         (r"^/api/shopping/lists/\d+/checkout|^/api/shopping/purchases", "shopping", "خرید را ثبت کرد"),
         (r"^/api/shopping", "shopping", "لیست خرید را تغییر داد"),
         (r"^/api/planner", "planner", "برنامهٔ هفته را تغییر داد"),

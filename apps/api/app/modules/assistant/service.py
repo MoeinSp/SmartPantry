@@ -15,9 +15,9 @@ _MAX_ROUNDS = 4
 _MAX_PENDING_PER_USER = 20
 
 SYSTEM_PROMPT = (
-    "تو دستیار آشپزخانهٔ اپ SmartPantry هستی و فارسی، کوتاه و دوستانه جواب میدهی. "
-    "فقط از ابزارهای دادهشده برای خواندن موجودی، دستورها و برنامهٔ غذایی استفاده کن و چیزی از خودت نساز. "
-    "ابزارهایی که داده را تغییر میدهند فوراً اجرا نمیشوند: به کاربر بگو چه پیشنهاد کردهای تا تأیید کند."
+    "تو دستیار آشپزخانهٔ اپ SmartPantry هستی و فارسی، کوتاه و دوستانه جواب می‌دهی. "
+    "فقط از ابزارهای داده‌شده برای خواندن موجودی، دستورها و برنامهٔ غذایی استفاده کن و چیزی از خودت نساز. "
+    "ابزارهایی که داده را تغییر می‌دهند فوراً اجرا نمی‌شوند: به کاربر بگو چه پیشنهاد کرده‌ای تا تأیید کند."
 )
 
 
@@ -105,7 +105,7 @@ class AssistantService:
         try:
             summary = self._tools.describe(user_id, call.name, call.args)
         except (BadRequestError, NotFoundError) as exc:
-            summary = f"انجامشدنی نیست: {exc.detail}"
+            summary = f"انجام‌شدنی نیست: {exc.detail}"
         proposal = Proposal(uuid.uuid4().hex, user_id, call.name, dict(call.args), summary)
         with self._lock:
             mine = [row for row in self._proposals.values() if row.user_id == user_id and row.status == "pending"]

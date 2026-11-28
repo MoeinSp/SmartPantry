@@ -57,14 +57,14 @@ export function NetworkBar() {
       {online ? (
         <>
           <IconRefresh size={13} className={syncing ? 'spin' : undefined} />
-          {tr(`در حال ارسال ${toman(String(waiting))} کار ذخیرهشده`, `Sending ${toman(String(waiting))} saved ${waiting === 1 ? 'change' : 'changes'}`)}
+          {tr(`در حال ارسال ${toman(String(waiting))} کار ذخیره‌شده`, `Sending ${toman(String(waiting))} saved ${waiting === 1 ? 'change' : 'changes'}`)}
         </>
       ) : (
         <>
           <span className="netbar-dot" aria-hidden="true" />
           {waiting > 0
             ? tr(`آفلاینی · ${toman(String(waiting))} کار در صف`, `Offline · ${toman(String(waiting))} queued`)
-            : tr('آفلاینی · آخرین دادهٔ ذخیرهشده را میبینی', 'Offline · showing the last saved data')}
+            : tr('آفلاینی · آخرین دادهٔ ذخیره‌شده را می‌بینی', 'Offline · showing the last saved data')}
         </>
       )}
     </div>

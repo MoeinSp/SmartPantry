@@ -71,7 +71,7 @@ export function bodyOf(form: Form): { body: RecipeInput } | { problem: string } 
     const body = step.body.trim()
     if (!body) continue
     const minutes = step.minutes.trim() ? Number(latinDigits(step.minutes)) : 0
-    if (!Number.isFinite(minutes) || minutes < 0) return { problem: tr('زمان گامها باید عدد باشد.', 'Step times must be numbers.') }
+    if (!Number.isFinite(minutes) || minutes < 0) return { problem: tr('زمان گام‌ها باید عدد باشد.', 'Step times must be numbers.') }
     steps.push({ body, timer_sec: minutes > 0 ? Math.round(minutes * 60) : null })
   }
   if (steps.length === 0) return { problem: tr('دست کم یک گام بنویس.', 'Write at least one step.') }

@@ -10,7 +10,7 @@ import { tr } from '../lib/i18n'
 
 const categories = Object.keys(categoryLabel)
 
-/** کاتالوگ مواد: صافی دسته، جستجو روی سرور، و بارگذاری صفحهبهصفحه هنگام اسکرول. */
+/** کاتالوگ مواد: صافی دسته، جستجو روی سرور، و بارگذاری صفحه‌به‌صفحه هنگام اسکرول. */
 export function IngredientsView() {
   const [category, setCategory] = useState('')
   const [query, setQuery] = useState('')
@@ -58,7 +58,7 @@ export function IngredientsView() {
         <input value={query} placeholder={tr('جستجوی ماده…', 'Search ingredients…')} onChange={(event) => setQuery(event.target.value)} />
       </label>
 
-      <div className="catalog-filter" role="group" aria-label={tr('دستهبندی', 'Category')}>
+      <div className="catalog-filter" role="group" aria-label={tr('دسته‌بندی', 'Category')}>
         <button type="button" aria-pressed={category === ''} onClick={() => setCategory('')}>
           {tr('همه', 'All')}
         </button>
@@ -75,11 +75,11 @@ export function IngredientsView() {
         <>
           {items.length === 0 ? (
             <EmptyState
-              title={tr('مادهای پیدا نشد', 'No ingredients found')}
+              title={tr('ماده‌ای پیدا نشد', 'No ingredients found')}
               body={
                 needle
                   ? tr('عبارت دیگری را امتحان کن.', 'Try a different search.')
-                  : tr('در این دسته هنوز مادهای ثبت نشده.', 'No ingredients in this category yet.')
+                  : tr('در این دسته هنوز ماده‌ای ثبت نشده.', 'No ingredients in this category yet.')
               }
             />
           ) : (

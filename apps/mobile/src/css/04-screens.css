@@ -353,7 +353,6 @@
   font-weight: 750;
   background: rgb(255 255 255 / 18%);
   color: color-mix(in oklab, var(--on-accent) 92%, transparent);
-  backdrop-filter: blur(4px);
 }
 
 .recipe-feature .ring::after { background: color-mix(in oklab, var(--accent) 20%, #fff); }

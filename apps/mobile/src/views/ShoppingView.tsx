@@ -92,7 +92,7 @@ export function ShoppingView({ onOpen }: { onOpen: (view: View) => void }) {
     toast.show({
       message:
         result.added === 0
-          ? tr('چیز تازهای کم نبود.', 'Nothing new was missing.')
+          ? tr('چیز تازه‌ای کم نبود.', 'Nothing new was missing.')
           : tr(`${toman(String(result.added))} قلم اضافه شد (${toman(String(result.low_stock))} از کمبود، ${toman(String(result.from_recipes))} از دستورها)`, `Added ${toman(String(result.added))} ${result.added === 1 ? 'item' : 'items'} (${toman(String(result.low_stock))} low stock, ${toman(String(result.from_recipes))} from recipes)`),
       tone: result.added === 0 ? 'info' : 'good',
     })
@@ -106,7 +106,7 @@ export function ShoppingView({ onOpen }: { onOpen: (view: View) => void }) {
     const outcome = await shareText(active.name, `${result.text}\n\n${link}`)
     void refresh()
     if (outcome === 'copied') toast.show({ message: tr('متن و لینک لیست کپی شد.', 'List text and link copied.'), tone: 'good' })
-    if (outcome === 'failed') setError(tr('اشتراکگذاری انجام نشد.', 'Sharing failed.'))
+    if (outcome === 'failed') setError(tr('اشتراک‌گذاری انجام نشد.', 'Sharing failed.'))
   }
 
   async function deleteList() {
@@ -131,11 +131,11 @@ export function ShoppingView({ onOpen }: { onOpen: (view: View) => void }) {
         </button>
       </div>
 
-      <QueryState queries={[listsQuery]} rows={4} errorBody={tr("لیستهای خرید را نتوانستیم بخوانیم.", 'Could not load shopping lists.')} />
+      <QueryState queries={[listsQuery]} rows={4} errorBody={tr("لیست‌های خرید را نتوانستیم بخوانیم.", 'Could not load shopping lists.')} />
 
       {active ? (
         <>
-          <div className="sh-lists" role="tablist" aria-label={tr("لیستهای خرید", 'Shopping lists')}>
+          <div className="sh-lists" role="tablist" aria-label={tr("لیست‌های خرید", 'Shopping lists')}>
             {lists.map((row) => (
               <button
                 key={row.list_id}
@@ -204,7 +204,7 @@ export function ShoppingView({ onOpen }: { onOpen: (view: View) => void }) {
               </span>
               <span>
                 <strong>{tr('عکس رسید', 'Receipt photo')}</strong>
-                <small>{tr('خریدهای رسید را یکجا به یخچال اضافه میکند', 'Adds everything on the receipt to the pantry at once')}</small>
+                <small>{tr('خریدهای رسید را یکجا به یخچال اضافه می‌کند', 'Adds everything on the receipt to the pantry at once')}</small>
               </span>
             </CaptureButton>
           </div>
@@ -323,7 +323,7 @@ function ListBody({
     return (
       <EmptyState
         title={tr("این لیست خالی است", 'This list is empty')}
-        body={tr("قلم اضافه کن، یا «پر کن از کمبودها» را بزن تا موجودی کم و دستورهای برنامهریزیشده بیایند.", 'Add an item, or tap "Fill from low stock" to bring in low stock and planned recipes.')}
+        body={tr("قلم اضافه کن، یا «پر کن از کمبودها» را بزن تا موجودی کم و دستورهای برنامه‌ریزی‌شده بیایند.", 'Add an item, or tap "Fill from low stock" to bring in low stock and planned recipes.')}
       />
     )
   }
@@ -411,7 +411,7 @@ function ListBody({
         )}
         <span className="sh-footer-actions">
           <button type="button" className="btn btn-ghost" onClick={onStores}>
-            <IconStore size={14} /> {tr('فروشگاهها', 'Stores')}
+            <IconStore size={14} /> {tr('فروشگاه‌ها', 'Stores')}
           </button>
           <button type="button" className="btn btn-accent" disabled={checked.length === 0} onClick={onCheckout}>
             {tr('ثبت خرید', 'Check out')} {checked.length > 0 ? `(${toman(String(checked.length))})` : ''}
@@ -419,7 +419,7 @@ function ListBody({
         </span>
       </div>
       <p className="shop-note">
-        <IconCheck size={12} /> {tr('قلمهای تیکخورده را با «ثبت خرید» به موجودی ببر؛ قیمتی که پرداختی در تاریخچه میماند.', 'Use "Check out" to move checked items into the pantry; the prices you paid stay in the history.')}
+        <IconCheck size={12} /> {tr('قلم‌های تیک‌خورده را با «ثبت خرید» به موجودی ببر؛ قیمتی که پرداختی در تاریخچه می‌ماند.', 'Use "Check out" to move checked items into the pantry; the prices you paid stay in the history.')}
       </p>
     </>
   )
@@ -536,7 +536,7 @@ function PlanSheet({ open, onClose, list }: { open: boolean; onClose: () => void
   }
 
   return (
-    <BottomSheet open={open} onClose={onClose} title={tr("برنامهریزی دستور", 'Plan a recipe')}>
+    <BottomSheet open={open} onClose={onClose} title={tr("برنامه‌ریزی دستور", 'Plan a recipe')}>
       <div className="rx-sheet">
         <NumberStepper label={tr("چند نفر", 'Servings')} value={servings} onChange={setServings} min={1} max={50} />
         {error ? <Status>{error}</Status> : null}
@@ -568,10 +568,10 @@ function StoresSheet({ open, onClose, listId }: { open: boolean; onClose: () => 
   const rows = baskets.data ?? []
   const best = rows[0]
   return (
-    <BottomSheet open={open} onClose={onClose} title={tr("مقایسهٔ فروشگاهها", 'Compare stores')}>
-      <QueryState queries={[baskets]} rows={3} errorBody={tr("قیمت فروشگاهها خوانده نشد.", 'Could not load store prices.')} />
+    <BottomSheet open={open} onClose={onClose} title={tr("مقایسهٔ فروشگاه‌ها", 'Compare stores')}>
+      <QueryState queries={[baskets]} rows={3} errorBody={tr("قیمت فروشگاه‌ها خوانده نشد.", 'Could not load store prices.')} />
       {baskets.data && rows.length === 0 ? (
-        <p className="sub">{tr('هیچ فروشگاهی همهٔ قلمهای باز این لیست را ندارد.', 'No store carries every open item on this list.')}</p>
+        <p className="sub">{tr('هیچ فروشگاهی همهٔ قلم‌های باز این لیست را ندارد.', 'No store carries every open item on this list.')}</p>
       ) : null}
       <ul className="sh-stores">
         {rows.map((basket, index) => {
@@ -584,7 +584,7 @@ function StoresSheet({ open, onClose, listId }: { open: boolean; onClose: () => 
                 <strong>{basket.store_name}</strong>
                 <small>
                   {basket.chain_brand ?? tr('فروشگاه', 'Store')} · {toman(String(basket.available_items_count))} {tr('قلم', Number(basket.available_items_count) === 1 ? 'item' : 'items')}
-                  {index > 0 && extra > 0 ? tr(` · ${toman(String(extra))} گرانتر`, ` · ${toman(String(extra))} more`) : index === 0 ? tr(' · ارزانترین', ' · cheapest') : ''}
+                  {index > 0 && extra > 0 ? tr(` · ${toman(String(extra))} گران‌تر`, ` · ${toman(String(extra))} more`) : index === 0 ? tr(' · ارزان‌ترین', ' · cheapest') : ''}
                 </small>
               </span>
               <span className="price-lg">{toman(basket.total_basket_cost)}</span>
@@ -756,7 +756,7 @@ function BudgetSheet({ open, onClose }: { open: boolean; onClose: () => void }) 
                 </small>
               </>
             ) : (
-              <small>{tr('هنوز بودجهای تعیین نکردهای.', 'You have not set a budget yet.')}</small>
+              <small>{tr('هنوز بودجه‌ای تعیین نکرده‌ای.', 'You have not set a budget yet.')}</small>
             )}
           </div>
           <div className="sh-inline">
@@ -854,7 +854,7 @@ function PriceSheet({ ingredientId, onClose }: { ingredientId: number | null; on
           )}
           {data.store_prices.length > 0 ? (
             <>
-              <BlockHead title={tr("قیمت فروشگاهها", 'Store prices')} />
+              <BlockHead title={tr("قیمت فروشگاه‌ها", 'Store prices')} />
               <ul className="sh-cats">
                 {data.store_prices.map((quote) => (
                   <li key={quote.store_id}>

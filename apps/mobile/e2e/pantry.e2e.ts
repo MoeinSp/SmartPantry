@@ -18,7 +18,7 @@ test('add a batch, throw the soonest one away, and the ledger still matches the 
   await page.getByLabel(/^Quantity/).fill('5')
   await page.getByLabel('Expiry date').fill(isoDay(2))
   await page.getByRole('button', { name: 'Save' }).click()
-  await expect(page.getByText('Added to stock')).toBeVisible()
+  await expect(page.getByText('Added to stock', { exact: true })).toBeVisible()
   await expect(batches).toHaveCount(2)
   expect(await stockOf(request, me, ING.onion)).toBe(8)
 

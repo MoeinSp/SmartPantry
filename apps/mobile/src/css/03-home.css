@@ -17,7 +17,6 @@
   margin: 0 calc(var(--pad) * -1);
   padding-inline: var(--pad);
   background: linear-gradient(180deg, var(--paper) 12%, color-mix(in oklab, var(--paper) 82%, transparent) 66%, transparent);
-  backdrop-filter: blur(9px);
 }
 
 .topbar .brand { color: var(--accent-deep); }

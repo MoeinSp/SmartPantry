@@ -104,7 +104,7 @@ export function AssistantView({ onOpen }: { onOpen: (view: View) => void }) {
           <h1>{tr('دستیار آشپزخانه', 'Kitchen assistant')}</h1>
           <p className="sub">
             {info?.model === 'llm' ? tr('با هوش مصنوعی', 'AI-powered') : tr('حالت آفلاین', 'Offline mode')} ·{' '}
-            {tr('هر تغییری اول از تو تأیید میگیرد', 'every change needs your approval first')}
+            {tr('هر تغییری اول از تو تأیید می‌گیرد', 'every change needs your approval first')}
           </p>
         </div>
       </div>
@@ -112,7 +112,7 @@ export function AssistantView({ onOpen }: { onOpen: (view: View) => void }) {
       <div className="as-thread" aria-live="polite">
         {turns.length === 0 ? (
           <div className="as-starters">
-            <p className="sub">{tr('میتوانی بپرسی:', 'You can ask:')}</p>
+            <p className="sub">{tr('می‌توانی بپرسی:', 'You can ask:')}</p>
             {starters().map((starter) => (
               <button key={starter} type="button" className="as-starter" onClick={() => void send(starter)}>
                 <IconSparkle size={14} />

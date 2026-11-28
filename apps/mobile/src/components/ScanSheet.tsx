@@ -94,7 +94,7 @@ export function ScanSheet({ open, onClose, onFound }: { open: boolean; onClose: 
           <p className="sub">
             {tr('بارکد', 'Barcode')} <bdi>{step.code}</bdi>{' '}
             {tr(
-              'هنوز شناخته نشده. مادهاش را انتخاب کن تا دفعهٔ بعد خودکار پیدا شود.',
+              'هنوز شناخته نشده. ماده‌اش را انتخاب کن تا دفعهٔ بعد خودکار پیدا شود.',
               "isn't known yet. Pick its ingredient so it's found automatically next time.",
             )}
           </p>

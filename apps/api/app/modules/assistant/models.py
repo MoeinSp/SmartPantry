@@ -103,7 +103,7 @@ class RuleChatModel:
         call = _intent(text, names)
         if call is None:
             return ModelReply(
-                text="میتوانم پیشنهاد بدهم با موجودیات چه بپزی، برنامهٔ غذایی هفته را بچینم، "
+                text="می‌توانم پیشنهاد بدهم با موجودیات چه بپزی، برنامهٔ غذایی هفته را بچینم، "
                 "یا برای مهمانی لیست خرید بسازم. مثلاً بنویس «برای ۸ نفر مهمانی لیست خرید بساز»."
             )
         return ModelReply(text="", calls=(call,))
@@ -144,7 +144,7 @@ def _summarise(messages: list[dict[str, Any]]) -> str:
             if not rows:
                 return "با موجودی فعلی دستور مناسبی پیدا نکردم."
             lines = [f"• {row['title']} ({row['match']}٪ مواد را داری)" for row in rows]
-            return "با موجودیات اینها را میتوانی بپزی:\n" + "\n".join(lines)
+            return "با موجودیات این‌ها را می‌توانی بپزی:\n" + "\n".join(lines)
         if "stocks" in result:
             rows = result["stocks"]
             if not rows:

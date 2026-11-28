@@ -73,7 +73,6 @@
   place-items: center;
   padding: 22px;
   background: rgb(12 9 7 / 62%);
-  backdrop-filter: blur(6px);
   animation: rise .3s var(--ease) both;
 }
 

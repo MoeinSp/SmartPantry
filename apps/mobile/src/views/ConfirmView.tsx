@@ -153,7 +153,7 @@ export function ConfirmView({ purpose, photoId, initialDrafts, note, onOpen }: P
         tap('success')
         toast.show({ message: label.sent, tone: 'good' })
       } else {
-        toast.show({ message: tr('آفلاینی؛ با وصل شدن اینترنت ثبت میشود.', 'You\'re offline; it will be saved once you reconnect.'), tone: 'warn' })
+        toast.show({ message: tr('آفلاینی؛ با وصل شدن اینترنت ثبت می‌شود.', 'You\'re offline; it will be saved once you reconnect.'), tone: 'warn' })
       }
       onOpen(label.done)
     } catch (caught) {
@@ -271,7 +271,7 @@ export function ConfirmView({ purpose, photoId, initialDrafts, note, onOpen }: P
         })}
       </ul>
 
-      {drafts.length === 0 ? <EmptyCard title={tr('چیزی خوانده نشد', 'Nothing was read')} body={tr('میتوانی قلمها را دستی اضافه کنی.', 'You can add items manually.')} /> : null}
+      {drafts.length === 0 ? <EmptyCard title={tr('چیزی خوانده نشد', 'Nothing was read')} body={tr('می‌توانی قلم‌ها را دستی اضافه کنی.', 'You can add items manually.')} /> : null}
 
       <div className="composer">
         <div className="composer-head">

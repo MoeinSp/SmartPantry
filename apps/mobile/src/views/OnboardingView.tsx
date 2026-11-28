@@ -15,13 +15,13 @@ import { tr } from '../lib/i18n'
 
 const slidesOf = () => [
   { title: tr('آشپزخانه در جیبت', 'Your kitchen in your pocket'), body: tr('موجودی یخچال، کابینت و فریزر یک جا؛ با تاریخ انقضا و هشدار کمبود.', 'Fridge, cupboard and freezer stock in one place, with expiry dates and low-stock alerts.') },
-  { title: tr('از موجودی به غذا', 'From stock to dinner'), body: tr('دستورهایی که با همین مواد پخته میشوند، و کسر خودکار بعد از پخت.', 'Recipes you can cook with what you have, and automatic deduction after cooking.') },
-  { title: tr('خرید هوشمند', 'Smart shopping'), body: tr('فهرست خرید از کمبودها و برنامهٔ هفته، با مقایسهٔ قیمت فروشگاهها.', 'A shopping list built from shortages and your weekly plan, with store price comparison.') },
-  { title: tr('با خانواده', 'Shared with family'), body: tr('اعضای خانوار همان موجودی و فهرست را میبینند و تغییرها فوراً میرسند.', 'Household members see the same stock and list, and changes sync instantly.') },
+  { title: tr('از موجودی به غذا', 'From stock to dinner'), body: tr('دستورهایی که با همین مواد پخته می‌شوند، و کسر خودکار بعد از پخت.', 'Recipes you can cook with what you have, and automatic deduction after cooking.') },
+  { title: tr('خرید هوشمند', 'Smart shopping'), body: tr('فهرست خرید از کمبودها و برنامهٔ هفته، با مقایسهٔ قیمت فروشگاه‌ها.', 'A shopping list built from shortages and your weekly plan, with store price comparison.') },
+  { title: tr('با خانواده', 'Shared with family'), body: tr('اعضای خانوار همان موجودی و فهرست را می‌بینند و تغییرها فوراً می‌رسند.', 'Household members see the same stock and list, and changes sync instantly.') },
 ]
 
 const dietOptions = (): { id: Diet; label: string }[] => [
-  { id: 'vegetarian', label: tr('گیاهخوار', 'Vegetarian') },
+  { id: 'vegetarian', label: tr('گیاه‌خوار', 'Vegetarian') },
   { id: 'vegan', label: tr('وگان', 'Vegan') },
   { id: 'gluten', label: tr('بدون گلوتن', 'Gluten-free') },
   { id: 'lactose', label: tr('بدون لاکتوز', 'Lactose-free') },
@@ -157,9 +157,9 @@ function DietStep({ onNext }: { onNext: () => void }) {
 
   return (
     <section className="onboarding-card">
-      <h1>{tr('رژیم و حساسیتها', 'Diets and allergies')}</h1>
-      <p>{tr('دستورها و پیشنهادهای دستیار بر همین اساس فیلتر میشوند. بعداً هم در تنظیمات عوض میشود.', 'Recipes and assistant suggestions are filtered by these. You can change them later in Settings.')}</p>
-      <div className="choice" role="group" aria-label={tr('رژیم و حساسیتها', 'Diets and allergies')}>
+      <h1>{tr('رژیم و حساسیت‌ها', 'Diets and allergies')}</h1>
+      <p>{tr('دستورها و پیشنهادهای دستیار بر همین اساس فیلتر می‌شوند. بعداً هم در تنظیمات عوض می‌شود.', 'Recipes and assistant suggestions are filtered by these. You can change them later in Settings.')}</p>
+      <div className="choice" role="group" aria-label={tr('رژیم و حساسیت‌ها', 'Diets and allergies')}>
         {dietOptions().map((diet) => (
           <button key={diet.id} type="button" role="checkbox" aria-checked={diets.includes(diet.id)} onClick={() => toggle(diet.id)}>
             {diet.label}

@@ -165,7 +165,7 @@ class PlannerService:
             day=row.day,
             slot=row.slot,
             recipe_id=row.recipe_id,
-            title=brief.title if brief else "دستور حذفشده",
+            title=brief.title if brief else "دستور حذف‌شده",
             servings=row.servings,
             minutes=brief.minutes if brief else 0,
         )

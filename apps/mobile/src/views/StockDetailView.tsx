@@ -28,7 +28,7 @@ function expiryText(batch: Batch): string {
     const past = -batch.days_left
     return tr(`${toman(past)} روز از انقضا گذشته`, `Expired ${toman(past)} ${days(past)} ago`)
   }
-  if (batch.days_left === 0) return tr('امروز منقضی میشود', 'Expires today')
+  if (batch.days_left === 0) return tr('امروز منقضی می‌شود', 'Expires today')
   return tr(`${toman(batch.days_left)} روز مانده`, `${toman(batch.days_left)} ${days(batch.days_left)} left`)
 }
 
@@ -130,7 +130,7 @@ export function StockDetailView({ id }: { id: number; onOpen: (view: View) => vo
             id: sheet.batch.batch_id,
             patch: { location_id: Number(target), qty: qty === sheet.batch.quantity ? null : qty },
           }),
-        tr('جابهجا شد', 'Moved'),
+        tr('جابه‌جا شد', 'Moved'),
       )
     } else {
       void run(
@@ -171,7 +171,7 @@ export function StockDetailView({ id }: { id: number; onOpen: (view: View) => vo
 
       {batchesQuery.data && locationsQuery.data ? (
         <section className="block">
-          <BlockHead title={tr('بچها (اول آنچه زودتر منقضی میشود)', 'Batches (soonest to expire first)')} />
+          <BlockHead title={tr('بچ‌ها (اول آنچه زودتر منقضی می‌شود)', 'Batches (soonest to expire first)')} />
           {batches.length === 0 ? (
             <EmptyState title={tr('چیزی نمانده', 'None left')} body={tr('یک بچ تازه اضافه کن.', 'Add a new batch.')} />
           ) : (
@@ -238,7 +238,7 @@ export function StockDetailView({ id }: { id: number; onOpen: (view: View) => vo
           {sheet?.kind === 'discard' ? (
             <p className="sub">
               {tr(
-                `${toman(sheet.batch.quantity)} ${unit} از ${locationName(locations, sheet.batch.location_id)} دور ریخته میشود.`,
+                `${toman(sheet.batch.quantity)} ${unit} از ${locationName(locations, sheet.batch.location_id)} دور ریخته می‌شود.`,
                 `${toman(sheet.batch.quantity)} ${unit} from ${locationName(locations, sheet.batch.location_id)} will be discarded.`,
               )}
             </p>

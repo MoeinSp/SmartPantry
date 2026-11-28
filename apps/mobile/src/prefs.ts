@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { setLanguage, tr } from './lib/i18n'
 
 export type ThemeChoice = 'light' | 'dark' | 'system'
-export type AppStyle = 'classic' | 'bloom'
+/** 'modern' is the default look; 'bloom' is the gradient style. (The old 'classic' style was retired in 1.5 and maps to 'modern'.) */
+export type AppStyle = 'modern' | 'bloom'
 export type AccentChoice = 'pomegranate' | 'basil' | 'saffron' | 'plum'
 export type DigitStyle = 'fa' | 'latn'
 export type TypeScale = 'normal' | 'large' | 'huge'
@@ -60,7 +61,7 @@ const KEY = 'smartpantry.prefs'
 
 export const defaultPrefs: Prefs = {
   theme: 'light',
-  style: 'classic',
+  style: 'modern',
   accent: 'pomegranate',
   digits: 'fa',
   scale: 'normal',
@@ -116,12 +117,17 @@ export const accents: { id: AccentChoice; label: string }[] = [
   accent('plum', 'آلوچه', 'Plum'),
 ]
 
+/** Values saved by older versions, brought up to date. */
+function normalizePrefs(prefs: Prefs): Prefs {
+  return prefs.style === 'modern' || prefs.style === 'bloom' ? prefs : { ...prefs, style: 'modern' }
+}
+
 export function loadPrefs(): Prefs {
   try {
     const raw = localStorage.getItem(KEY)
     if (!raw) return defaultPrefs
     const parsed = JSON.parse(raw) as Partial<Prefs>
-    return { ...defaultPrefs, ...parsed }
+    return normalizePrefs({ ...defaultPrefs, ...parsed })
   } catch {
     return defaultPrefs
   }
@@ -187,6 +193,7 @@ export function knownPrefs(raw: Record<string, unknown>): Partial<Prefs> {
     const fits = Array.isArray(fallback) ? Array.isArray(value) : typeof value === typeof fallback && !Array.isArray(value)
     if (fits) out[key] = value
   }
+  if ('style' in out && out.style !== 'bloom') out.style = 'modern'
   return out as Partial<Prefs>
 }
 
@@ -208,7 +215,7 @@ export function applyPrefs(prefs: Prefs) {
   const root = document.documentElement
   const theme = prefs.theme === 'system' ? systemTheme() : prefs.theme
   root.dataset.theme = theme
-  root.dataset.style = prefs.style === 'bloom' ? 'bloom' : 'classic'
+  root.dataset.style = prefs.style === 'bloom' ? 'bloom' : 'modern'
   root.dataset.accent = prefs.accent
   root.dataset.scale = prefs.scale
   root.dataset.density = prefs.density

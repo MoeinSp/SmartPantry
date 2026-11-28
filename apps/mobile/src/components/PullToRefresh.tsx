@@ -1,6 +1,10 @@
 /*
  * Pull-to-refresh for the scrolling screen. Pull down from the top past the
  * threshold and let go to refetch. Touch only; the mouse never triggers it.
+ *
+ * The indicator is its own component, so the pull only re-renders this small
+ * piece (not the whole shell), and it moves with transform, so nothing below
+ * it is laid out again while the finger moves.
  */
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import { IconRefresh } from '../lib/icons'
@@ -29,7 +33,13 @@ export function usePullToRefresh(target: RefObject<HTMLElement | null>, onRefres
     function onMove(event: TouchEvent) {
       if (start.current === null) return
       const pulled = event.touches[0].clientY - start.current
-      setDistance(pulled > 0 ? Math.min(MAX, pulled * 0.5) : 0)
+      const next = pulled > 0 ? Math.min(MAX, pulled * 0.5) : 0
+      // Scrolling up from the top is not a pull; stop listening until the next touch.
+      if (next === 0 && latest.current.distance === 0) {
+        if (pulled < 0) start.current = null
+        return
+      }
+      setDistance(next)
     }
     function onEnd() {
       if (start.current === null) return
@@ -69,14 +79,20 @@ export function PullIndicator({ distance, refreshing, ready }: { distance: numbe
   return (
     <div
       className="ptr"
-      style={{ height: distance }}
+      style={{ transform: `translate3d(0, ${distance - 44}px, 0)`, opacity: Math.min(1, distance / THRESHOLD) }}
       data-refreshing={refreshing || undefined}
+      data-ready={ready || undefined}
       role={refreshing ? 'status' : undefined}
       aria-label={
-        refreshing ? tr('در حال تازهسازی', 'Refreshing') : ready ? tr('رها کن تا تازه شود', 'Release to refresh') : undefined
+        refreshing ? tr('در حال تازه‌سازی', 'Refreshing') : ready ? tr('رها کن تا تازه شود', 'Release to refresh') : undefined
       }
     >
       <IconRefresh size={18} style={{ transform: refreshing ? undefined : `rotate(${distance * 3}deg)` }} />
     </div>
   )
+}
+
+export function PullToRefresh({ target, onRefresh }: { target: RefObject<HTMLElement | null>; onRefresh: () => Promise<unknown> }) {
+  const pull = usePullToRefresh(target, onRefresh)
+  return <PullIndicator {...pull} />
 }

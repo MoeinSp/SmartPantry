@@ -17,7 +17,7 @@ from app.modules.shopping.service import ShoppingService
 from app.shared.errors import BadRequestError
 
 _SLOTS = {"type": "array", "items": {"type": "string", "enum": ["breakfast", "lunch", "dinner", "snack"]}}
-_SLOT_FA = {"breakfast": "صبحانه", "lunch": "ناهار", "dinner": "شام", "snack": "میانوعده"}
+_SLOT_FA = {"breakfast": "صبحانه", "lunch": "ناهار", "dinner": "شام", "snack": "میان‌وعده"}
 _PARTY_RECIPES = 3
 
 
@@ -71,7 +71,7 @@ class KitchenToolbox:
             ),
             ToolSpec(
                 "plan_week",
-                "وعدههای خالی هفتهٔ جاری را با دستورهای پیشنهادی پر میکند. نیاز به تأیید کاربر دارد.",
+                "وعده‌های خالی هفتهٔ جاری را با دستورهای پیشنهادی پر می‌کند. نیاز به تأیید کاربر دارد.",
                 {
                     "type": "object",
                     "properties": {"slots": _SLOTS, "servings": {"type": "integer", "minimum": 1, "maximum": 50}},
@@ -81,14 +81,14 @@ class KitchenToolbox:
             ),
             ToolSpec(
                 "week_to_shopping",
-                "از برنامهٔ هفتهٔ جاری یک لیست خرید هفتگی میسازد. نیاز به تأیید کاربر دارد.",
+                "از برنامهٔ هفتهٔ جاری یک لیست خرید هفتگی می‌سازد. نیاز به تأیید کاربر دارد.",
                 {"type": "object", "properties": {}},
                 writes=True,
                 label="لیست خرید هفته",
             ),
             ToolSpec(
                 "party_shopping_list",
-                "برای مهمانی با تعداد نفرات مشخص، چند دستور انتخاب و لیست خرید مهمانی میسازد. نیاز به تأیید کاربر دارد.",
+                "برای مهمانی با تعداد نفرات مشخص، چند دستور انتخاب و لیست خرید مهمانی می‌سازد. نیاز به تأیید کاربر دارد.",
                 {
                     "type": "object",
                     "properties": {
@@ -147,7 +147,7 @@ class KitchenToolbox:
             slots = "، ".join(_SLOT_FA[slot] for slot in _slots(args.get("slots")))
             servings = _int(args.get("servings"), 2, 1, 50)
             start = week_start(_today())
-            return f"وعدههای خالی هفتهٔ {jalali_label(start)} ({slots}) برای {servings} نفر با دستورهای پیشنهادی پر شود"
+            return f"وعده‌های خالی هفتهٔ {jalali_label(start)} ({slots}) برای {servings} نفر با دستورهای پیشنهادی پر شود"
         if name == "week_to_shopping":
             week = self._planner.week(user_id)
             if week.meal_count == 0:

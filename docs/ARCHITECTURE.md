@@ -58,5 +58,7 @@ Migrations are hand-written SQL in `apps/api/db/*.sql`, run by Alembic revisions
 - `src/lib/api.ts` handles all HTTP: the bearer token, refresh, and errors.
 - `src/lib/queries.ts` holds the TanStack Query keys and hooks. `src/lib/outbox.ts` queues writes made while offline.
 - `src/prefs.ts` and `src/lib/prefsSync.ts` hold local preferences, which are synced to the server and versioned.
+- The four tab screens (Home, Pantry, Recipes, Shopping) stay mounted; inactive ones are hidden with `content-visibility: hidden`, so a tab switch is a show, not a mount. Deeper screens mount while current. Settings is a side drawer (`components/SettingsDrawer.tsx`) driven by the `/settings` route.
+- Styles: `modern` (default, `css/15-modern.css`) and `bloom` (`css/14-bloom.css`), both on top of the shared component CSS in `css/01–13`.
 - Gate and Home load eagerly; every other screen is split into its own chunk. CI fails if the entry chunk goes over 120 kB gzip or any other chunk over 60 kB (`npm run check:bundle`).
 - `src/lib/api-schema.d.ts` is generated from the backend's OpenAPI spec (`npm run gen:api`). CI fails if it is out of date.

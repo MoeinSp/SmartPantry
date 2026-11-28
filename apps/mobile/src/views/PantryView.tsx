@@ -116,7 +116,7 @@ export function PantryView({ onOpen }: { onOpen: (view: View) => void }) {
         note: null,
       })
       tap('success')
-      toast.show({ message: bulk === 'move' ? tr('جابهجا شد', 'Moved') : tr('دورریز ثبت شد', 'Waste recorded'), tone: 'good' })
+      toast.show({ message: bulk === 'move' ? tr('جابه‌جا شد', 'Moved') : tr('دورریز ثبت شد', 'Waste recorded'), tone: 'good' })
       setBulk(null)
       stopSelecting()
     } catch (failure) {
@@ -148,7 +148,7 @@ export function PantryView({ onOpen }: { onOpen: (view: View) => void }) {
           </span>
           <span>
             <strong>{tr('عکس محصول', 'Product photo')}</strong>
-            <small>{tr('بعد از تأیید به موجودی اضافه میشود', 'Added to stock once you confirm')}</small>
+            <small>{tr('بعد از تأیید به موجودی اضافه می‌شود', 'Added to stock once you confirm')}</small>
           </span>
         </CaptureButton>
         <CaptureButton purpose="cook" className="capture out" onOpen={onOpen}>
@@ -157,7 +157,7 @@ export function PantryView({ onOpen }: { onOpen: (view: View) => void }) {
           </span>
           <span>
             <strong>{tr('عکس پخت', 'Cooking photo')}</strong>
-            <small>{tr('مواد مصرفشده از موجودی کم میشود', 'Used ingredients are taken out of stock')}</small>
+            <small>{tr('مواد مصرف‌شده از موجودی کم می‌شود', 'Used ingredients are taken out of stock')}</small>
           </span>
         </CaptureButton>
       </div>
@@ -173,7 +173,7 @@ export function PantryView({ onOpen }: { onOpen: (view: View) => void }) {
         </Button>
         <Button tone="plain" onClick={() => onOpen({ name: 'locations' })}>
           <IconPin size={16} />
-          {tr('محلها', 'Locations')}
+          {tr('محل‌ها', 'Locations')}
         </Button>
       </div>
 
@@ -207,7 +207,7 @@ export function PantryView({ onOpen }: { onOpen: (view: View) => void }) {
           all.length === 0 ? (
             <EmptyState
               title={tr('موجودی خالی است', 'Your pantry is empty')}
-              body={tr('با عکس محصول یا اسکن بارکد اولین قلمها را اضافه کن.', 'Add your first items with a product photo or a barcode scan.')}
+              body={tr('با عکس محصول یا اسکن بارکد اولین قلم‌ها را اضافه کن.', 'Add your first items with a product photo or a barcode scan.')}
             />
           ) : (
             <EmptyState title={tr('چیزی پیدا نشد', 'Nothing found')} body={tr('فیلترها را عوض کن.', 'Try different filters.')} />
@@ -303,7 +303,7 @@ export function PantryView({ onOpen }: { onOpen: (view: View) => void }) {
         >
           <p className="sub">
             {tr(
-              `${toman(chosenBatches.length)} بچ از ${toman(selected.size)} قلم جابهجا میشود.`,
+              `${toman(chosenBatches.length)} بچ از ${toman(selected.size)} قلم جابه‌جا می‌شود.`,
               `${toman(chosenBatches.length)} ${chosenBatches.length === 1 ? 'batch' : 'batches'} from ${toman(selected.size)} ${items(selected.size)} will be moved.`,
             )}
           </p>
@@ -337,7 +337,7 @@ export function PantryView({ onOpen }: { onOpen: (view: View) => void }) {
       >
         <p>
           {tr(
-            `همهٔ موجودی ${toman(selected.size)} قلم انتخابشده به‌عنوان دورریز ثبت میشود.`,
+            `همهٔ موجودی ${toman(selected.size)} قلم انتخاب‌شده به‌عنوان دورریز ثبت می‌شود.`,
             `All stock of the ${toman(selected.size)} selected ${items(selected.size)} will be recorded as waste.`,
           )}
         </p>

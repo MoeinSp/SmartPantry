@@ -1,5 +1,5 @@
-import { Suspense, useEffect, useRef, useState } from 'react'
-import { LazyMotion, MotionConfig, m } from 'motion/react'
+import { memo, startTransition, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { LazyMotion, MotionConfig } from 'motion/react'
 import { useLocation, useNavigate } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { checkForUpdate, installRelease, lookForUpdate, type Release } from './update'
@@ -21,7 +21,8 @@ import { IconButton } from './components/controls'
 import { Dialog, ToastProvider } from './components/overlays'
 import { NetworkBar } from './components/NetworkBar'
 import { SearchSheet } from './components/SearchSheet'
-import { PullIndicator, usePullToRefresh } from './components/PullToRefresh'
+import { PullToRefresh } from './components/PullToRefresh'
+import { SettingsDrawer } from './components/SettingsDrawer'
 import { lazyView, preloadViews } from './lib/lazyView'
 import { tr } from './lib/i18n'
 
@@ -44,6 +45,13 @@ const GalleryView = lazyView(() => import('./views/GalleryView').then((m) => m.G
 const PlannerView = lazyView(() => import('./views/PlannerView').then((m) => m.PlannerView))
 const AssistantView = lazyView(() => import('./views/AssistantView').then((m) => m.AssistantView))
 
+type RootName = 'home' | 'pantry' | 'recipes' | 'shopping'
+const roots: readonly RootName[] = ['home', 'pantry', 'recipes', 'shopping']
+
+function isRoot(view: View): view is { name: RootName } {
+  return (roots as readonly string[]).includes(view.name)
+}
+
 function tabOf(view: View): Tab {
   if (['pantry', 'ingredients', 'stock', 'history', 'locations'].includes(view.name)) return 'pantry'
   if (['recipes', 'recipe', 'recipe-edit', 'cook'].includes(view.name)) return 'recipes'
@@ -52,7 +60,7 @@ function tabOf(view: View): Tab {
   return 'home'
 }
 
-/** کجا برمیگردیم وقتی فلش عقب را میزنند. */
+/** کجا برمی‌گردیم وقتی فلش عقب را می‌زنند. */
 function backTo(view: View): { label: string; go: View } | null {
   if (view.name === 'recipe') return { label: tr('دستورها', 'Recipes'), go: { name: 'recipes' } }
   if (view.name === 'recipe-edit')
@@ -95,15 +103,6 @@ function useMotionChoice(): MotionChoice {
   return choice
 }
 
-/*
- * Page transition. Going deeper the new screen slides in from the left
- * (forward in RTL); going back it comes from the right. Tab switches fade.
- */
-const stageMotion = {
-  enter: (dir: number) => ({ opacity: 0, x: dir === 0 ? 0 : dir > 0 ? -28 : 28, y: dir === 0 ? 8 : 0 }),
-  center: { opacity: 1, x: 0, y: 0 },
-}
-
 function UpdateOffer({
   release,
   busy,
@@ -121,7 +120,7 @@ function UpdateOffer({
     <Dialog
       open
       onClose={busy ? () => {} : onLater}
-      title={tr('بهروزرسانی آماده است', 'Update available')}
+      title={tr('به‌روزرسانی آماده است', 'Update available')}
       actions={
         <>
           <Button tone="plain" onClick={onLater} disabled={busy}>
@@ -222,6 +221,15 @@ function useView(): { view: View; setView: (next: View, replace?: boolean) => vo
   return { view, setView, goBack }
 }
 
+/** A callback whose identity never changes but which always runs the latest code. */
+function useStable<A extends unknown[], R>(run: (...args: A) => R): (...args: A) => R {
+  const ref = useRef(run)
+  useLayoutEffect(() => {
+    ref.current = run
+  })
+  return useCallback((...args: A) => ref.current(...args), [])
+}
+
 /** The account name, kept on the device so a cold start can show it before the network answers. */
 const WHO_KEY = 'smartpantry.who'
 
@@ -242,6 +250,99 @@ function writeWho(name: string) {
   }
 }
 
+function whenIdle(run: () => void): () => void {
+  const idle = (globalThis as { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number }).requestIdleCallback
+  if (idle) {
+    const id = idle(run, { timeout: 2000 })
+    return () => (globalThis as { cancelIdleCallback?: (id: number) => void }).cancelIdleCallback?.(id)
+  }
+  const id = setTimeout(run, 300)
+  return () => clearTimeout(id)
+}
+
+/*
+ * The four tab screens stay mounted once visited (and are mounted in the
+ * background after start-up), so switching tabs only flips which one is
+ * shown. memo() keeps them from re-rendering when the shell does.
+ */
+const RootScreen = memo(function RootScreen({ name, who, onOpen }: { name: RootName; who: string; onOpen: (view: View) => void }) {
+  if (name === 'home') return <HomeView who={who} onOpen={onOpen} />
+  if (name === 'pantry') return <PantryView onOpen={onOpen} />
+  if (name === 'recipes') return <RecipesView onOpen={onOpen} />
+  return <ShoppingView onOpen={onOpen} />
+})
+
+/** Every screen below the tabs: mounted while it is current, gone when left. */
+function DeepScreen({ view, onOpen, onReplace }: { view: View; onOpen: (view: View) => void; onReplace: (view: View) => void }) {
+  switch (view.name) {
+    case 'ingredients':
+      return <IngredientsView />
+    case 'stock':
+      return <StockDetailView id={view.id} onOpen={onOpen} />
+    case 'history':
+      return <HistoryView />
+    case 'locations':
+      return <LocationsView />
+    case 'recipe':
+      return <RecipeDetailView id={view.id} onOpen={onOpen} />
+    case 'recipe-edit':
+      return <RecipeEditView id={view.id} onOpen={onOpen} />
+    case 'cook':
+      return <CookingView id={view.id} servings={view.servings} onOpen={onOpen} />
+    case 'planner':
+      return <PlannerView onOpen={onOpen} />
+    case 'assistant':
+      return <AssistantView onOpen={onOpen} />
+    case 'gallery':
+      return <GalleryView />
+    case 'household':
+      return <HouseholdView initialCode={view.code} />
+    case 'confirm':
+      return <ConfirmView purpose={view.purpose} photoId={view.photoId} initialDrafts={view.drafts} note={view.note} onOpen={onReplace} />
+    default:
+      return null
+  }
+}
+
+const TabBar = memo(function TabBar({ tab, onSelect }: { tab: Tab; onSelect: (item: (typeof tabItems)[number]) => void }) {
+  // A touch switches on the way down (the finger is still on the glass);
+  // keyboard and mouse switch on click.
+  const touched = useRef(false)
+  return (
+    <nav className="tabbar" aria-label={tr('بخش‌ها', 'Sections')}>
+      {tabItems.map((item) => {
+        const Glyph = item.icon
+        const current = tab === item.id
+        return (
+          <button
+            key={item.id}
+            type="button"
+            className="tab"
+            aria-current={current ? 'page' : undefined}
+            onPointerDown={(event) => {
+              if (event.pointerType !== 'touch') return
+              touched.current = true
+              onSelect(item)
+            }}
+            onClick={() => {
+              if (touched.current) {
+                touched.current = false
+                return
+              }
+              onSelect(item)
+            }}
+          >
+            <span className="tab-icon">
+              <Glyph size={22} />
+            </span>
+            <span className="tab-label">{item.label}</span>
+          </button>
+        )
+      })}
+    </nav>
+  )
+})
+
 function Shell() {
   const client = useQueryClient()
   const navigate = useNavigate()
@@ -250,10 +351,10 @@ function Shell() {
   // A saved token opens the app at once, on cached data; the session is checked
   // in the background, and a token the server refuses signs out from there.
   const [session, setSession] = useState<'in' | 'out'>(() => (localStorage.getItem(TOKEN_KEY) ? 'in' : 'out'))
-  const setWho = (name: string) => {
+  const setWho = useStable((name: string) => {
     setWhoState(name)
     writeWho(name)
-  }
+  })
   const [release, setRelease] = useState<Release | null>(null)
   const [updateDismissed, setUpdateDismissed] = useState(false)
   const [installing, setInstalling] = useState(false)
@@ -261,18 +362,55 @@ function Shell() {
   const onboarded = usePrefs().onboarded
   const [searching, setSearching] = useState(false)
   const screen = useRef<HTMLDivElement>(null)
-  const handlers = useRef({ goBack, navigate, searching, closeSearch: () => setSearching(false) })
 
-  // Direction of the page transition, worked out when the screen changes.
-  const stage = stageKey(view)
-  // `moved` stays false until the first navigation, so the launch screen appears without a transition.
-  const [last, setLast] = useState({ stage, depth: depthOf(view), direction: 0, moved: false })
+  const drawerOpen = view.name === 'settings'
+  // Under the drawer stays whatever screen it was opened over (home on a cold /settings link).
+  const [base, setBase] = useState<View>(() => (drawerOpen ? { name: 'home' } : view))
+  if (!drawerOpen && (stageKey(base) !== stageKey(view) || pathOf(base) !== pathOf(view))) setBase(view)
+  const shown = drawerOpen ? base : view
+  const stage = stageKey(shown)
+
+  // Tab screens that have been mounted so far; the rest follow when the app is idle.
+  const [mounted, setMounted] = useState<ReadonlySet<RootName>>(() => new Set(isRoot(shown) ? [shown.name] : ['home']))
+  if (isRoot(shown) && !mounted.has(shown.name)) setMounted(new Set([...mounted, shown.name]))
+  // The tab being laid out invisibly in the background, so its first show is cheap too.
+  const [warming, setWarming] = useState<RootName | null>(null)
+  const [drawerReady, setDrawerReady] = useState(drawerOpen)
+  if (drawerOpen && !drawerReady) setDrawerReady(true)
+
+  // Direction of the deep-screen transition, worked out when the screen changes.
+  const [last, setLast] = useState({ stage, depth: depthOf(shown), direction: 0, moved: false })
   if (last.stage !== stage) {
-    setLast({ stage, depth: depthOf(view), direction: Math.sign(depthOf(view) - last.depth), moved: true })
+    setLast({ stage, depth: depthOf(shown), direction: Math.sign(depthOf(shown) - last.depth), moved: true })
   }
 
-  useEffect(() => {
-    handlers.current = { goBack, navigate, searching, closeSearch: () => setSearching(false) }
+  const open = useStable((next: View) => setView(next))
+  const replace = useStable((next: View) => setView(next, true))
+  const openSettings = useStable(() => {
+    if (view.name !== 'settings') setView({ name: 'settings' })
+  })
+  const closeSettings = useStable(() => {
+    if (view.name === 'settings') goBack()
+  })
+  const onBack = useStable(() => {
+    if (searching) {
+      setSearching(false)
+      return true
+    }
+    // An open drawer is a /settings entry in history, so going back closes it first.
+    return goBack()
+  })
+  const onUrl = useStable((url: string) => {
+    const path = pathFromUrl(url)
+    if (path) void navigate(path)
+  })
+  const selectTab = useStable((item: (typeof tabItems)[number]) => {
+    if (tabOf(shown) === item.id && shown.name === item.go.name && !drawerOpen) {
+      screen.current?.scrollTo({ top: 0, behavior: 'smooth' })
+      return
+    }
+    tap('light')
+    setView(item.go)
   })
 
   useEffect(() => {
@@ -295,23 +433,8 @@ function Shell() {
     }
   }, [])
 
-  useEffect(
-    () =>
-      setupNative({
-        onBack: () => {
-          if (handlers.current.searching) {
-            handlers.current.closeSearch()
-            return true
-          }
-          return handlers.current.goBack()
-        },
-        onUrl: (url) => {
-          const path = pathFromUrl(url)
-          if (path) void handlers.current.navigate(path)
-        },
-      }),
-    [],
-  )
+  // The drawer, then search, then history: the Android back button closes the top-most thing.
+  useEffect(() => setupNative({ onBack, onUrl }), [onBack, onUrl])
 
   useEffect(() => {
     hideSplash()
@@ -337,7 +460,7 @@ function Shell() {
     return () => {
       active = false
     }
-  }, [session, client])
+  }, [session, client, setWho])
 
   useEffect(() => {
     if (session !== 'in') return
@@ -351,11 +474,49 @@ function Shell() {
     }
   }, [session, client])
 
+  // After start-up, mount the other tabs (hidden) and the settings drawer one at a
+  // time while the app is idle, so their first visit is a plain show.
+  const signedIn = session === 'in' && onboarded
   useEffect(() => {
-    screen.current?.scrollTo(0, 0)
-  }, [stage])
+    if (!signedIn) return
+    let cancel = () => {}
+    const queue: Array<() => void> = [
+      ...roots.map((name) => () =>
+        startTransition(() => {
+          setMounted((current) => (current.has(name) ? current : new Set([...current, name])))
+          setWarming(name)
+        }),
+      ),
+      () =>
+        startTransition(() => {
+          setWarming(null)
+          setDrawerReady(true)
+        }),
+    ]
+    const next = () => {
+      const step = queue.shift()
+      if (!step) return
+      step()
+      cancel = whenIdle(next)
+    }
+    cancel = whenIdle(next)
+    return () => cancel()
+  }, [signedIn])
 
-  const pull = usePullToRefresh(screen, async () => {
+  // Each tab keeps its own scroll position; deeper screens open at the top.
+  const scrolls = useRef(new Map<string, number>())
+  const lastStage = useRef(stage)
+  useLayoutEffect(() => {
+    const node = screen.current
+    if (!node || lastStage.current === stage) return
+    lastStage.current = stage
+    node.scrollTop = isRoot(shown) ? (scrolls.current.get(stage) ?? 0) : 0
+  }, [stage, shown])
+  const rememberScroll = useStable(() => {
+    if (screen.current && isRoot(shown)) scrolls.current.set(lastStage.current, screen.current.scrollTop)
+  })
+
+  const refresh = useStable(async () => {
     await flush()
     await client.refetchQueries({ type: 'active' })
   })
@@ -375,7 +536,7 @@ function Shell() {
     setSession('in')
   }
 
-  function logout() {
+  const logout = useStable(() => {
     void endSession()
     forgetPrefsSync()
     void forget()
@@ -383,7 +544,18 @@ function Shell() {
     setView({ name: 'home' }, true)
     setUpdateDismissed(false)
     setSession('out')
-  }
+  })
+  const openGallery = useStable(() => setView({ name: 'gallery' }))
+  const openHousehold = useStable(() => setView({ name: 'household' }))
+  const askUpdate = useStable(async () => {
+    // Throws when the check fails, so Settings shows an error instead of "up to date".
+    const found = await checkForUpdate()
+    if (!found) return tr('همین نسخه آخر است.', 'You have the latest version.')
+    setInstallError('')
+    setRelease(found)
+    setUpdateDismissed(false)
+    return ''
+  })
 
   const updateOffer =
     release && !updateDismissed ? (
@@ -425,129 +597,102 @@ function Shell() {
     )
   }
 
-  const back = backTo(view)
-  const tab = tabOf(view)
+  const back = backTo(shown)
+  const tab = tabOf(shown)
+  const rootShown = isRoot(shown)
 
   return (
     <main>
       <NetworkBar />
-      <div className="screen" ref={screen}>
-        <PullIndicator {...pull} />
+      <div className="screen" ref={screen} onScroll={rootShown ? rememberScroll : undefined}>
+        <PullToRefresh target={screen} onRefresh={refresh} />
         <header className="topbar">
           {back ? (
             <button type="button" className="back head-back" onClick={() => goBack()}>
-              <IconChevronLeft size={14} />
+              <IconChevronLeft size={16} />
               {back.label}
             </button>
           ) : (
             <p className="brand">SmartPantry</p>
           )}
 
-          {view.name === 'settings' ? (
+          {back ? null : (
             <span className="topbar-actions">
-              <span className="who">{who}</span>
-            </span>
-          ) : back ? null : (
-            <span className="topbar-actions">
-              {view.name === 'home' ? <span className="who">{who}</span> : null}
               <IconButton icon={IconSearch} label={tr('جستجو', 'Search')} onClick={() => setSearching(true)} />
-              {view.name === 'home' ? (
-                <IconButton icon={IconGear} label={tr('تنظیمات', 'Settings')} onClick={() => setView({ name: 'settings' })} />
-              ) : null}
+              <IconButton icon={IconGear} label={tr('تنظیمات', 'Settings')} onClick={openSettings} />
             </span>
           )}
         </header>
 
-        {/*
-          The new screen mounts on the tap and fades in; the old one goes at once.
-          (With an exit animation in "wait" mode the next screen, and its data
-          requests, sat behind the old screen's exit on every switch.)
-        */}
-          <m.div
-            className="stage"
-            key={stage}
-            custom={last.direction}
-            variants={stageMotion}
-            initial={last.moved ? 'enter' : false}
-            animate="center"
-            transition={{ duration: 0.16, ease: [0.2, 0.8, 0.2, 1] }}
-          >
-            <Suspense fallback={<div className="stage-loading" aria-busy="true" />}>
-            {view.name === 'home' ? <HomeView who={who} onOpen={setView} /> : null}
-            {view.name === 'pantry' ? <PantryView onOpen={setView} /> : null}
-            {view.name === 'ingredients' ? <IngredientsView /> : null}
-            {view.name === 'stock' ? <StockDetailView id={view.id} onOpen={setView} /> : null}
-            {view.name === 'history' ? <HistoryView /> : null}
-            {view.name === 'locations' ? <LocationsView /> : null}
-            {view.name === 'recipes' ? <RecipesView onOpen={setView} /> : null}
-            {view.name === 'recipe' ? <RecipeDetailView id={view.id} onOpen={setView} /> : null}
-            {view.name === 'recipe-edit' ? <RecipeEditView id={view.id} onOpen={setView} /> : null}
-            {view.name === 'cook' ? <CookingView id={view.id} servings={view.servings} onOpen={setView} /> : null}
-            {view.name === 'shopping' ? <ShoppingView onOpen={setView} /> : null}
-            {view.name === 'planner' ? <PlannerView onOpen={setView} /> : null}
-            {view.name === 'assistant' ? <AssistantView onOpen={setView} /> : null}
-            {view.name === 'settings' ? (
-              <SettingsView
-                who={who}
-                onRename={setWho}
-                onLogout={logout}
-                onOpenGallery={() => setView({ name: 'gallery' })}
-                onOpenHousehold={() => setView({ name: 'household' })}
-                onAskUpdate={async () => {
-                  // Throws when the check fails, so Settings shows an error instead of "up to date".
-                  const found = await checkForUpdate()
-                  if (!found) return tr('همین نسخه آخر است.', 'You have the latest version.')
-                  setInstallError('')
-                  setRelease(found)
-                  setUpdateDismissed(false)
-                  return ''
-                }}
-              />
-            ) : null}
-            {view.name === 'gallery' ? <GalleryView /> : null}
-            {view.name === 'household' ? <HouseholdView initialCode={view.code} /> : null}
-            {view.name === 'confirm' ? (
-              <ConfirmView
-                purpose={view.purpose}
-                photoId={view.photoId}
-                initialDrafts={view.drafts}
-                note={view.note}
-                onOpen={(next) => setView(next, true)}
-              />
-            ) : null}
-            </Suspense>
-          </m.div>
+        <Suspense fallback={<div className="stage-loading" aria-busy="true" />}>
+          {roots.map((name) => {
+            if (!mounted.has(name)) return null
+            const active = rootShown && shown.name === name
+            // Inactive tabs keep their rendering state (content-visibility: hidden in
+            // CSS), so showing one again skips style and layout of the whole screen.
+            return (
+              <div
+                key={name}
+                className="stage"
+                data-root={name}
+                data-inactive={active ? undefined : ''}
+                data-warm={!active && warming === name ? '' : undefined}
+                aria-hidden={!active || undefined}
+                inert={!active}
+              >
+                <RootScreen name={name} who={who} onOpen={open} />
+              </div>
+            )
+          })}
+          {rootShown ? null : (
+            <div
+              key={stage}
+              className="stage stage-deep"
+              data-enter={last.moved ? (last.direction < 0 ? 'back' : 'forward') : undefined}
+            >
+              <DeepScreen view={shown} onOpen={open} onReplace={replace} />
+            </div>
+          )}
+        </Suspense>
       </div>
 
-      <nav className="tabbar">
-        {tabItems.map((item) => {
-          const Glyph = item.icon
-          const current = tab === item.id
-          return (
-            <m.button
-              key={item.id}
-              type="button"
-              className="tab"
-              aria-current={current ? 'page' : undefined}
-              whileTap={{ scale: 0.92 }}
-              onClick={() => {
-                if (current && view.name === item.go.name) {
-                  screen.current?.scrollTo({ top: 0, behavior: 'smooth' })
-                  return
-                }
-                tap('light')
-                setView(item.go)
-              }}
-            >
-              <Glyph size={21} />
-              {item.label}
-            </m.button>
-          )
-        })}
-      </nav>
+      <TabBar tab={tab} onSelect={selectTab} />
+
+      <SettingsDrawer open={drawerOpen} enabled={!searching && shown.name !== 'cook'} onOpen={openSettings} onClose={closeSettings}>
+        {drawerReady ? (
+          <Suspense fallback={<div className="stage-loading" aria-busy="true" />}>
+            <SettingsScreen
+              who={who}
+              onRename={setWho}
+              onLogout={logout}
+              onOpenGallery={openGallery}
+              onOpenHousehold={openHousehold}
+              onAskUpdate={askUpdate}
+            />
+          </Suspense>
+        ) : null}
+      </SettingsDrawer>
 
       <SearchSheet open={searching} onClose={() => setSearching(false)} onOpen={setView} />
       {updateOffer}
     </main>
   )
 }
+
+const SettingsScreen = memo(function SettingsScreen(props: {
+  who: string
+  onRename: (name: string) => void
+  onLogout: () => void
+  onOpenGallery: () => void
+  onOpenHousehold: () => void
+  onAskUpdate: () => Promise<string>
+}) {
+  return (
+    <>
+      <header className="drawer-head">
+        <h1>{tr('تنظیمات', 'Settings')}</h1>
+      </header>
+      <SettingsView {...props} />
+    </>
+  )
+})

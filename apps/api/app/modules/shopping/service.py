@@ -208,7 +208,7 @@ class ShoppingService:
     def delete_list(self, user_id: int, list_id: int) -> None:
         row = self._own_list(user_id, list_id)
         if row.is_default:
-            raise BadRequestError("لیست پیشفرض حذف نمیشود")
+            raise BadRequestError("لیست پیش‌فرض حذف نمی‌شود")
         self._lines.delete_list(user_id, list_id)
 
     def list_detail(self, user_id: int, list_id: int) -> ListDetailOut:
@@ -346,7 +346,7 @@ class ShoppingService:
             raise NotFoundError("store not found")
         purchased_on = body.purchased_on or self._today()
         if purchased_on > self._today():
-            raise BadRequestError("تاریخ خرید نمیتواند در آینده باشد")
+            raise BadRequestError("تاریخ خرید نمی‌تواند در آینده باشد")
         items: list[PurchaseItem] = []
         closing: list[int] = []
         received: list[Received] = []

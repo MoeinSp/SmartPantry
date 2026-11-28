@@ -1,12 +1,12 @@
-/* First-run tour: one card per step on the dark gate background. */
+/* First-run tour: one card per step, in the theme's own colours. */
 .onboarding {
   display: flex;
   flex-direction: column;
   gap: 18px;
   padding: 28px 20px;
   overflow-y: auto;
-  color: #f4ece6;
-  background: transparent;
+  color: var(--ink);
+  background: var(--bg);
 }
 
 .onboarding-progress {
@@ -18,7 +18,7 @@
   flex: 1;
   height: 4px;
   border-radius: 2px;
-  background: color-mix(in oklab, #f4ece6 18%, transparent);
+  background: var(--line-strong);
 }
 
 .onboarding-progress i.on {
@@ -41,7 +41,7 @@
 .onboarding-card p {
   margin: 0;
   line-height: 1.8;
-  color: color-mix(in oklab, #f4ece6 78%, transparent);
+  color: var(--muted);
 }
 
 .onboarding-actions {

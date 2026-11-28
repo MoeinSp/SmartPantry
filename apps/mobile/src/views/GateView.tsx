@@ -49,7 +49,7 @@ function GateField({
   )
 }
 
-/** ورود/ثبتنام: کارت سفید با موجهای رنگی بالا و پایین، فیلدهای کپسولی و دکمهٔ فلش. */
+/** ورود/ثبت‌نام: کارت سفید با موج‌های رنگی بالا و پایین، فیلدهای کپسولی و دکمهٔ فلش. */
 export function GateView({ onEnter }: { onEnter: (token: string, name: string, isNew: boolean, refresh: string | null) => void }) {
   const [mode, setMode] = useState<Mode>('login')
   const [email, setEmail] = useState('')

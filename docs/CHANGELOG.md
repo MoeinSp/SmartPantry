@@ -1,5 +1,74 @@
 # Changelog
 
+## 1.5.0 (versionCode 10)
+
+### Fixes
+- Assistant «plan the week» and planner auto-fill work for a new user with an
+  empty pantry: suggestions are topped up with the user's other recipes, so the
+  week is filled and does not repeat two or three dishes.
+
+### Settings drawer
+- Settings is now a side drawer instead of a full screen. It sits on the
+  reading-start edge (right in Persian, left in English) and opens from the gear
+  button (now on every tab), by dragging from the outer 20 px of that screen
+  edge, or from a `/settings` link. It closes by dragging it back, tapping the
+  scrim, Escape, or the Android back button. The drag follows the finger with
+  `transform` only (no React renders while dragging); a short or slow drag springs
+  back, a flick or a 40% drag commits. Vertical moves, pull-to-refresh and
+  swipeable rows are left alone. Household and the component gallery still open
+  from it, and Back from them returns to the open drawer.
+- New e2e scenarios (`e2e/drawer.e2e.ts`): open by gear and close by Back, open by
+  an edge drag and close by dragging back, a vertical move or a short drag does
+  not open it, scrim tap and a cold `/settings` link, household from the drawer,
+  and the right edge in Persian.
+
+### Performance
+- The four tab screens stay mounted. The inactive ones use
+  `content-visibility: hidden`, so a tab switch only shows a screen whose layout
+  is already done, and each tab keeps its scroll position. They are mounted and
+  laid out once in the background while the app is idle after start-up.
+- Tabs switch on touch-down instead of on click; the tab screens and the tab bar
+  are memoized, so navigation no longer re-renders the whole shell. Pull-to-refresh
+  re-renders only its own indicator and moves it with `transform`.
+- No fade or slide on tab switches; deeper screens slide in with a 180 ms CSS
+  animation instead of a JS one.
+- Removed the GPU-heavy effects: the full-screen feTurbulence grain layer with
+  `mix-blend-mode`, and every `backdrop-filter` blur (top bar, tab bar, overlays).
+- Measured with `scripts/perf-tabs.mjs` (built app, Pixel 7 touch, demo data,
+  median of the warm switches):
+
+  | CPU slowdown | before: content shown / fully settled | after |
+  |---|---|---|
+  | 6× | 91 ms / 327 ms | 43 ms / 43 ms |
+  | 4× | 78 ms / 302 ms | 38 ms / 38 ms |
+
+  First visit to each tab at 6×: Fridge 257 → 89 ms, Recipes 122 → 118 ms,
+  Shopping 98 → 84 ms, Home 104 → 50 ms.
+
+### Design
+- A new default style, **Modern** (`src/css/15-modern.css`): a calm neutral canvas,
+  flat white cards with hairline borders instead of stacked shadows, one accent
+  colour, a full-width bottom bar with a filled pill on the current tab, 44–60 px
+  touch targets, larger type with no letter-spacing on Persian, a flat pantry
+  overview on Home instead of the 3D fridge, new light and dark palettes (AA
+  contrast) and the four accents retuned. Nothing in it blurs, blends or uses 3D
+  transforms.
+- The old Classic style is retired: a saved `classic` choice (on the device or
+  synced from the server) becomes `modern`. Bloom stays as the second style.
+- The first-run tour uses the theme's colours; its text was near-white on the
+  light background.
+
+### Persian text
+- Half-spaces (ZWNJ) where words were glued together, across the app and the
+  API's user-facing messages: «قلم‌ها»، «می‌شود»، «نمی‌شود»، «علاقه‌مندی‌ها»،
+  «کم‌وکسر»، «آماده‌سازی»، «بچ‌ها»، «محل‌ها»، «به‌روزرسانی»، «پیش‌فرض» and about 90
+  more words (over 160 places in the app and the API). Receipt matching (`vision/matching.py`) and seed
+  data are unchanged, since they match on input.
+
+### Tools
+- `scripts/perf-tabs.mjs` (tab-switch timing under CPU throttling) and
+  `scripts/screenshots.mjs` (every screen, light and dark, Pixel 7).
+
 ## 1.4.4 (versionCode 9)
 
 ### Performance

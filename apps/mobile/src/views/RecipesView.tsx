@@ -84,7 +84,7 @@ export function RecipesView({ onOpen }: { onOpen: (view: View) => void }) {
           {tr('با مواد فعلی', 'With what I have')}
         </button>
         <button type="button" aria-pressed={!!filter.favorites} onClick={() => patch({ favorites: !filter.favorites || undefined })}>
-          <IconHeart size={12} /> {tr('علاقهمندی', 'Favorites')}
+          <IconHeart size={12} /> {tr('علاقه‌مندی', 'Favorites')}
         </button>
         <button type="button" aria-pressed={!!filter.mine} onClick={() => patch({ mine: !filter.mine || undefined })}>
           {tr('دستورهای من', 'My recipes')}
@@ -194,8 +194,8 @@ export function RecipesView({ onOpen }: { onOpen: (view: View) => void }) {
               { id: 'hard', label: tr('سخت', 'Hard') },
             ]}
           />
-          <span className="rx-label">{tr('برچسبها', 'Tags')}</span>
-          <div className="rx-tags" role="group" aria-label={tr('برچسبها', 'Tags')}>
+          <span className="rx-label">{tr('برچسب‌ها', 'Tags')}</span>
+          <div className="rx-tags" role="group" aria-label={tr('برچسب‌ها', 'Tags')}>
             {TAGS.map((tag) => (
               <button key={tag} type="button" aria-pressed={filter.tags?.includes(tag) ?? false} onClick={() => toggleTag(tag)}>
                 {tagLabel[tag]}
@@ -210,14 +210,14 @@ export function RecipesView({ onOpen }: { onOpen: (view: View) => void }) {
           />
           <Toggle
             on={!!filter.favorites}
-            label={tr('علاقهمندیها', 'Favorites')}
-            hint={tr('فقط دستورهایی که نشان کردهای', "Only recipes you've saved")}
+            label={tr('علاقه‌مندی‌ها', 'Favorites')}
+            hint={tr('فقط دستورهایی که نشان کرده‌ای', "Only recipes you've saved")}
             onChange={(on) => patch({ favorites: on || undefined })}
           />
           <Toggle
             on={!!filter.mine}
             label={tr('دستورهای من', 'My recipes')}
-            hint={tr('فقط دستورهایی که خودت نوشتهای', "Only recipes you've written")}
+            hint={tr('فقط دستورهایی که خودت نوشته‌ای', "Only recipes you've written")}
             onChange={(on) => patch({ mine: on || undefined })}
           />
           <div className="rx-sheet-actions">

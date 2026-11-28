@@ -37,9 +37,10 @@ test('two phones in one household: join by link, and a change on one shows on th
     await memberPage.getByRole('button', { name: 'Add batch' }).click()
     await memberPage.getByLabel(/^Quantity/).fill('6')
     await memberPage.getByRole('button', { name: 'Save' }).click()
-    await expect(memberPage.getByText('Added to stock')).toBeVisible()
+    await expect(memberPage.getByText('Added to stock', { exact: true })).toBeVisible()
 
-    await expect(ownerPage.getByText('گوجه فرنگی')).toBeVisible({ timeout: 2_000 })
+    // Only the screen on show: the other tabs stay mounted (hidden) and mention tomatoes in recipe names.
+    await expect(ownerPage.locator('.stage:not([data-inactive])').getByText('گوجه فرنگی')).toBeVisible({ timeout: 2_000 })
     expect(await stockOf(request, owner, ING.tomato)).toBe(6)
   } finally {
     await ownerPhone.close()

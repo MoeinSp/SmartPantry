@@ -39,7 +39,7 @@ export function QueryState({
       <EmptyState
         title={tr('آفلاین هستی', "You're offline")}
         body={tr(
-          'این بخش هنوز ذخیره نشده. با وصل شدن اینترنت خودش بارگذاری میشود.',
+          'این بخش هنوز ذخیره نشده. با وصل شدن اینترنت خودش بارگذاری می‌شود.',
           "This section isn't saved yet. It will load once you're back online.",
         )}
       />

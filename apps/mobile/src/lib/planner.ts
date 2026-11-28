@@ -12,7 +12,7 @@ export const slotLabel: Record<Slot, string> = localizedRecord({
   breakfast: ['صبحانه', 'Breakfast'],
   lunch: ['ناهار', 'Lunch'],
   dinner: ['شام', 'Dinner'],
-  snack: ['میانوعده', 'Snack'],
+  snack: ['میان‌وعده', 'Snack'],
 })
 
 /** The API's weekday 0 is Saturday; the Iranian week runs Saturday to Friday. */
@@ -20,7 +20,7 @@ export const weekdayLabel: string[] = localizedList([
   ['شنبه', 'Saturday'],
   ['یکشنبه', 'Sunday'],
   ['دوشنبه', 'Monday'],
-  ['سهشنبه', 'Tuesday'],
+  ['سه‌شنبه', 'Tuesday'],
   ['چهارشنبه', 'Wednesday'],
   ['پنجشنبه', 'Thursday'],
   ['جمعه', 'Friday'],

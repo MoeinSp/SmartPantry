@@ -37,11 +37,11 @@ export function GalleryView() {
   return (
     <div className="gallery">
       <section>
-        <h2>{tr('دکمهها', 'Buttons')}</h2>
+        <h2>{tr('دکمه‌ها', 'Buttons')}</h2>
         <div className="row">
           <Button tone="accent">{tr('اصلی', 'Primary')}</Button>
           <Button tone="ink">{tr('پررنگ', 'Strong')}</Button>
-          <Button tone="ghost">{tr('کمرنگ', 'Subtle')}</Button>
+          <Button tone="ghost">{tr('کم‌رنگ', 'Subtle')}</Button>
           <Button tone="plain">{tr('ساده', 'Plain')}</Button>
           <Button tone="accent" disabled>
             {tr('غیرفعال', 'Disabled')}
@@ -55,7 +55,7 @@ export function GalleryView() {
       </section>
 
       <section>
-        <h2>{tr('برچسبها', 'Tags')}</h2>
+        <h2>{tr('برچسب‌ها', 'Tags')}</h2>
         <div className="row">
           <Chip>{tr('معمولی', 'Normal')}</Chip>
           <Chip tone="good" icon={IconCheck}>
@@ -74,7 +74,7 @@ export function GalleryView() {
       </section>
 
       <section>
-        <h2>{tr('ورودیها', 'Inputs')}</h2>
+        <h2>{tr('ورودی‌ها', 'Inputs')}</h2>
         <NumberStepper label={tr("مقدار", 'Amount')} value={qty} onChange={setQty} unit={tr("عدد", 'pcs')} min={0} max={10} />
         <Select
           label={tr("واحد", 'Unit')}
@@ -103,10 +103,10 @@ export function GalleryView() {
         <h2>{tr('کارت و فهرست', 'Cards and lists')}</h2>
         <Card lip>
           <strong>{tr('کارت با لبه', 'Card with lip')}</strong>
-          <p className="quiet">{tr('متن نمونه برای دیدن فاصلهها.', 'Sample text to check the spacing.')}</p>
+          <p className="quiet">{tr('متن نمونه برای دیدن فاصله‌ها.', 'Sample text to check the spacing.')}</p>
         </Card>
         <Card pad={false}>
-          <ListItem title={tr("گوجهفرنگی", 'Tomato')} subtitle={tr("۵۰۰ گرم", '500 g')} leading={<Avatar name={tr("گوجه", 'Tomato')} size="sm" />} trailing={<Chip tone="good">{tr('کافی', 'Enough')}</Chip>} />
+          <ListItem title={tr("گوجه‌فرنگی", 'Tomato')} subtitle={tr("۵۰۰ گرم", '500 g')} leading={<Avatar name={tr("گوجه", 'Tomato')} size="sm" />} trailing={<Chip tone="good">{tr('کافی', 'Enough')}</Chip>} />
           <ListItem title={tr("پیاز", 'Onion')} subtitle={tr("۱ عدد", '1 pc')} trailing={<Chip tone="warn">{tr('کم', 'Low')}</Chip>} onClick={() => toast.show({ message: tr('پیاز', 'Onion') })} />
         </Card>
         <SwipeRow actionLabel={tr("حذف", 'Delete')} actionIcon={IconTrash} onAction={() => toast.undoable(tr('حذف شد', 'Deleted'), () => toast.show({ message: tr('برگشت', 'Restored'), tone: 'good' }))}>
@@ -115,7 +115,7 @@ export function GalleryView() {
       </section>
 
       <section>
-        <h2>{tr('وضعیتها', 'States')}</h2>
+        <h2>{tr('وضعیت‌ها', 'States')}</h2>
         <LoadingStack rows={2} />
         <EmptyCard title={tr("خالی", 'Empty')} body={tr("هنوز چیزی اینجا نیست.", 'Nothing here yet.')} />
         <EmptyState title={tr("یخچال خالی است", 'The pantry is empty')} body={tr("اولین قلم را اضافه کنید.", 'Add your first item.')} icon={IconLeaf} action={{ label: tr('افزودن', 'Add'), onClick: () => {} }} />
@@ -124,7 +124,7 @@ export function GalleryView() {
       </section>
 
       <section>
-        <h2>{tr('پوششها', 'Overlays')}</h2>
+        <h2>{tr('پوشش‌ها', 'Overlays')}</h2>
         <div className="row">
           <Button tone="ghost" onClick={() => setDialog(true)}>
             {tr('پنجره', 'Dialog')}

@@ -32,7 +32,7 @@ const release = {
   versionCode,
   versionName,
   apkUrl,
-  notes: arg('notes', 'نسخهٔ تازهای از برنامه آماده است.'),
+  notes: arg('notes', 'نسخهٔ تازه‌ای از برنامه آماده است.'),
   channel,
 }
 const out = arg('out', 'dist')

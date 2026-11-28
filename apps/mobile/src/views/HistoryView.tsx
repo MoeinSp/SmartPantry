@@ -66,7 +66,7 @@ export function HistoryView() {
       <div className="pantry-bar">
         <div>
           <h1>{tr('تاریخچه', 'History')}</h1>
-          <p className="sub">{tr('همهٔ ورود و خروجهای موجودی', 'Every stock movement in and out')}</p>
+          <p className="sub">{tr('همهٔ ورود و خروج‌های موجودی', 'Every stock movement in and out')}</p>
         </div>
       </div>
 

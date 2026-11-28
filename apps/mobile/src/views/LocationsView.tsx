@@ -73,14 +73,14 @@ export function LocationsView() {
     <>
       <div className="pantry-bar">
         <div>
-          <h1>{tr('محلهای نگهداری', 'Storage locations')}</h1>
+          <h1>{tr('محل‌های نگهداری', 'Storage locations')}</h1>
           <p className="sub">
             {tr('یخچال، فریزر، کابینت و هر جای دیگری که داری', 'Fridge, freezer, cupboard and anywhere else you keep food')}
           </p>
         </div>
       </div>
 
-      <QueryState queries={[query]} rows={3} errorBody={tr('محلها را نتوانستیم بخوانیم.', "Couldn't load locations.")} />
+      <QueryState queries={[query]} rows={3} errorBody={tr('محل‌ها را نتوانستیم بخوانیم.', "Couldn't load locations.")} />
 
       {query.data ? (
         <ul className="panel locations">
@@ -147,7 +147,7 @@ export function LocationsView() {
               />
             ) : (
               <p className="sub">
-                {tr(`«${sheet.loc.name}» خالی است و حذف میشود.`, `"${sheet.loc.name}" is empty and will be deleted.`)}
+                {tr(`«${sheet.loc.name}» خالی است و حذف می‌شود.`, `"${sheet.loc.name}" is empty and will be deleted.`)}
               </p>
             )
           ) : null}

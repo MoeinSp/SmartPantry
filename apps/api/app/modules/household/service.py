@@ -131,7 +131,7 @@ class HouseholdService:
     def set_role(self, user_id: int, target_id: int, body: RolePatch) -> HouseholdOut:
         owner = self._owner(user_id)
         if target_id == user_id:
-            raise BadRequestError("نقش خودت را نمیتوانی تغییر بدهی")
+            raise BadRequestError("نقش خودت را نمی‌توانی تغییر بدهی")
         target = self._store.membership(target_id)
         if target is None or target.household_id != owner.household_id:
             raise NotFoundError("این عضو در خانوار نیست")
@@ -155,7 +155,7 @@ class HouseholdService:
         others = len(self._store.members(member.household_id)) > 1
         if household is not None and household.created_by == user_id and others:
             # The shared data is kept under the creator's account.
-            raise BadRequestError("سازندهٔ خانوار تا وقتی عضو دیگری هست نمیتواند خارج شود")
+            raise BadRequestError("سازندهٔ خانوار تا وقتی عضو دیگری هست نمی‌تواند خارج شود")
         if member.role == "owner":
             if len(self._store.members(member.household_id)) > 1:
                 raise BadRequestError("اول مالکیت خانوار را به عضو دیگری بده")
@@ -173,7 +173,7 @@ class HouseholdService:
     def _owner(self, user_id: int) -> Member:
         member = self._member(user_id)
         if member.role != "owner":
-            raise ForbiddenError("فقط مالک خانوار این کار را میکند")
+            raise ForbiddenError("فقط مالک خانوار این کار را می‌کند")
         return member
 
     def _usable_invite(self, code: str) -> Invite:
@@ -217,7 +217,7 @@ class HouseholdService:
 def _name(value: str) -> str:
     name = " ".join(value.split())
     if len(name) < 2 or len(name) > 80:
-        raise BadRequestError("نام خانوار را کاملتر بنویس")
+        raise BadRequestError("نام خانوار را کامل‌تر بنویس")
     return name
 
 

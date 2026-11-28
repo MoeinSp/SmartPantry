@@ -154,4 +154,4 @@ def test_suggestions_favor_expiring_ingredients_and_penalize_recent_cooks() -> N
     service.cook(USER, NIMRU, None)
     after = {row.recipe_id: row for row in service.suggest(USER, limit=50)}
     assert Decimal(after[NIMRU].score) < Decimal(first[NIMRU].score)
-    assert "به تازگی پختهای" in after[NIMRU].reasons
+    assert "به تازگی پخته‌ای" in after[NIMRU].reasons
