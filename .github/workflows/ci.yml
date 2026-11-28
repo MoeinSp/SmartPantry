@@ -76,7 +76,7 @@ jobs:
         run: npm run check:bundle
       - name: Install the Playwright browser
         run: npx playwright install --with-deps chromium
-      - name: End-to-end smoke tests (real API, memory repository)
+      - name: End-to-end scenarios (real API, memory repository)
         run: npm run test:e2e
         env:
           E2E_PYTHON: python
