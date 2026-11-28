@@ -11,6 +11,7 @@ import { useToast } from '../components/toast'
 import { tap } from '../lib/native'
 import { tr } from '../lib/i18n'
 import {
+  prefetchBatches,
   statusLabel,
   useBatches,
   useFilteredStocks,
@@ -237,6 +238,7 @@ export function PantryView({ onOpen }: { onOpen: (view: View) => void }) {
                       type="button"
                       className={`stock-row${chosen ? ' chosen' : ''}`}
                       aria-pressed={selecting ? chosen : undefined}
+                      onPointerDown={() => (selecting ? undefined : prefetchBatches(stock.ingredient_id))}
                       onClick={() => (selecting ? toggle(stock) : onOpen({ name: 'stock', id: stock.ingredient_id }))}
                     >
                       {selecting ? <span className={`check${chosen ? ' on' : ''}`} aria-hidden="true">{chosen ? <IconCheck size={13} /> : null}</span> : null}

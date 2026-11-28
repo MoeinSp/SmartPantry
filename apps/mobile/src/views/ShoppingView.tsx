@@ -5,7 +5,7 @@
  */
 import { useMemo, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { AnimatePresence, m, useReducedMotion } from 'motion/react'
 import { writeJson } from '../lib/api'
 import {
   invalidateKitchen,
@@ -336,7 +336,7 @@ function ListBody({
           <ul className="receipt">
             <AnimatePresence initial={false}>
               {items.map((item) => (
-                <motion.li
+                <m.li
                   layout={!reduce}
                   key={item.item_id}
                   className={`receipt-line sh-item${item.checked ? ' done' : ''}`}
@@ -354,13 +354,13 @@ function ListBody({
                   >
                     <AnimatePresence>
                       {item.checked ? (
-                        <motion.span
+                        <m.span
                           initial={reduce ? false : { scale: 0.3, opacity: 0 }}
                           animate={{ scale: 1, opacity: 1 }}
                           exit={{ scale: 0.3, opacity: 0 }}
                         >
                           <IconCheck size={14} />
-                        </motion.span>
+                        </m.span>
                       ) : null}
                     </AnimatePresence>
                   </button>
@@ -394,7 +394,7 @@ function ListBody({
                   >
                     <IconTrash size={14} />
                   </button>
-                </motion.li>
+                </m.li>
               ))}
             </AnimatePresence>
           </ul>

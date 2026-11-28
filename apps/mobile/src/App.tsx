@@ -1,5 +1,5 @@
 import { Suspense, useEffect, useRef, useState } from 'react'
-import { AnimatePresence, MotionConfig, motion } from 'motion/react'
+import { LazyMotion, MotionConfig, m } from 'motion/react'
 import { useLocation, useNavigate } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { checkForUpdate, installRelease, lookForUpdate, type Release } from './update'
@@ -102,7 +102,6 @@ function useMotionChoice(): MotionChoice {
 const stageMotion = {
   enter: (dir: number) => ({ opacity: 0, x: dir === 0 ? 0 : dir > 0 ? -28 : 28, y: dir === 0 ? 8 : 0 }),
   center: { opacity: 1, x: 0, y: 0 },
-  leave: (dir: number) => ({ opacity: 0, x: dir === 0 ? 0 : dir > 0 ? 20 : -20 }),
 }
 
 function UpdateOffer({
@@ -168,17 +167,22 @@ function tabItem(id: Tab, label: [string, string], icon: Icon, go: View) {
   }
 }
 
+// Animation features load after the first paint; see lib/motionFeatures.ts.
+const loadMotionFeatures = () => import('./lib/motionFeatures').then((module) => module.default)
+
 export default function App() {
   const motionChoice = useMotionChoice()
   // Strings are picked with tr() during render, so a language switch remounts
   // the shell to redraw every screen in the new language.
   const language = usePrefs().language
   return (
-    <MotionConfig reducedMotion={motionChoice === 'reduce' ? 'always' : 'user'}>
-      <ToastProvider>
-        <Shell key={language} />
-      </ToastProvider>
-    </MotionConfig>
+    <LazyMotion features={loadMotionFeatures} strict>
+      <MotionConfig reducedMotion={motionChoice === 'reduce' ? 'always' : 'user'}>
+        <ToastProvider>
+          <Shell key={language} />
+        </ToastProvider>
+      </MotionConfig>
+    </LazyMotion>
   )
 }
 
@@ -218,14 +222,38 @@ function useView(): { view: View; setView: (next: View, replace?: boolean) => vo
   return { view, setView, goBack }
 }
 
+/** The account name, kept on the device so a cold start can show it before the network answers. */
+const WHO_KEY = 'smartpantry.who'
+
+function readWho(): string {
+  try {
+    return localStorage.getItem(WHO_KEY) ?? ''
+  } catch {
+    return ''
+  }
+}
+
+function writeWho(name: string) {
+  try {
+    if (name) localStorage.setItem(WHO_KEY, name)
+    else localStorage.removeItem(WHO_KEY)
+  } catch {
+    // Storage full or blocked: the name just loads from the server next time.
+  }
+}
+
 function Shell() {
   const client = useQueryClient()
   const navigate = useNavigate()
   const { view, setView, goBack } = useView()
-  const [who, setWho] = useState(() => client.getQueryData<Me>(keys.me)?.display_name ?? '')
-  const [session, setSession] = useState<'checking' | 'in' | 'out'>(() =>
-    localStorage.getItem(TOKEN_KEY) ? 'checking' : 'out',
-  )
+  const [who, setWhoState] = useState(() => client.getQueryData<Me>(keys.me)?.display_name ?? readWho())
+  // A saved token opens the app at once, on cached data; the session is checked
+  // in the background, and a token the server refuses signs out from there.
+  const [session, setSession] = useState<'in' | 'out'>(() => (localStorage.getItem(TOKEN_KEY) ? 'in' : 'out'))
+  const setWho = (name: string) => {
+    setWhoState(name)
+    writeWho(name)
+  }
   const [release, setRelease] = useState<Release | null>(null)
   const [updateDismissed, setUpdateDismissed] = useState(false)
   const [installing, setInstalling] = useState(false)
@@ -237,9 +265,10 @@ function Shell() {
 
   // Direction of the page transition, worked out when the screen changes.
   const stage = stageKey(view)
-  const [last, setLast] = useState({ stage, depth: depthOf(view), direction: 0 })
+  // `moved` stays false until the first navigation, so the launch screen appears without a transition.
+  const [last, setLast] = useState({ stage, depth: depthOf(view), direction: 0, moved: false })
   if (last.stage !== stage) {
-    setLast({ stage, depth: depthOf(view), direction: Math.sign(depthOf(view) - last.depth) })
+    setLast({ stage, depth: depthOf(view), direction: Math.sign(depthOf(view) - last.depth), moved: true })
   }
 
   useEffect(() => {
@@ -285,8 +314,8 @@ function Shell() {
   )
 
   useEffect(() => {
-    if (session !== 'checking') hideSplash()
-  }, [session])
+    hideSplash()
+  }, [])
 
   useEffect(() => {
     const onDrop = () => setSession('out')
@@ -295,21 +324,16 @@ function Shell() {
   }, [])
 
   useEffect(() => {
-    if (session !== 'checking') return
+    if (session !== 'in') return
     let active = true
+    // Offline this fails and the last known name stays; a refused token drops the
+    // session through the 'smartpantry-session' event instead.
     client
       .fetchQuery({ queryKey: keys.me, queryFn: fetchMe, staleTime: 0 })
       .then((me) => {
-        if (!active) return
-        setWho(me.display_name)
-        setSession('in')
+        if (active) setWho(me.display_name)
       })
-      .catch(() => {
-        // Offline: keep the saved session and the last name we knew.
-        if (!active) return
-        setWho(client.getQueryData<Me>(keys.me)?.display_name ?? '')
-        setSession(localStorage.getItem(TOKEN_KEY) ? 'in' : 'out')
-      })
+      .catch(() => {})
     return () => {
       active = false
     }
@@ -384,11 +408,7 @@ function Shell() {
     return (
       <main className="gate-frame">
         <div className="screen gate-screen">
-          {session === 'checking' ? (
-            <p className="brand gate-wait">SmartPantry</p>
-          ) : (
-            <GateView onEnter={enter} />
-          )}
+          <GateView onEnter={enter} />
         </div>
         {updateOffer}
       </main>
@@ -438,15 +458,18 @@ function Shell() {
           )}
         </header>
 
-        <AnimatePresence mode="wait" initial={false} custom={last.direction}>
-          <motion.div
+        {/*
+          The new screen mounts on the tap and fades in; the old one goes at once.
+          (With an exit animation in "wait" mode the next screen, and its data
+          requests, sat behind the old screen's exit on every switch.)
+        */}
+          <m.div
             className="stage"
             key={stage}
             custom={last.direction}
             variants={stageMotion}
-            initial="enter"
+            initial={last.moved ? 'enter' : false}
             animate="center"
-            exit="leave"
             transition={{ duration: 0.16, ease: [0.2, 0.8, 0.2, 1] }}
           >
             <Suspense fallback={<div className="stage-loading" aria-busy="true" />}>
@@ -493,8 +516,7 @@ function Shell() {
               />
             ) : null}
             </Suspense>
-          </motion.div>
-        </AnimatePresence>
+          </m.div>
       </div>
 
       <nav className="tabbar">
@@ -502,7 +524,7 @@ function Shell() {
           const Glyph = item.icon
           const current = tab === item.id
           return (
-            <motion.button
+            <m.button
               key={item.id}
               type="button"
               className="tab"
@@ -519,7 +541,7 @@ function Shell() {
             >
               <Glyph size={21} />
               {item.label}
-            </motion.button>
+            </m.button>
           )
         })}
       </nav>

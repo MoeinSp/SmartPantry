@@ -3,6 +3,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { readJson, writeJson } from './api'
 import { invalidateKitchen } from './queries'
+import { queryClient } from './query'
 import type { components } from './api-schema'
 import { localizedRecord } from './format'
 
@@ -88,6 +89,25 @@ export const useRecipeAt = (id: number, servings?: number, enabled = true) =>
     placeholderData: keepPreviousData,
     queryFn: () => readJson<RecipeFull>(`/api/recipes/${id}${servingsQuery(servings)}`),
   })
+
+/**
+ * Start loading a recipe when the finger lands on it (pointerdown comes well
+ * before click on a phone), so the detail screen usually opens on data. Fresh
+ * cache entries are left alone.
+ */
+export function prefetchRecipe(id: number): void {
+  const staleTime = 10_000
+  void queryClient.prefetchQuery({
+    queryKey: recipeKeys.detail(id),
+    queryFn: () => readJson<RecipeFull>(`/api/recipes/${id}`),
+    staleTime,
+  })
+  void queryClient.prefetchQuery({
+    queryKey: recipeKeys.missing(id),
+    queryFn: () => readJson<Missing[]>(`/api/recipes/${id}/missing`),
+    staleTime,
+  })
+}
 
 export const useSuggestions = (limit = 5) =>
   useQuery({

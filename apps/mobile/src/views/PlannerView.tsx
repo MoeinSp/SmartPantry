@@ -8,6 +8,7 @@ import { BottomSheet } from '../components/overlays'
 import { QueryState } from '../components/QueryState'
 import { useToast } from '../components/toast'
 import { useRecipes } from '../lib/queries'
+import { prefetchRecipe } from '../lib/recipes'
 import { tr } from '../lib/i18n'
 import {
   addDays,
@@ -139,7 +140,7 @@ export function PlannerView({ onOpen }: { onOpen: (view: View) => void }) {
                 <ul className="panel pl-entries">
                   {entries.map((entry) => (
                     <li key={entry.entry_id}>
-                      <button type="button" className="pl-title" onClick={() => onOpen({ name: 'recipe', id: entry.recipe_id })}>
+                      <button type="button" className="pl-title" onPointerDown={() => prefetchRecipe(entry.recipe_id)} onClick={() => onOpen({ name: 'recipe', id: entry.recipe_id })}>
                         <Chip>{isSlot(entry.slot) ? slotLabel[entry.slot] : entry.slot}</Chip>
                         <strong>{entry.title}</strong>
                         <small>

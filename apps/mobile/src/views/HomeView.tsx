@@ -3,6 +3,7 @@ import { IconAlert, IconBag, IconChevronLeft, IconFridge, IconLeaf, IconSparkle,
 import { Ring, BlockHead, Meter, Button } from '../components/ui'
 import { QueryState } from '../components/QueryState'
 import { useLines, useRecipes, useStocks } from '../lib/queries'
+import { prefetchRecipe } from '../lib/recipes'
 import { expiringSoon, expiryLabel } from '../lib/dates'
 import { usePrefs } from '../prefs'
 import { tr } from '../lib/i18n'
@@ -142,6 +143,7 @@ export function HomeView({ who, onOpen }: { who: string; onOpen: (view: View) =>
               <button
                 type="button"
                 className="b-card tint wide"
+                onPointerDown={() => prefetchRecipe(best.recipe_id)}
                 onClick={() => onOpen({ name: 'recipe', id: best.recipe_id })}
               >
                 <span className="b-label">
@@ -233,6 +235,7 @@ export function HomeView({ who, onOpen }: { who: string; onOpen: (view: View) =>
                     key={recipe.recipe_id}
                     type="button"
                     className="rail-card"
+                    onPointerDown={() => prefetchRecipe(recipe.recipe_id)}
                     onClick={() => onOpen({ name: 'recipe', id: recipe.recipe_id })}
                   >
                     <span className="rail-top">

@@ -8,6 +8,7 @@ import { QueryState } from '../components/QueryState'
 import { tr } from '../lib/i18n'
 import {
   activeFilters,
+  prefetchRecipe,
   TAGS,
   tagLabel,
   useFilteredRecipes,
@@ -100,7 +101,7 @@ export function RecipesView({ onOpen }: { onOpen: (view: View) => void }) {
       <QueryState queries={[recipesQuery]} rows={4} errorBody={tr('دستورها را نتوانستیم بخوانیم.', "We couldn't load recipes.")} />
 
       {featured ? (
-        <button type="button" className="recipe-feature" onClick={() => onOpen({ name: 'recipe', id: featured.recipe_id })}>
+        <button type="button" className="recipe-feature" onPointerDown={() => prefetchRecipe(featured.recipe_id)} onClick={() => onOpen({ name: 'recipe', id: featured.recipe_id })}>
           <span className="rf-plate">
             <span className="rf-top">
               <span className="rf-kicker">
@@ -128,7 +129,7 @@ export function RecipesView({ onOpen }: { onOpen: (view: View) => void }) {
       {!filtering && suggestions.length > 1 ? (
         <div className="rx-rail" aria-label={tr('پیشنهادهای دیگر', 'More suggestions')}>
           {suggestions.slice(1).map((item) => (
-            <button key={item.recipe_id} type="button" className="rx-tile" onClick={() => onOpen({ name: 'recipe', id: item.recipe_id })}>
+            <button key={item.recipe_id} type="button" className="rx-tile" onPointerDown={() => prefetchRecipe(item.recipe_id)} onClick={() => onOpen({ name: 'recipe', id: item.recipe_id })}>
               <Ring value={item.match_percentage} size="sm" />
               <strong>{item.title}</strong>
               <small>{item.reasons[0] ?? meta(item)}</small>
@@ -143,7 +144,7 @@ export function RecipesView({ onOpen }: { onOpen: (view: View) => void }) {
         <ul className="recipe-list">
           {recipes.map((recipe) => (
             <li key={recipe.recipe_id}>
-              <button type="button" className="recipe-row" onClick={() => onOpen({ name: 'recipe', id: recipe.recipe_id })}>
+              <button type="button" className="recipe-row" onPointerDown={() => prefetchRecipe(recipe.recipe_id)} onClick={() => onOpen({ name: 'recipe', id: recipe.recipe_id })}>
                 <Ring value={recipe.match_percentage} size="sm" />
                 <span className="rr-text">
                   <strong>

@@ -11,7 +11,7 @@ import {
   useState,
   type ReactNode,
 } from 'react'
-import { AnimatePresence, motion, useReducedMotion, type PanInfo } from 'motion/react'
+import { AnimatePresence, m, useReducedMotion, type PanInfo } from 'motion/react'
 import { IconClose } from '../lib/icons'
 import { ToastContext, type ToastInput, type ToastItem } from './toast'
 import { tr } from '../lib/i18n'
@@ -85,7 +85,7 @@ export function Dialog({
   return (
     <AnimatePresence>
       {open ? (
-        <motion.div
+        <m.div
           className="overlay"
           onClick={onClose}
           initial={{ opacity: 0 }}
@@ -93,7 +93,7 @@ export function Dialog({
           exit={{ opacity: 0 }}
           transition={{ duration: reduce ? 0 : 0.18 }}
         >
-          <motion.div
+          <m.div
             ref={panel}
             className="dialog"
             role="dialog"
@@ -109,8 +109,8 @@ export function Dialog({
             <h2 id={titleId}>{title}</h2>
             {children ? <div className="dialog-body">{children}</div> : null}
             {actions ? <div className="dialog-actions">{actions}</div> : null}
-          </motion.div>
-        </motion.div>
+          </m.div>
+        </m.div>
       ) : null}
     </AnimatePresence>
   )
@@ -140,7 +140,7 @@ export function BottomSheet({
   return (
     <AnimatePresence>
       {open ? (
-        <motion.div
+        <m.div
           className="overlay sheet-overlay"
           onClick={onClose}
           initial={{ opacity: 0 }}
@@ -148,7 +148,7 @@ export function BottomSheet({
           exit={{ opacity: 0 }}
           transition={{ duration: reduce ? 0 : 0.2 }}
         >
-          <motion.div
+          <m.div
             ref={panel}
             className="sheet"
             role="dialog"
@@ -173,8 +173,8 @@ export function BottomSheet({
               </button>
             </header>
             <div className="sheet-body">{children}</div>
-          </motion.div>
-        </motion.div>
+          </m.div>
+        </m.div>
       ) : null}
     </AnimatePresence>
   )
@@ -228,7 +228,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       <div className="toasts" role="status" aria-live="polite">
         <AnimatePresence initial={false}>
           {items.map((item) => (
-            <motion.div
+            <m.div
               key={item.id}
               layout={!reduce}
               className="toast"
@@ -254,7 +254,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               <button type="button" className="toast-close" aria-label={tr('بستن پیام', 'Dismiss message')} onClick={() => dismiss(item.id)}>
                 <IconClose size={14} />
               </button>
-            </motion.div>
+            </m.div>
           ))}
         </AnimatePresence>
       </div>

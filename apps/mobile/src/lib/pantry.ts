@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { components } from './api-schema'
 import { readJson, writeJson } from './api'
 import { invalidateKitchen } from './queries'
+import { queryClient } from './query'
 import type { Movement, Stock } from './types'
 import { localizedRecord } from './format'
 
@@ -73,6 +74,15 @@ export const useBatches = (ingredientId?: number) =>
     queryKey: pantryKeys.batches(ingredientId),
     queryFn: () => readJson<Batch[]>(`/api/pantry/batches${query({ ingredient_id: ingredientId })}`),
   })
+
+/** Start loading an item's batches as the finger lands on its row (see prefetchRecipe). */
+export function prefetchBatches(ingredientId: number): void {
+  void queryClient.prefetchQuery({
+    queryKey: pantryKeys.batches(ingredientId),
+    queryFn: () => readJson<Batch[]>(`/api/pantry/batches${query({ ingredient_id: ingredientId })}`),
+    staleTime: 10_000,
+  })
+}
 
 export const useLocations = () =>
   useQuery({ queryKey: pantryKeys.locations, queryFn: () => readJson<Location[]>('/api/pantry/locations') })

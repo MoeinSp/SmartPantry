@@ -3,7 +3,7 @@
  * Styling lives in css/07-system.css and only reads design tokens.
  */
 import { useId, useRef, type ButtonHTMLAttributes, type KeyboardEvent, type ReactNode, type SelectHTMLAttributes } from 'react'
-import { motion, useReducedMotion, type PanInfo } from 'motion/react'
+import { m, useReducedMotion, type PanInfo } from 'motion/react'
 import { IconAlert, IconMinus, IconPlus, IconRefresh, type Icon } from '../lib/icons'
 import { initials, toman } from '../lib/format'
 import { tr } from '../lib/i18n'
@@ -335,7 +335,7 @@ export function SwipeRow({
         <Glyph size={18} />
         <span>{actionLabel}</span>
       </button>
-      <motion.div
+      <m.div
         className="swipe-face"
         drag={reduce ? false : 'x'}
         dragConstraints={{ left: 0, right: 0 }}
@@ -344,7 +344,7 @@ export function SwipeRow({
         onDragEnd={onDragEnd}
       >
         {children}
-      </motion.div>
+      </m.div>
     </div>
   )
 }
