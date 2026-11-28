@@ -1,9 +1,10 @@
+from contextlib import AbstractContextManager
 from decimal import Decimal
 
 import psycopg
-from psycopg.rows import dict_row
 
 from app.modules.catalog.contracts import Ingredient, IngredientDraft
+from app.shared.db import connect
 
 _COLUMNS = """
     ingredient_id, name_fa, name_en, category::text AS category, unit::text AS unit,
@@ -104,8 +105,8 @@ class PostgresIngredientCatalog:
             )
             return cur.rowcount > 0
 
-    def _connect(self) -> psycopg.Connection:
-        return psycopg.connect(self._database_url, row_factory=dict_row)
+    def _connect(self) -> AbstractContextManager[psycopg.Connection]:
+        return connect(self._database_url)
 
 
 def _params(draft: IngredientDraft) -> dict:

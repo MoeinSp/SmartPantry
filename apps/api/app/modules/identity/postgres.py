@@ -1,7 +1,9 @@
+from contextlib import AbstractContextManager
+
 import psycopg
-from psycopg.rows import dict_row
 
 from app.modules.identity.contracts import Account
+from app.shared.db import connect
 
 
 class PostgresAccountDirectory:
@@ -61,8 +63,8 @@ class PostgresAccountDirectory:
         with self._connect() as conn:
             conn.execute(query, {"user_id": user_id, "password_hash": password_hash})
 
-    def _connect(self) -> psycopg.Connection:
-        return psycopg.connect(self._database_url, row_factory=dict_row)
+    def _connect(self) -> AbstractContextManager[psycopg.Connection]:
+        return connect(self._database_url)
 
 
 def _account(row: dict) -> Account:

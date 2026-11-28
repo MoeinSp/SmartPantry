@@ -1,9 +1,10 @@
+from contextlib import AbstractContextManager
 from datetime import date
 
 import psycopg
-from psycopg.rows import dict_row
 
 from app.modules.planner.contracts import MealEntry
+from app.shared.db import connect
 
 _COLUMNS = "entry_id, user_id, day, slot, recipe_id, servings"
 
@@ -67,8 +68,8 @@ class PostgresMealPlan:
             row = conn.execute(query, {"user_id": user_id, "entry_id": entry_id}).fetchone()
         return None if row is None else _entry(row)
 
-    def _connect(self) -> psycopg.Connection:
-        return psycopg.connect(self._database_url, row_factory=dict_row)
+    def _connect(self) -> AbstractContextManager[psycopg.Connection]:
+        return connect(self._database_url)
 
 
 def _entry(row: dict) -> MealEntry:

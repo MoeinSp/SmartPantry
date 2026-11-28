@@ -5,6 +5,7 @@ Spending a token that was already spent revokes its whole family, so a stolen
 token stops working as soon as either the thief or the owner uses it twice.
 """
 
+from contextlib import AbstractContextManager
 import hashlib
 import secrets
 import threading
@@ -12,8 +13,8 @@ import time
 from dataclasses import dataclass
 
 import psycopg
-from psycopg.rows import dict_row
 
+from app.shared.db import connect
 from app.shared.errors import BadRequestError
 
 INVALID = "نشست منقضی شده؛ دوباره وارد شو"
@@ -77,8 +78,8 @@ class PostgresRefreshStore:
     def __init__(self, database_url: str) -> None:
         self._database_url = database_url
 
-    def _connect(self) -> psycopg.Connection:
-        return psycopg.connect(self._database_url, row_factory=dict_row)
+    def _connect(self) -> AbstractContextManager[psycopg.Connection]:
+        return connect(self._database_url)
 
     def add(self, token_hash: str, user_id: int, family_id: str, expires_at: int) -> None:
         with self._connect() as conn:

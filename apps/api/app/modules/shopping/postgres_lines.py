@@ -1,10 +1,11 @@
+from contextlib import AbstractContextManager
 from datetime import date
 from decimal import Decimal
 
 import psycopg
-from psycopg.rows import dict_row
 
 from app.modules.shopping.lines import DEFAULT_LIST_NAME, ListRow, PlanRow, Purchase, PurchaseItem, ShoppingLine
+from app.shared.db import connect
 from app.shared.errors import NotFoundError
 
 _LINE = "item_id, list_id, user_id, ingredient_id, qty_needed, is_auto_generated, is_bought, note, checked"
@@ -331,8 +332,8 @@ class PostgresShoppingList:
                 {"user_id": user_id, "amount": amount},
             )
 
-    def _connect(self) -> psycopg.Connection:
-        return psycopg.connect(self._database_url, row_factory=dict_row)
+    def _connect(self) -> AbstractContextManager[psycopg.Connection]:
+        return connect(self._database_url)
 
 
 def _default(conn: psycopg.Connection, user_id: int) -> ListRow:

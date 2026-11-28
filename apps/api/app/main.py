@@ -1,3 +1,4 @@
+from contextlib import asynccontextmanager
 import hmac
 from typing import Literal
 
@@ -20,6 +21,7 @@ from app.modules.registry import MODULES
 from app.modules.shopping import router as shopping_router
 from app.modules.vision import router as vision_router
 from app.modules.vision.providers import build_reader
+from app.shared.db import close_pools
 from app.shared.config import APP_VERSION, get_settings
 from app.shared.error_handlers import install_error_handlers
 from app.shared.error_reporting import configure_error_reporting
@@ -41,6 +43,13 @@ _ROUTERS = {
 }
 
 
+@asynccontextmanager
+async def _lifespan(_app: FastAPI):
+    yield
+    # Pooled Postgres connections close with the app instead of being dropped.
+    close_pools()
+
+
 def create_app(repository: Literal["memory", "postgres"] | None = None) -> FastAPI:
     settings = get_settings()
     configure_logging(settings.log_level, settings.log_json)
@@ -59,7 +68,7 @@ def create_app(repository: Literal["memory", "postgres"] | None = None) -> FastA
         ),
         _chat_model(settings),
     )
-    app = FastAPI(title="SmartPantry", version=APP_VERSION)
+    app = FastAPI(title="SmartPantry", version=APP_VERSION, lifespan=_lifespan)
     app.state.repository = kind
     app.state.database_url = settings.database_url
     app.state.catalog = services.catalog

@@ -6,14 +6,15 @@ pantry.stocks keeps each ingredient's total (the sum of its batches) so the
 recipe coverage view and the low-stock trigger keep working unchanged.
 """
 
+from contextlib import AbstractContextManager
 from collections.abc import Callable
 from typing import TypeVar
 
 import psycopg
-from psycopg.rows import dict_row
 
 from app.modules.pantry.engine import PantryState
 from app.modules.pantry.ledger import Batch, Location, Movement, StockRow
+from app.shared.db import connect
 
 T = TypeVar("T")
 
@@ -102,8 +103,8 @@ class PostgresPantryLedger:
                 _save(conn, user_id, before, state)
                 return result
 
-    def _connect(self) -> psycopg.Connection:
-        return psycopg.connect(self._database_url, row_factory=dict_row)
+    def _connect(self) -> AbstractContextManager[psycopg.Connection]:
+        return connect(self._database_url)
 
 
 def _refuse(kind: str) -> int:

@@ -1,7 +1,9 @@
+from contextlib import AbstractContextManager
+
 import psycopg
-from psycopg.rows import dict_row
 
 from app.modules.shopping.contracts import Store, StorePrice
+from app.shared.db import connect
 
 
 class PostgresStoreDirectory:
@@ -44,8 +46,8 @@ class PostgresStoreDirectory:
             for row in rows
         ]
 
-    def _connect(self) -> psycopg.Connection:
-        return psycopg.connect(self._database_url, row_factory=dict_row)
+    def _connect(self) -> AbstractContextManager[psycopg.Connection]:
+        return connect(self._database_url)
 
 
 def _store(row: dict) -> Store:

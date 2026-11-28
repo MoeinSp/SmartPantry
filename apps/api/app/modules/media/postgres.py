@@ -1,9 +1,10 @@
+from contextlib import AbstractContextManager
 from pathlib import Path
 
 import psycopg
-from psycopg.rows import dict_row
 
 from app.modules.media.contracts import StoredPhoto
+from app.shared.db import connect
 
 
 class PostgresPhotoStore:
@@ -51,5 +52,5 @@ class PostgresPhotoStore:
             return None
         return StoredPhoto(row["photo_id"], row["user_id"], row["content_type"], path.read_bytes())
 
-    def _connect(self) -> psycopg.Connection:
-        return psycopg.connect(self._database_url, row_factory=dict_row)
+    def _connect(self) -> AbstractContextManager[psycopg.Connection]:
+        return connect(self._database_url)

@@ -1,10 +1,11 @@
+from contextlib import AbstractContextManager
 from datetime import datetime
 
 import psycopg
-from psycopg.rows import dict_row
 
 from app.modules.pantry.ledger import Intake
 from app.modules.recipes.contracts import CookEvent, Recipe, RecipeDraft, RecipeLine, RecipeMeta, Step
+from app.shared.db import connect
 
 _COLUMNS = """
     recipe_id, title, prep_time_min, cook_time_min, difficulty::text AS difficulty, instructions,
@@ -135,8 +136,8 @@ class PostgresRecipeBook:
         with self._connect() as conn:
             return _cooks(conn, "e.user_id = %(id)s", {"id": user_id})
 
-    def _connect(self) -> psycopg.Connection:
-        return psycopg.connect(self._database_url, row_factory=dict_row)
+    def _connect(self) -> AbstractContextManager[psycopg.Connection]:
+        return connect(self._database_url)
 
 
 def _params(draft: RecipeDraft) -> dict:

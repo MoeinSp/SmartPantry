@@ -6,6 +6,7 @@ the values it replaced are kept in the change ledger with ``conflict`` set, so
 nothing is lost silently.
 """
 
+from contextlib import AbstractContextManager
 import json
 import threading
 from dataclasses import dataclass, field
@@ -13,10 +14,10 @@ from datetime import datetime, timezone
 from typing import Any
 
 import psycopg
-from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel, Field
 
+from app.shared.db import connect
 from app.shared.errors import BadRequestError
 
 _MAX_KEYS = 64
@@ -153,8 +154,8 @@ class PostgresPrefsStore:
             for r in rows
         ]
 
-    def _connect(self) -> psycopg.Connection:
-        return psycopg.connect(self._database_url, row_factory=dict_row)
+    def _connect(self) -> AbstractContextManager[psycopg.Connection]:
+        return connect(self._database_url)
 
 
 class PrefsService:

@@ -89,7 +89,12 @@ class RecipeService:
         meta = self._recipes.meta_for(user_id, [r.recipe_id for r in recipes])
         needle = (q or "").strip().casefold()
         wanted = set(tags or [])
-        names = self._names(recipes) if needle else {}
+        ingredients = self._catalog_for(recipes)
+        names = (
+            {item_id: f"{item.name_fa} {item.name_en or ''}".casefold() for item_id, item in ingredients.items()}
+            if needle
+            else {}
+        )
         out: list[RecipeSummaryOut] = []
         for recipe in recipes:
             if mine and recipe.owner_id is None:
@@ -98,14 +103,14 @@ class RecipeService:
                 continue
             if difficulty is not None and recipe.difficulty != difficulty:
                 continue
-            recipe_tags = self._tags(recipe)
+            recipe_tags = self._tags(recipe, ingredients)
             if wanted and not wanted <= set(recipe_tags):
                 continue
             if needle and needle not in recipe.title.casefold() and not any(
                 needle in names.get(line.ingredient_id, "") for line in recipe.lines
             ):
                 continue
-            summary = self._summary(recipe, stocks, meta.get(recipe.recipe_id))
+            summary = self._summary(recipe, stocks, meta.get(recipe.recipe_id), tags=recipe_tags)
             if only_available and summary.available_items < summary.total_needed:
                 continue
             if favorites and not summary.is_favorite:
@@ -119,8 +124,8 @@ class RecipeService:
         target = servings or recipe.servings
         stocks = self._stocks(user_id)
         meta = self._recipes.meta_for(user_id, [recipe_id]).get(recipe_id)
-        summary = self._summary(recipe, stocks, meta, target)
         ingredients = self._ingredients(recipe)
+        summary = self._summary(recipe, stocks, meta, target, tags=self._tags(recipe, ingredients))
         items: list[RecipeItemOut] = []
         for line in recipe.lines:
             ingredient = ingredients[line.ingredient_id]
@@ -357,9 +362,10 @@ class RecipeService:
             if now - event.cooked_at <= timedelta(days=30):
                 recent[event.recipe_id] = recent.get(event.recipe_id, 0) + 1
             last.setdefault(event.recipe_id, event.cooked_at)
+        ingredients = self._catalog_for(recipes)
         ranked: list[SuggestionOut] = []
         for recipe in recipes:
-            summary = self._summary(recipe, stocks, meta.get(recipe.recipe_id))
+            summary = self._summary(recipe, stocks, meta.get(recipe.recipe_id), tags=self._tags(recipe, ingredients))
             if summary.available_items == 0:
                 continue
             reasons: list[str] = []
@@ -417,11 +423,6 @@ class RecipeService:
                 raise NotFoundError("recipe ingredient is missing from the catalog")
         return found
 
-    def _names(self, recipes: list[Recipe]) -> dict[int, str]:
-        ids = sorted({line.ingredient_id for recipe in recipes for line in recipe.lines})
-        found = self._catalog.get_ingredients(ids)
-        return {item_id: f"{item.name_fa} {item.name_en or ''}".casefold() for item_id, item in found.items()}
-
     def _steps(self, recipe: Recipe) -> tuple[Step, ...]:
         if recipe.steps:
             return recipe.steps
@@ -429,18 +430,23 @@ class RecipeService:
         parts = [part.strip() for part in recipe.instructions.replace("\n", ".").split(".")]
         return tuple(Step(part + ".") for part in parts if part)
 
-    def _tags(self, recipe: Recipe) -> list[str]:
+    def _catalog_for(self, recipes: list[Recipe]) -> dict[int, Ingredient]:
+        """Every ingredient the recipes use, in one catalog read."""
+        return self._catalog.get_ingredients(sorted({line.ingredient_id for recipe in recipes for line in recipe.lines}))
+
+    def _tags(self, recipe: Recipe, ingredients: dict[int, Ingredient] | None = None) -> list[str]:
         if recipe.owner_id is not None:
             return list(recipe.tags)
         found = set(recipe.tags)
         if recipe.prep_time_min + recipe.cook_time_min <= 15:
             found.add("quick")
-        categories = {item.category for item in self._catalog.get_ingredients([l.ingredient_id for l in recipe.lines]).values()}
+        if ingredients is None:
+            ingredients = self._catalog_for([recipe])
+        used = [ingredients[line.ingredient_id] for line in recipe.lines if line.ingredient_id in ingredients]
+        categories = {item.category for item in used}
         if not categories & _ANIMAL:
             found.add("vegetarian")
-            if not categories & _NOT_VEGAN and "egg" not in {
-                (i.name_en or "") for i in self._catalog.get_ingredients([l.ingredient_id for l in recipe.lines]).values()
-            }:
+            if not categories & _NOT_VEGAN and "egg" not in {(item.name_en or "") for item in used}:
                 found.add("vegan")
         return [tag for tag in TAGS if tag in found]
 
@@ -450,6 +456,7 @@ class RecipeService:
         stocks: dict[int, StockRow],
         meta: RecipeMeta | None,
         servings: int | None = None,
+        tags: list[str] | None = None,
     ) -> RecipeSummaryOut:
         target = servings or recipe.servings
         required = [line for line in recipe.lines if not line.is_optional]
@@ -480,7 +487,7 @@ class RecipeService:
             available_items=available,
             total_needed=total,
             servings=target,
-            tags=self._tags(recipe),
+            tags=tags if tags is not None else self._tags(recipe),
             is_custom=recipe.owner_id is not None,
             is_favorite=bool(meta and meta.is_favorite),
             rating=meta.rating if meta else None,

@@ -1,9 +1,10 @@
+from contextlib import AbstractContextManager
 from datetime import datetime
 
 import psycopg
-from psycopg.rows import dict_row
 
 from app.modules.household.contracts import Household, Invite, Member
+from app.shared.db import connect
 from app.shared.errors import ConflictError
 
 _INVITE_COLUMNS = "invite_id, household_id, code, role, created_by, expires_at, max_uses, uses, revoked_at"
@@ -158,8 +159,8 @@ class PostgresHouseholdStore:
             return None  # already in a household; the seat is rolled back with it
         return None if row is None else _member(row)
 
-    def _connect(self) -> psycopg.Connection:
-        return psycopg.connect(self._database_url, row_factory=dict_row)
+    def _connect(self) -> AbstractContextManager[psycopg.Connection]:
+        return connect(self._database_url)
 
 
 def _household(row: dict) -> Household:

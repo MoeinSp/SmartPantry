@@ -452,9 +452,15 @@ class ShoppingService:
         if not 1 <= months <= 24:
             raise BadRequestError("months must be between 1 and 24")
         keys = last_months(self._today(), months)
+        # One read for the whole range (oldest month first), split by month here.
+        purchases = self._lines.purchases(user_id, month_start(keys[0]))
+        ingredients = self._catalog.get_ingredients(sorted({item.ingredient_id for p in purchases for item in p.items}))
+        by_month: dict[str, list[Purchase]] = defaultdict(list)
+        for purchase in purchases:
+            by_month[month_key(purchase.purchased_on)].append(purchase)
         rows = []
         for key in keys:
-            total, by_category = self._month_spending(user_id, key)
+            total, by_category = self._month_totals(by_month.get(key, []), ingredients)
             rows.append(SpendingMonth(month=key, total=exact_number(total) or "0", by_category=by_category))
         return rows
 
@@ -463,6 +469,10 @@ class ShoppingService:
     def _month_spending(self, user_id: int, key: str) -> tuple[Decimal, list[CategoryAmount]]:
         rows = [p for p in self._lines.purchases(user_id, month_start(key)) if month_key(p.purchased_on) == key]
         ingredients = self._catalog.get_ingredients([item.ingredient_id for p in rows for item in p.items])
+        return self._month_totals(rows, ingredients)
+
+    @staticmethod
+    def _month_totals(rows: list[Purchase], ingredients: dict[int, Ingredient]) -> tuple[Decimal, list[CategoryAmount]]:
         totals: dict[str, Decimal] = defaultdict(Decimal)
         for purchase in rows:
             for item in purchase.items:
