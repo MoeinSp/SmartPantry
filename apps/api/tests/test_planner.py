@@ -2,7 +2,7 @@ from datetime import date, timedelta
 
 from fastapi.testclient import TestClient
 
-from tests.support import signed_in_client
+from tests.support import new_user_client, signed_in_client
 
 from app.modules.planner.service import week_start
 
@@ -99,6 +99,22 @@ def test_autofill_then_a_weekly_shopping_list() -> None:
     made = next(row for row in lists if row["list_id"] == body["list_id"])
     assert made["kind"] == "weekly"
     assert len(made["plans"]) == body["recipes"]
+
+
+def test_autofill_works_for_a_new_user_with_an_empty_pantry() -> None:
+    # Suggestions skip recipes the pantry has nothing for, so an empty pantry has
+    # none; auto-fill used to fail with "دستوری برای پیشنهاد نیست".
+    client = new_user_client()
+    assert client.get("/api/pantry/stocks").json() == []
+    assert client.get("/api/recipes/suggestions").json() == []
+
+    filled = client.post("/api/planner/week/autofill", json={"start": "2026-11-21", "slots": ["lunch", "dinner"], "servings": 2})
+    assert filled.status_code == 200, filled.text
+    week = filled.json()
+    assert week["meal_count"] == 14
+    # Enough recipes to choose from, so the week is not one dish on repeat.
+    recipe_ids = {entry["recipe_id"] for day in week["days"] for entry in day["entries"]}
+    assert len(recipe_ids) >= 7
 
 
 def test_an_empty_week_cannot_become_a_list() -> None:

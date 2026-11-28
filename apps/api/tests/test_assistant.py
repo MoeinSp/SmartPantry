@@ -3,7 +3,7 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from tests.support import signed_in_client
+from tests.support import new_user_client, signed_in_client
 
 from app.modules.assistant.contracts import ModelReply, ToolCall, ToolSpec
 from app.modules.assistant.models import RuleChatModel, guest_count
@@ -95,6 +95,14 @@ def test_plan_week_changes_nothing_until_confirmed_then_shopping_list() -> None:
     sent = client.post(f"/api/assistant/proposals/{shop['proposal_id']}/confirm").json()
     assert sent["status"] == "done", sent
     assert sent["result"]["list_id"]
+
+
+def test_plan_week_works_for_a_new_user_with_an_empty_pantry() -> None:
+    client = new_user_client("assistant-new@example.com")
+    [proposal] = _chat(client, "برای هفته برنامهٔ غذایی بچین")["proposals"]
+    done = client.post(f"/api/assistant/proposals/{proposal['proposal_id']}/confirm").json()
+    assert done["status"] == "done", done
+    assert _meal_count(client) > 0
 
 
 def test_party_list_is_built_after_confirmation() -> None:

@@ -27,6 +27,18 @@ class PlannerRecipes:
         )
 
     def suggestions(self, user_id: int, limit: int) -> list[RecipeBrief]:
+        """Suggested recipes first, topped up with the rest of the user's recipes.
+
+        Suggestions leave out every recipe the pantry has nothing for, so a new
+        user (empty pantry) had none and could not fill a week, and a nearly
+        empty pantry repeated the same two or three recipes all week.
+        """
+        rows = list(self._service.suggest(user_id, limit))
+        if len(rows) < limit:
+            seen = {row.recipe_id for row in rows}
+            rows += [row for row in self._service.list_recipes(None, user_id) if row.recipe_id not in seen][
+                : limit - len(rows)
+            ]
         return [
             RecipeBrief(
                 recipe_id=row.recipe_id,
@@ -35,7 +47,7 @@ class PlannerRecipes:
                 minutes=row.prep_time_min + row.cook_time_min,
                 tags=tuple(row.tags),
             )
-            for row in self._service.suggest(user_id, limit)
+            for row in rows
         ]
 
 

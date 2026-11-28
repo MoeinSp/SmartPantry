@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 
-import { call, ING, openAs, restock, signUp } from './support'
+import { call, openAs, signUp } from './support'
 
 type Week = { meal_count: number }
 type List = { list_id: number; kind: string; open_count: number }
@@ -12,15 +12,8 @@ async function ask(page: Page, text: string) {
 
 // No LLM key in CI, so this runs on the offline rule model; the confirm flow is the same.
 test('the assistant plans the week and builds its shopping list, each only after Approve', async ({ page, request }) => {
+  // A brand-new account with an empty pantry, which is where planning used to fail.
   const me = await signUp(request)
-  // Auto-fill picks from the suggestions, which need something in the pantry.
-  await restock(request, me, [
-    { ingredient_id: ING.rice, qty: '2000' },
-    { ingredient_id: ING.onion, qty: '6' },
-    { ingredient_id: ING.tomato, qty: '6' },
-    { ingredient_id: ING.egg, qty: '12' },
-    { ingredient_id: ING.lentil, qty: '500' },
-  ])
   await openAs(page, me, '/assistant')
 
   await ask(page, 'برای هفته برنامهٔ غذایی بچین')
