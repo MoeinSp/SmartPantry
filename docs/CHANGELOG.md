@@ -1,5 +1,112 @@
 # Changelog
 
+## 1.4.4 (versionCode 9)
+
+### Performance
+- API: one shared Postgres connection pool (`psycopg_pool`) behind every
+  repository, instead of a new connection per statement. `DB_POOL_MIN` /
+  `DB_POOL_MAX` (default 1 / 10) size it; dropped connections are replaced before
+  they are lent out.
+- API: the recipe list, suggestions and recipe detail read the catalog once per
+  request instead of once per recipe line (118 reads → 1 on the demo data); monthly
+  spending reads purchases once for the whole range instead of once per month.
+  On Postgres, `/api/recipes` went from 4.3 s to 11 ms and suggestions from 2.1 s
+  to 13 ms (21 read endpoints together: 8.9 s → 0.17 s, local database).
+- Mobile: with a saved session the app opens straight onto cached data; the
+  session is checked in the background, and a refused token still signs out.
+- Mobile: a new screen mounts on the tap instead of waiting for the old one's exit
+  animation, so its data requests start right away. Tab switches with cached data
+  dropped from ~280 ms to ~100 ms (4× CPU slowdown).
+- Mobile: recipes and pantry items start loading on touch (pointerdown); opening
+  a recipe went from ~3 s to ~0.3 s on the same throttled run.
+- Mobile: animation features (motion `domMax`) load after the first paint via
+  `LazyMotion`; the JS needed before the first frame is ~46 kB gzip smaller.
+
+### Tests
+- End-to-end scenarios (Playwright, real API on the memory repository) for the
+  roadmap's acceptance flows, alongside the existing sign-in smoke tests:
+  - Pantry: add a batch, discard the soonest-expiring one as waste; stock, waste
+    report and ledger stay consistent.
+  - Recipes: build a personal recipe for 2, cook it for 4 through the preview;
+    the pantry drops by the scaled amounts.
+  - Shopping: low stock → "Fill from low stock" → check out with the price paid →
+    stock, purchase, monthly spending and price history.
+  - Household: a second phone joins by invite link, adds stock, and the first
+    phone's pantry shows it within 2 seconds over the live stream.
+  - Assistant: plans the week and builds the weekly shopping list, each only after
+    Approve; "No" leaves the lists untouched.
+- Each scenario signs up its own user and runs with the English UI and Latin digits
+  (`e2e/support.ts`), so the scenarios run in parallel.
+
+## Mobile 1.4.1 – 1.4.3
+
+- Bloom, a second app style, switchable in Settings (1.4.3).
+- Bottom tab bar styles restored (1.4.2).
+- Photos are shrunk to 2048 px JPEG before upload (1.4.1).
+- English UI alongside Persian, with a redesigned bilingual sign-in and sign-up
+  screen.
+- Clearer toggles, the layout resizes for the keyboard, steadier screen transitions.
+
+## Phase 10: quality, security, performance and release
+
+### Security
+- Short-lived access tokens with rotating refresh tokens. Reusing a spent refresh
+  token revokes its whole family; logout and password change revoke too.
+  Migration `0009`.
+- Login rate limit per client and per email (429 with `Retry-After`), security
+  headers on every response, HSTS in production.
+- Uploads are re-encoded: EXIF and GPS are stripped, orientation is applied, and the
+  stored type follows the real bytes.
+- Mobile keeps the refresh token in Capacitor Preferences on the phone (moved once
+  from `localStorage`), refreshes once on a 401 and retries, with parallel calls
+  sharing one refresh. Live sync refreshes its token on reconnect.
+
+### Performance
+- Indexes on the 13 foreign keys that had none (migration `0010`).
+- Screens past the gate and home load on demand: main bundle 646 kB → 322 kB
+  (gzip 201 → 103 kB). CI enforces a bundle budget (entry chunk < 120 kB gzip,
+  other chunks < 60 kB).
+
+### Observability
+- Sentry on the API (`SENTRY_DSN`, with auth headers, cookies and bodies scrubbed)
+  and on mobile (`VITE_SENTRY_DSN`, lazy-loaded).
+- Prometheus `/metrics` with route-template labels and an optional scrape token.
+
+### Tests and release
+- 85% API coverage floor in CI; Playwright smoke tests against the real API.
+- Release workflow: a `v*` tag builds a signed APK and AAB, writes the stable or
+  beta update manifest and publishes a GitHub release. Signing comes only from
+  env/secrets. Mobile 1.3 and 1.4 shipped this way.
+- Docs: architecture, contributing and a Persian user guide.
+
+## Phase 9: notifications, settings and onboarding
+
+### Mobile
+- Full prefs model: language and region, pantry, cooking, notifications, assistant
+  and update channel. Each setting changes how the app behaves, and all of them
+  sync to the server.
+- Settings screen covers every pref.
+- Notification planner: expiry warnings, a shopping reminder and a weekly summary
+  that follow the toggles and quiet hours.
+- Onboarding after sign-up: four intro slides, create or join a household, pick
+  diets, add the first staples.
+
+## Phase 8: households (part 2)
+
+### API
+- Pantry, shopping lists, recipes, the meal plan and the assistant are shared
+  across the household; guests are read-only.
+- Live sync over SSE and a household activity feed, so each member's change
+  reaches the others.
+- Preferences sync across devices: versioned per-user prefs with a conflict ledger.
+  Migration `0008`.
+
+### Mobile
+- Household screen: create, join by code or link, invites, roles, leave; live sync
+  and the activity feed.
+- Settings follow the account: prefs sync with the server, are queued while
+  offline, and carry a per-device ledger id.
+
 ## Phase 8: households (part 1)
 
 ### API
