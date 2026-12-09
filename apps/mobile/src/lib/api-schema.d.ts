@@ -1766,7 +1766,10 @@ export interface components {
         };
         /** Body_upload_photo_api_media_photos_post */
         Body_upload_photo_api_media_photos_post: {
-            /** File */
+            /**
+             * File
+             * Format: binary
+             */
             file: string;
         };
         /** BudgetIn */
