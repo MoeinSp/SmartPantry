@@ -182,16 +182,63 @@ class DisabledSmsSender:
 
 
 class SmsIrSender:
-    """SMS.ir verify API: a pre-approved template with one code parameter."""
+    """SMS.ir verify API: a pre-approved template with one code parameter.
+
+    SMS.ir only sends through an approved template, so `available` asks SMS.ir
+    for the template's status (2 = approved) and remembers the answer: an
+    approved template for an hour, anything else for five minutes. Sign-in by
+    SMS then turns itself on once SMS.ir approves the template.
+    """
 
     URL = "https://api.sms.ir/v1/send/verify"
-    available = True
+    TEMPLATES_URL = "https://api.sms.ir/v1/templates"
+    APPROVED = 2
 
-    def __init__(self, api_key: str, template_id: int, parameter: str = "CODE", timeout: float = 10.0) -> None:
+    def __init__(
+        self,
+        api_key: str,
+        template_id: int,
+        parameter: str = "CODE",
+        timeout: float = 10.0,
+        clock=time.monotonic,
+    ) -> None:
         self._api_key = api_key
         self._template_id = template_id
         self._parameter = parameter
         self._timeout = timeout
+        self._clock = clock
+        self._approved: bool | None = None
+        self._checked_at = 0.0
+        self._lock = threading.Lock()
+
+    @property
+    def available(self) -> bool:
+        with self._lock:
+            ttl = 3600 if self._approved else 300
+            if self._approved is None or self._clock() - self._checked_at >= ttl:
+                self._approved = self._template_approved()
+                self._checked_at = self._clock()
+            return bool(self._approved)
+
+    def _template_approved(self) -> bool:
+        request = urllib.request.Request(
+            self.TEMPLATES_URL, headers={"X-API-KEY": self._api_key, "Accept": "application/json"}
+        )
+        try:
+            with urllib.request.urlopen(request, timeout=5) as response:  # noqa: S310 (fixed https URL)
+                answer = json.loads(response.read().decode("utf-8") or "{}")
+        except (urllib.error.URLError, TimeoutError, ValueError) as exc:
+            log.warning("sms.ir template check failed: %s", type(exc).__name__)
+            # Unknown: keep the last answer rather than flip sign-in off on a blip.
+            return bool(self._approved)
+        for template in answer.get("data") or []:
+            if template.get("id") == self._template_id:
+                approved = template.get("status") == self.APPROVED
+                if not approved:
+                    log.info("sms.ir template %s not approved yet (status %s)", self._template_id, template.get("status"))
+                return approved
+        log.warning("sms.ir template %s not found", self._template_id)
+        return False
 
     def send_code(self, phone: str, code: str) -> None:
         body = json.dumps(

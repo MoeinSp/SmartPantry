@@ -217,3 +217,35 @@ def test_sms_ir_refusal_is_an_error(monkeypatch) -> None:
     monkeypatch.setattr("urllib.request.urlopen", lambda request, timeout: Answer())
     with pytest.raises(SmsUnavailableError):
         SmsIrSender("k", 1).send_code("09121234567", "12345")
+
+
+def test_sms_ir_is_available_only_once_the_template_is_approved(monkeypatch) -> None:
+    status = {"value": 1}
+    calls = []
+
+    class Answer:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def read(self):
+            return json.dumps({"status": 1, "data": [{"id": 9, "status": 2}, {"id": 555, "status": status["value"]}]}).encode()
+
+    def fake_urlopen(request, timeout):
+        calls.append(request.full_url)
+        return Answer()
+
+    monkeypatch.setattr("urllib.request.urlopen", fake_urlopen)
+    now = [0.0]
+    sender = SmsIrSender("k", 555, clock=lambda: now[0])
+    assert sender.available is False
+    assert sender.available is False
+    assert len(calls) == 1  # remembered
+    status["value"] = 2
+    now[0] += 299
+    assert sender.available is False
+    now[0] += 2
+    assert sender.available is True
+    assert calls == ["https://api.sms.ir/v1/templates"] * 2
