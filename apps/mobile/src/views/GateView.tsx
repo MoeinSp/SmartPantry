@@ -84,7 +84,14 @@ function GateField({
 }
 
 /** ورود/ثبت‌نام: کارت سفید با موج‌های رنگی بالا و پایین، فیلدهای کپسولی و دکمهٔ فلش. */
-export function GateView({ onEnter }: { onEnter: (token: string, name: string, isNew: boolean, refresh: string | null) => void }) {
+export function GateView({
+  onEnter,
+  onBack,
+}: {
+  onEnter: (token: string, name: string, isNew: boolean, refresh: string | null) => void
+  /** On the website: back to the public page. */
+  onBack?: () => void
+}) {
   const [mode, setMode] = useState<Mode>('login')
   const [method, setMethod] = useState<Method>('phone')
   const [smsReady, setSmsReady] = useState<boolean | null>(null)
@@ -541,6 +548,14 @@ export function GateView({ onEnter }: { onEnter: (token: string, name: string, i
           </button>
         </p>
         )}
+
+        {onBack ? (
+          <p className="gate-switch gate-about">
+            <button type="button" onClick={onBack}>
+              {tr('SmartPantry چیست؟', 'What is SmartPantry?')}
+            </button>
+          </p>
+        ) : null}
       </form>
     </div>
   )

@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 
 // The gate opens on sign-in by texted code; these use email and password.
 async function usePassword(page: import('@playwright/test').Page) {
-  await page.goto('/')
+  await page.goto('/login')
   await page.locator('.gate-method button').nth(1).click()
 }
 
@@ -11,7 +11,7 @@ test('a new user can register and gets past the sign-in gate', async ({ page }) 
   await usePassword(page)
 
   // The link under the form switches to register.
-  await page.locator('.gate-switch button').click()
+  await page.locator('.gate-switch:not(.gate-about) button').click()
   await page.locator('input[autocomplete="name"]').fill('تست')
   await page.locator('input[type="email"]').fill(email)
   await page.locator('input[autocomplete="new-password"]').fill('e2e-password-123')
@@ -34,7 +34,7 @@ test('a wrong password keeps the user on the gate with an error', async ({ page 
 })
 
 test('a mobile number gets a code step, and a wrong code is refused', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/login')
   // Each run uses its own number so the resend wait never carries over.
   const number = `0912${String(Date.now()).slice(-7)}`
   await page.locator('input[type="tel"]').fill(number)
@@ -46,4 +46,16 @@ test('a mobile number gets a code step, and a wrong code is refused', async ({ p
   await page.locator('button.gate-submit').click()
   await expect(page.locator('form.gate-sheet .status, form.gate-sheet [role="status"], form.gate-sheet [role="alert"]').first()).toBeVisible()
   expect(await page.evaluate(() => localStorage.getItem('smartpantry.token'))).toBeNull()
+})
+
+test('a signed-out visitor sees the public page first, and its button opens sign-in', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.locator('.landing h1')).toBeVisible()
+  await expect(page.locator('.landing-feature')).toHaveCount(7)
+  await expect(page.locator('form.gate-sheet')).toHaveCount(0)
+  await page.locator('.landing-nav .landing-btn').click()
+  await expect(page.locator('form.gate-sheet')).toBeVisible()
+  // And back to the public page from the form.
+  await page.locator('.gate-about button').click()
+  await expect(page.locator('.landing h1')).toBeVisible()
 })

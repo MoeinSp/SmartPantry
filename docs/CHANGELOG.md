@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Web: signed-out visitors to smartpantry.ir first see a public page about SmartPantry (features, how it works, Android download) with a sign-in button; `/login` opens the sign-in form directly. The Android app still opens on sign-in.
+- Sign-in by SMS turns itself on once SMS.ir approves the template.
+
 ## 1.5.1 (versionCode 11)
 
 ### Web

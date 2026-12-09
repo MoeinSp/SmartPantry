@@ -13,7 +13,7 @@ import { pathFromUrl, pathOf, stateOf, viewOf } from './lib/routes'
 import { fetchMe, keys, type Me } from './lib/queries'
 import { clearCache } from './lib/query'
 import { clearOutbox, flush } from './lib/outbox'
-import { hideSplash, setupNative, tap } from './lib/native'
+import { hideSplash, isNative, setupNative, tap } from './lib/native'
 import { GateView } from './views/GateView'
 import { HomeView } from './views/HomeView'
 import { Button, Status } from './components/ui'
@@ -28,6 +28,7 @@ import { tr } from './lib/i18n'
 
 // Screens past the first one load on demand so the first paint stays small.
 const HouseholdView = lazyView(() => import('./views/HouseholdView').then((m) => m.HouseholdView))
+const LandingView = lazyView(() => import('./views/LandingView').then((m) => m.LandingView))
 const OnboardingView = lazyView(() => import('./views/OnboardingView').then((m) => m.OnboardingView))
 const PantryView = lazyView(() => import('./views/PantryView').then((m) => m.PantryView))
 const IngredientsView = lazyView(() => import('./views/IngredientsView').then((m) => m.IngredientsView))
@@ -351,6 +352,9 @@ function Shell() {
   // A saved token opens the app at once, on cached data; the session is checked
   // in the background, and a token the server refuses signs out from there.
   const [session, setSession] = useState<'in' | 'out'>(() => (localStorage.getItem(TOKEN_KEY) ? 'in' : 'out'))
+  // Signed-out website visitors first see the public page; the Android app and
+  // a /login link go straight to the sign-in form.
+  const [gateOpen, setGateOpen] = useState(() => isNative || window.location.pathname === '/login')
   const setWho = useStable((name: string) => {
     setWhoState(name)
     writeWho(name)
@@ -576,11 +580,27 @@ function Shell() {
       />
     ) : null
 
+  if (session !== 'in' && !gateOpen) {
+    return (
+      <main className="gate-frame landing-frame">
+        <Suspense fallback={<p className="brand gate-wait">SmartPantry</p>}>
+          <LandingView
+            onStart={() => {
+              setGateOpen(true)
+              window.scrollTo(0, 0)
+            }}
+          />
+        </Suspense>
+        {updateOffer}
+      </main>
+    )
+  }
+
   if (session !== 'in') {
     return (
       <main className="gate-frame">
         <div className="screen gate-screen">
-          <GateView onEnter={enter} />
+          <GateView onEnter={enter} onBack={isNative ? undefined : () => setGateOpen(false)} />
         </div>
         {updateOffer}
       </main>
