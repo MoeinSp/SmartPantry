@@ -79,7 +79,9 @@ export function SettingsView({
 
   const client = useQueryClient()
   const meQuery = useQuery({ queryKey: keys.me, queryFn: fetchMe })
-  const email = meQuery.data?.email ?? ''
+  const email = meQuery.data?.email ?? meQuery.data?.phone ?? ''
+  // An account made with a texted code has no password until it sets one.
+  const hasPassword = meQuery.data?.has_password !== false
   // Seed the editable name once the account arrives (React's "adjust state on prop change" pattern).
   const [seededFrom, setSeededFrom] = useState<Me | undefined>(undefined)
   if (meQuery.data && meQuery.data !== seededFrom) {
@@ -135,7 +137,8 @@ export function SettingsView({
       await writeJson('/api/identity/password', { current_password: currentPassword, new_password: nextPassword })
       setCurrentPassword('')
       setNextPassword('')
-      setNote(tr('رمز عوض شد.', 'Password changed.'))
+      setNote(hasPassword ? tr('رمز عوض شد.', 'Password changed.') : tr('رمز گذاشته شد؛ از این به بعد با شماره و رمز هم می‌توانی وارد شوی.', 'Password set. You can now also sign in with your number and password.'))
+      void meQuery.refetch()
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : tr('رمز عوض نشد.', 'Could not change the password.'))
     }
@@ -170,12 +173,16 @@ export function SettingsView({
           <p className="quiet" dir="ltr">
             {email}
           </p>
-          <FloatField label={tr("رمز فعلی", 'Current password')} value={currentPassword}
+          {hasPassword ? (
+            <FloatField label={tr("رمز فعلی", 'Current password')} value={currentPassword}
               onChange={(event) => setCurrentPassword(event.target.value)}
               type="password"
               autoComplete="current-password"
               dir="ltr"
               required />
+          ) : (
+            <p className="quiet">{tr('هنوز رمز نگذاشته‌ای؛ با رمز، بدون پیامک هم وارد می‌شوی.', 'No password yet. With one you can sign in without a text code.')}</p>
+          )}
           <FloatField label={tr("رمز تازه", 'New password')} value={nextPassword}
               onChange={(event) => setNextPassword(event.target.value)}
               type="password"
@@ -184,7 +191,7 @@ export function SettingsView({
               minLength={8}
               required />
           <Button tone="ghost" block type="submit">
-            {tr('عوض کردن رمز', 'Change password')}
+            {hasPassword ? tr('عوض کردن رمز', 'Change password') : tr('گذاشتن رمز', 'Set a password')}
           </Button>
         </form>
       </section>

@@ -1,12 +1,46 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { api, errorText } from '../lib/api'
-import { IconArrowLeft, IconEye, IconEyeOff, IconLock, IconMail, IconUser } from '../lib/icons'
+import { IconArrowLeft, IconEye, IconEyeOff, IconKey, IconLock, IconMail, IconPhone, IconUser } from '../lib/icons'
 import { Status } from '../components/ui'
 import { tr } from '../lib/i18n'
+import { localDigits } from '../lib/format'
 
 type Mode = 'login' | 'register'
+/** How to sign in: a texted code to a mobile number, or email/number + password. */
+type Method = 'phone' | 'password'
+/** The steps of signing in by code. */
+type Step = 'number' | 'code' | 'name'
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
+const LATIN_DIGITS = (value: string) =>
+  value.replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
+
+/** 09xxxxxxxxx from the ways people type an Iranian mobile number, or null. */
+export function normalizePhone(value: string): string | null {
+  let digits = LATIN_DIGITS(value).replace(/[\s\-()]/g, '')
+  if (digits.startsWith('+98')) digits = '0' + digits.slice(3)
+  else if (digits.startsWith('0098')) digits = '0' + digits.slice(4)
+  else if (digits.startsWith('98') && digits.length === 12) digits = '0' + digits.slice(2)
+  else if (digits.startsWith('9') && digits.length === 10) digits = '0' + digits
+  return /^09\d{9}$/.test(digits) ? digits : null
+}
+
+type SessionPayload = {
+  detail?: unknown
+  access_token?: string
+  refresh_token?: string
+  display_name?: string
+}
+
+async function post(path: string, body: unknown): Promise<{ response: Response; payload: SessionPayload & Record<string, unknown> }> {
+  const response = await fetch(api(path), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  const payload = (await response.json().catch(() => ({}))) as SessionPayload & Record<string, unknown>
+  return { response, payload }
+}
 
 /** A rough strength score for the password hint: 0 (too short) to 3 (strong). */
 export function passwordStrength(value: string): 0 | 1 | 2 | 3 {
@@ -52,6 +86,12 @@ function GateField({
 /** ورود/ثبت‌نام: کارت سفید با موج‌های رنگی بالا و پایین، فیلدهای کپسولی و دکمهٔ فلش. */
 export function GateView({ onEnter }: { onEnter: (token: string, name: string, isNew: boolean, refresh: string | null) => void }) {
   const [mode, setMode] = useState<Mode>('login')
+  const [method, setMethod] = useState<Method>('phone')
+  const [smsReady, setSmsReady] = useState<boolean | null>(null)
+  const [step, setStep] = useState<Step>('number')
+  const [phone, setPhone] = useState('')
+  const [code, setCode] = useState('')
+  const [wait, setWait] = useState(0)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [name, setName] = useState('')
@@ -75,7 +115,39 @@ export function GateView({ onEnter }: { onEnter: (token: string, name: string, i
     return () => viewport.removeEventListener('resize', keepFocusedVisible)
   }, [])
 
-  const emailOk = EMAIL.test(email.trim())
+  // Does this server text codes? Until it answers, offer the phone; if it says
+  // no (or cannot be reached), fall back to email and password.
+  useEffect(() => {
+    let live = true
+    fetch(api('/api/identity/options'))
+      .then((response) => (response.ok ? response.json() : { sms: false }))
+      .then((options: { sms?: boolean }) => {
+        if (!live) return
+        setSmsReady(Boolean(options.sms))
+        if (!options.sms) setMethod('password')
+      })
+      .catch(() => {
+        if (live) setSmsReady(false)
+      })
+    return () => {
+      live = false
+    }
+  }, [])
+
+  // Count down to the next allowed resend.
+  useEffect(() => {
+    if (wait <= 0) return
+    const timer = window.setTimeout(() => setWait((left) => left - 1), 1000)
+    return () => window.clearTimeout(timer)
+  }, [wait])
+
+  const usingPhone = method === 'phone'
+  const phoneNumber = normalizePhone(phone)
+  const codeOk = /^\d{5}$/.test(LATIN_DIGITS(code.trim()))
+  // Signing in with a password takes an email or a mobile number.
+  const identifier = email.trim()
+  const identifierOk = EMAIL.test(identifier) || (mode === 'login' && normalizePhone(identifier) !== null)
+  const emailOk = mode === 'login' ? identifierOk : EMAIL.test(identifier)
   const strength = passwordStrength(password)
   const nameOk = name.trim().length >= 2
   const ready = emailOk && password.length >= 8 && (mode === 'login' || nameOk)
@@ -87,9 +159,79 @@ export function GateView({ onEnter }: { onEnter: (token: string, name: string, i
     setTouched({ email: false, secret: false, name: false })
   }
 
+  function switchMethod(next: Method) {
+    setMethod(next)
+    setMode('login')
+    setStep('number')
+    setCode('')
+    setError('')
+    setTouched({ email: false, secret: false, name: false })
+  }
+
+  async function sendCode() {
+    if (!phoneNumber) {
+      setTouched((t) => ({ ...t, email: true }))
+      setError(tr('شمارهٔ موبایل را کامل بنویس؛ مثل ۰۹۱۲۱۲۳۴۵۶۷', 'Enter a full mobile number, e.g. 09121234567'))
+      return
+    }
+    const { response, payload } = await post('/api/identity/phone/code', { phone: phoneNumber })
+    if (response.status === 429) {
+      const after = Number(response.headers.get('Retry-After') ?? 0)
+      // A code already went out a moment ago: go on and type it.
+      if (step === 'number' && after > 0 && after <= 60) {
+        setStep('code')
+        setWait(after)
+        return
+      }
+      throw new Error(errorText(payload, tr('درخواست کد زیاد بود؛ کمی بعد دوباره امتحان کن.', 'Too many code requests. Try again in a little while.')))
+    }
+    if (!response.ok) {
+      throw new Error(errorText(payload, tr('ارسال پیامک انجام نشد. اتصال اینترنت را بررسی کن و دوباره بزن.', 'Could not send the text. Check your connection and try again.')))
+    }
+    setStep('code')
+    setCode('')
+    setWait(Number(payload.resend_after ?? 60))
+  }
+
+  async function verifyCode() {
+    if (!codeOk) {
+      setError(tr('کد ۵ رقمی پیامک را بنویس.', 'Type the 5-digit code from the text.'))
+      return
+    }
+    if (step === 'name' && !nameOk) {
+      setTouched((t) => ({ ...t, name: true }))
+      setError(tr('نامت را بنویس تا حساب ساخته شود.', 'Add your name to create the account.'))
+      return
+    }
+    const body: Record<string, string> = { phone: phoneNumber ?? phone, code: LATIN_DIGITS(code.trim()) }
+    if (step === 'name') body.display_name = name.trim()
+    const { response, payload } = await post('/api/identity/phone/verify', body)
+    if (response.status === 409 && payload.detail === 'name_required') {
+      // A new number: one more field, then the same code creates the account.
+      setStep('name')
+      return
+    }
+    if (!response.ok || !payload.access_token || !payload.display_name) {
+      throw new Error(errorText(payload, tr('ورود انجام نشد. اتصال اینترنت را بررسی کن و دوباره بزن.', 'Sign-in failed. Check your connection and try again.')))
+    }
+    onEnter(payload.access_token, payload.display_name, step === 'name', payload.refresh_token ?? null)
+  }
+
   async function submit(event: FormEvent) {
     event.preventDefault()
     if (busy) return
+    if (usingPhone) {
+      setError('')
+      setBusy(true)
+      try {
+        if (step === 'number') await sendCode()
+        else await verifyCode()
+      } catch (caught) {
+        setError(caught instanceof Error ? caught.message : tr('ورود انجام نشد', 'Sign-in failed'))
+      }
+      setBusy(false)
+      return
+    }
     setTouched({ email: true, secret: true, name: true })
     if (!ready) {
       setError(tr('چند مورد هنوز کامل نیست؛ راهنمای زیر هر خانه را ببین.', 'A few things are still missing. Check the hint under each field.'))
@@ -98,23 +240,14 @@ export function GateView({ onEnter }: { onEnter: (token: string, name: string, i
     setError('')
     setBusy(true)
     try {
-      const response = await fetch(api(login ? '/api/identity/login' : '/api/identity/register'), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(
-          login ? { email: email.trim(), password } : { email: email.trim(), password, display_name: name.trim() },
-        ),
-      })
-      const payload = (await response.json().catch(() => ({}))) as {
-        detail?: unknown
-        access_token?: string
-        refresh_token?: string
-        display_name?: string
-      }
+      const { response, payload } = await post(
+        login ? '/api/identity/login' : '/api/identity/register',
+        login ? { email: identifier, password } : { email: identifier, password, display_name: name.trim() },
+      )
       if (!response.ok || !payload.access_token || !payload.display_name) {
         const fallback =
           response.status === 401
-            ? tr('ایمیل یا رمز درست نیست.', 'Email or password is incorrect.')
+            ? tr('ایمیل/شماره یا رمز درست نیست.', 'Email/number or password is incorrect.')
             : response.status === 409
               ? tr('با این ایمیل قبلاً حساب ساخته شده؛ از «ورود» استفاده کن.', 'An account with this email already exists. Sign in instead.')
               : login
@@ -130,6 +263,7 @@ export function GateView({ onEnter }: { onEnter: (token: string, name: string, i
   }
 
   const emailBad = touched.email && email.length > 0 && !emailOk
+  const phoneBad = touched.email && phone.length > 0 && !phoneNumber
   const passwordBad = touched.secret && password.length > 0 && password.length < 8
   const passwordHint = login
     ? tr('رمزی که موقع ساختن حساب گذاشتی', 'The password you chose when you signed up')
@@ -165,13 +299,129 @@ export function GateView({ onEnter }: { onEnter: (token: string, name: string, i
         />
       </svg>
 
-      <form className="gate-sheet" ref={sheet} onSubmit={submit} noValidate data-mode={mode}>
+      <form className="gate-sheet" ref={sheet} onSubmit={submit} noValidate data-mode={mode} data-method={method}>
         <header className="gate-head" key={mode}>
           <p className="gate-brand">SmartPantry</p>
           <h1>{login ? tr('سلام', 'Hello') : tr('ساختن حساب', 'Create account')}</h1>
-          <p className="lead">{login ? tr('وارد حساب آشپزخانه‌ات شو', 'Sign in to your kitchen') : tr('در کمتر از یک دقیقه شروع کن', 'Get started in under a minute')}</p>
+          <p className="lead">
+            {usingPhone
+              ? step === 'number'
+                ? tr('با شمارهٔ موبایل وارد شو؛ اگر حساب نداری همین‌جا ساخته می‌شود', 'Sign in with your mobile number; new numbers get an account')
+                : step === 'code'
+                  ? tr(`کد پیامک‌شده به ${localDigits(phoneNumber ?? phone)} را بنویس`, `Type the code texted to ${phoneNumber ?? phone}`)
+                  : tr('خوش آمدی! نامت را بنویس تا حساب ساخته شود', 'Welcome! Add your name to create the account')
+              : login
+                ? tr('وارد حساب آشپزخانه‌ات شو', 'Sign in to your kitchen')
+                : tr('در کمتر از یک دقیقه شروع کن', 'Get started in under a minute')}
+          </p>
         </header>
 
+        {smsReady !== false && login ? (
+          <div className="segment trio gate-method" role="tablist" aria-label={tr('روش ورود', 'How to sign in')}>
+            <button type="button" role="tab" aria-selected={usingPhone} className={usingPhone ? 'chosen' : undefined} onClick={() => switchMethod('phone')}>
+              {tr('شمارهٔ موبایل', 'Mobile number')}
+            </button>
+            <button type="button" role="tab" aria-selected={!usingPhone} className={!usingPhone ? 'chosen' : undefined} onClick={() => switchMethod('password')}>
+              {tr('ایمیل و رمز', 'Email & password')}
+            </button>
+          </div>
+        ) : null}
+
+        {usingPhone ? (
+          <div className="gate-fields">
+            <GateField
+              icon={<IconPhone size={17} />}
+              invalid={phoneBad}
+              hint={phoneBad ? tr('شمارهٔ موبایل ۱۱ رقمی؛ مثل ۰۹۱۲۱۲۳۴۵۶۷', 'An 11-digit mobile number, e.g. 09121234567') : tr('کد ورود به این شماره پیامک می‌شود', 'We text a sign-in code to this number')}
+            >
+              <input
+                aria-label={tr('شمارهٔ موبایل', 'Mobile number')}
+                placeholder={tr('شمارهٔ موبایل', 'Mobile number')}
+                value={phone}
+                onChange={(event) => setPhone(event.target.value)}
+                onBlur={() => setTouched((t) => ({ ...t, email: true }))}
+                type="tel"
+                autoComplete="tel"
+                inputMode="tel"
+                enterKeyHint={step === 'number' ? 'send' : 'next'}
+                dir="ltr"
+                readOnly={step !== 'number'}
+                required
+              />
+            </GateField>
+
+            {step !== 'number' ? (
+              <GateField
+                icon={<IconKey size={17} />}
+                invalid={false}
+                hint={
+                  wait > 0
+                    ? tr(`کد تا ۲ دقیقه معتبر است · ارسال دوباره تا ${localDigits(String(wait))} ثانیهٔ دیگر`, `Valid for 2 minutes · resend in ${wait}s`)
+                    : tr('کد نرسید؟ دوباره بفرست', "Didn't get it? Send again")
+                }
+              >
+                <input
+                  aria-label={tr('کد پیامک', 'Text code')}
+                  placeholder={tr('کد ۵ رقمی', '5-digit code')}
+                  value={code}
+                  onChange={(event) => setCode(event.target.value)}
+                  autoComplete="one-time-code"
+                  inputMode="numeric"
+                  enterKeyHint="go"
+                  dir="ltr"
+                  maxLength={5}
+                  autoFocus
+                  required
+                />
+              </GateField>
+            ) : null}
+
+            {step === 'name' ? (
+              <GateField
+                icon={<IconUser size={17} />}
+                invalid={touched.name && !nameOk}
+                hint={touched.name && !nameOk ? tr('دست‌کم دو حرف بنویس', 'Use at least two letters') : tr('اعضای خانوار تو را با این نام می‌بینند', 'Your household sees you by this name')}
+              >
+                <input
+                  aria-label={tr('نام', 'Name')}
+                  placeholder={tr('نام', 'Name')}
+                  value={name}
+                  onChange={(event) => setName(event.target.value)}
+                  onBlur={() => setTouched((t) => ({ ...t, name: true }))}
+                  autoComplete="name"
+                  enterKeyHint="go"
+                  autoFocus
+                  required
+                  minLength={2}
+                />
+              </GateField>
+            ) : null}
+
+            {step !== 'number' ? (
+              <p className="gate-links">
+                <button type="button" onClick={() => { setStep('number'); setCode(''); setError('') }}>
+                  {tr('تغییر شماره', 'Change number')}
+                </button>
+                <button
+                  type="button"
+                  disabled={wait > 0 || busy}
+                  onClick={async () => {
+                    setError('')
+                    setBusy(true)
+                    try {
+                      await sendCode()
+                    } catch (caught) {
+                      setError(caught instanceof Error ? caught.message : tr('ارسال انجام نشد', 'Could not send'))
+                    }
+                    setBusy(false)
+                  }}
+                >
+                  {tr('ارسال دوبارهٔ کد', 'Send the code again')}
+                </button>
+              </p>
+            ) : null}
+          </div>
+        ) : (
         <div className="gate-fields">
           {!login ? (
             <GateField
@@ -196,16 +446,24 @@ export function GateView({ onEnter }: { onEnter: (token: string, name: string, i
           <GateField
             icon={<IconMail size={17} />}
             invalid={emailBad}
-            hint={emailBad ? tr('شکل ایمیل درست نیست؛ مثل name@example.com', 'Enter a valid email, e.g. name@example.com') : tr('همان ایمیلی که با آن وارد می‌شوی', 'The email you sign in with')}
+            hint={
+              emailBad
+                ? login
+                  ? tr('ایمیل یا شمارهٔ موبایل درست نیست', 'Enter a valid email or mobile number')
+                  : tr('شکل ایمیل درست نیست؛ مثل name@example.com', 'Enter a valid email, e.g. name@example.com')
+                : login
+                  ? tr('ایمیل یا شمارهٔ موبایلی که با آن وارد می‌شوی', 'The email or mobile number you sign in with')
+                  : tr('همان ایمیلی که با آن وارد می‌شوی', 'The email you sign in with')
+            }
           >
             <input
-              aria-label={tr('ایمیل', 'Email')}
-              placeholder={tr('ایمیل', 'Email')}
+              aria-label={login ? tr('ایمیل یا شماره', 'Email or number') : tr('ایمیل', 'Email')}
+              placeholder={login ? tr('ایمیل یا شمارهٔ موبایل', 'Email or mobile number') : tr('ایمیل', 'Email')}
               value={email}
               onChange={(event) => setEmail(event.target.value)}
               onBlur={() => setTouched((t) => ({ ...t, email: true }))}
-              type="email"
-              autoComplete="email"
+              type={login ? 'text' : 'email'}
+              autoComplete={login ? 'username' : 'email'}
               inputMode="email"
               enterKeyHint="next"
               dir="ltr"
@@ -250,24 +508,39 @@ export function GateView({ onEnter }: { onEnter: (token: string, name: string, i
             </span>
           ) : null}
         </div>
+        )}
 
         {error ? <Status>{error}</Status> : null}
 
         <div className="gate-actions">
           <button className="gate-submit" type="submit" disabled={busy}>
-            <span>{busy ? tr('در حال بررسی…', 'Checking…') : login ? tr('ورود', 'Sign in') : tr('ساختن حساب', 'Create account')}</span>
+            <span>
+              {busy
+                ? tr('در حال بررسی…', 'Checking…')
+                : usingPhone
+                  ? step === 'number'
+                    ? tr('دریافت کد', 'Get code')
+                    : step === 'name'
+                      ? tr('ساختن حساب', 'Create account')
+                      : tr('ورود', 'Sign in')
+                  : login
+                    ? tr('ورود', 'Sign in')
+                    : tr('ساختن حساب', 'Create account')}
+            </span>
             <i className="gate-go" aria-hidden="true" data-busy={busy ? '' : undefined}>
               <IconArrowLeft size={18} />
             </i>
           </button>
         </div>
 
+        {usingPhone ? null : (
         <p className="gate-switch">
           {login ? tr('حساب نداری؟ ', 'No account? ') : tr('قبلاً حساب ساخته‌ای؟ ', 'Already have an account? ')}
           <button type="button" onClick={() => switchMode(login ? 'register' : 'login')}>
-            {login ? tr('ثبت‌نام کن', 'Sign up') : tr('وارد شو', 'Sign in')}
+            {login ? tr('ثبت‌نام با ایمیل', 'Sign up with email') : tr('وارد شو', 'Sign in')}
           </button>
         </p>
+        )}
       </form>
     </div>
   )

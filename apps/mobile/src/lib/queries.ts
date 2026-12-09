@@ -16,7 +16,7 @@ import type {
   Stock,
 } from './types'
 
-export type Me = { display_name: string; email: string }
+export type Me = { display_name: string; email: string | null; phone?: string | null; has_password?: boolean }
 
 export const CATALOG_PAGE = 40
 

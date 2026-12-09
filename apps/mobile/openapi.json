@@ -110,6 +110,19 @@
         "title": "AssistantInfo",
         "type": "object"
       },
+      "AuthOptionsOut": {
+        "properties": {
+          "sms": {
+            "title": "Sms",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "sms"
+        ],
+        "title": "AuthOptionsOut",
+        "type": "object"
+      },
       "AutoFillIn": {
         "properties": {
           "servings": {
@@ -728,6 +741,29 @@
           "model"
         ],
         "title": "ChatOut",
+        "type": "object"
+      },
+      "CodeSentOut": {
+        "properties": {
+          "expires_in": {
+            "title": "Expires In",
+            "type": "integer"
+          },
+          "phone": {
+            "title": "Phone",
+            "type": "string"
+          },
+          "resend_after": {
+            "title": "Resend After",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "phone",
+          "expires_in",
+          "resend_after"
+        ],
+        "title": "CodeSentOut",
         "type": "object"
       },
       "ConversionIn": {
@@ -2443,6 +2479,48 @@
         "title": "PasswordIn",
         "type": "object"
       },
+      "PhoneCodeIn": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "display_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Name"
+          },
+          "phone": {
+            "title": "Phone",
+            "type": "string"
+          }
+        },
+        "required": [
+          "phone",
+          "code"
+        ],
+        "title": "PhoneCodeIn",
+        "type": "object"
+      },
+      "PhoneIn": {
+        "properties": {
+          "phone": {
+            "title": "Phone",
+            "type": "string"
+          }
+        },
+        "required": [
+          "phone"
+        ],
+        "title": "PhoneIn",
+        "type": "object"
+      },
       "PhotoOut": {
         "properties": {
           "content_type": {
@@ -2753,8 +2831,31 @@
             "type": "string"
           },
           "email": {
-            "title": "Email",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "has_password": {
+            "default": true,
+            "title": "Has Password",
+            "type": "boolean"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
           },
           "user_id": {
             "title": "User Id",
@@ -3563,8 +3664,15 @@
             "type": "string"
           },
           "email": {
-            "title": "Email",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
           },
           "expires_in": {
             "anyOf": [
@@ -3576,6 +3684,22 @@
               }
             ],
             "title": "Expires In"
+          },
+          "has_password": {
+            "default": true,
+            "title": "Has Password",
+            "type": "boolean"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
           },
           "refresh_token": {
             "anyOf": [
@@ -6300,6 +6424,28 @@
         ]
       }
     },
+    "/api/identity/options": {
+      "get": {
+        "description": "Which ways of signing in this server offers.",
+        "operationId": "auth_options_api_identity_options_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthOptionsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Auth Options",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
     "/api/identity/password": {
       "post": {
         "operationId": "change_password_api_identity_password_post",
@@ -6356,6 +6502,90 @@
           }
         },
         "summary": "Change Password",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/api/identity/phone/code": {
+      "post": {
+        "description": "Text a one-time code to a mobile number (sign-in or a new account).",
+        "operationId": "send_phone_code_api_identity_phone_code_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhoneIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodeSentOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Send Phone Code",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/api/identity/phone/verify": {
+      "post": {
+        "description": "Sign in with the texted code. A number with no account yet answers 409\n`name_required`; sending the same code again with a name creates it.",
+        "operationId": "verify_phone_code_api_identity_phone_verify_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhoneCodeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Verify Phone Code",
         "tags": [
           "identity"
         ]

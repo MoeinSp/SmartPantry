@@ -8,6 +8,8 @@ import {
   ArrowLeftRight,
   Lock,
   Mail,
+  Smartphone,
+  KeyRound,
   User,
   CalendarDays,
   MessageCircle,
@@ -111,3 +113,5 @@ export const IconArrowLeft = wrap(ArrowLeft)
 export const IconLock = wrap(Lock)
 export const IconMail = wrap(Mail)
 export const IconUser = wrap(User)
+export const IconPhone = wrap(Smartphone)
+export const IconKey = wrap(KeyRound)

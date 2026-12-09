@@ -14,6 +14,8 @@ _DEFAULT_ORIGINS = ",".join(
         "http://localhost",
         "https://localhost",
         "capacitor://localhost",
+        "https://smartpantry.ir",
+        "https://www.smartpantry.ir",
         "https://test1.spayerx.ir",
         "http://test1.spayerx.ir",
     ]
@@ -56,6 +58,15 @@ class Settings(BaseSettings):
     # Bearer token Prometheus must send to scrape /metrics. Unset: open outside
     # production, disabled (404) in production.
     metrics_token: str | None = None
+    # Sign-in by SMS code through SMS.ir (verify API with an approved template
+    # whose one parameter is the code). Without a key, development logs the
+    # code for the in-memory setup; with a database, SMS sign-in is off.
+    sms_ir_api_key: str | None = None
+    sms_ir_template_id: int | None = None
+    sms_ir_code_parameter: str = "CODE"
+    # Codes a client (and a number) may ask for inside the window.
+    sms_max_sends: int = 5
+    sms_window_seconds: float = 900.0
     # Sentry: off unless a DSN is set.
     sentry_dsn: str | None = None
     sentry_traces_sample_rate: float = 0.0

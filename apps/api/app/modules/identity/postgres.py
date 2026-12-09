@@ -12,7 +12,7 @@ class PostgresAccountDirectory:
 
     def by_id(self, user_id: int) -> Account | None:
         query = """
-            SELECT user_id, email, password_hash, display_name
+            SELECT user_id, email, password_hash, display_name, phone
             FROM identity.users
             WHERE user_id = %(user_id)s
         """
@@ -22,7 +22,7 @@ class PostgresAccountDirectory:
 
     def by_email(self, email: str) -> Account | None:
         query = """
-            SELECT user_id, email, password_hash, display_name
+            SELECT user_id, email, password_hash, display_name, phone
             FROM identity.users
             WHERE email = %(email)s
         """
@@ -30,16 +30,26 @@ class PostgresAccountDirectory:
             row = conn.execute(query, {"email": email}).fetchone()
         return None if row is None else _account(row)
 
-    def create(self, email: str, password_hash: str, display_name: str) -> Account:
+    def by_phone(self, phone: str) -> Account | None:
         query = """
-            INSERT INTO identity.users (email, password_hash, display_name)
-            VALUES (%(email)s, %(password_hash)s, %(display_name)s)
-            RETURNING user_id, email, password_hash, display_name
+            SELECT user_id, email, password_hash, display_name, phone
+            FROM identity.users
+            WHERE phone = %(phone)s
+        """
+        with self._connect() as conn:
+            row = conn.execute(query, {"phone": phone}).fetchone()
+        return None if row is None else _account(row)
+
+    def create(self, email: str | None, password_hash: str, display_name: str, phone: str | None = None) -> Account:
+        query = """
+            INSERT INTO identity.users (email, password_hash, display_name, phone)
+            VALUES (%(email)s, %(password_hash)s, %(display_name)s, %(phone)s)
+            RETURNING user_id, email, password_hash, display_name, phone
         """
         with self._connect() as conn:
             row = conn.execute(
                 query,
-                {"email": email, "password_hash": password_hash, "display_name": display_name},
+                {"email": email, "password_hash": password_hash, "display_name": display_name, "phone": phone},
             ).fetchone()
         return _account(row)
 
@@ -48,7 +58,7 @@ class PostgresAccountDirectory:
             UPDATE identity.users
             SET display_name = %(display_name)s
             WHERE user_id = %(user_id)s
-            RETURNING user_id, email, password_hash, display_name
+            RETURNING user_id, email, password_hash, display_name, phone
         """
         with self._connect() as conn:
             row = conn.execute(query, {"user_id": user_id, "display_name": display_name}).fetchone()
@@ -68,4 +78,4 @@ class PostgresAccountDirectory:
 
 
 def _account(row: dict) -> Account:
-    return Account(row["user_id"], row["email"], row["password_hash"], row["display_name"])
+    return Account(row["user_id"], row["email"], row["password_hash"], row["display_name"], row["phone"])

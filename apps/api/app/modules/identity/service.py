@@ -3,7 +3,8 @@ import re
 import psycopg
 from pydantic import BaseModel
 
-from app.modules.identity.contracts import Account
+from app.modules.identity.contracts import NO_PASSWORD, Account
+from app.modules.identity.phone import CodeSent, PhoneCodes, looks_like_phone, normalize_phone
 from app.shared.config import get_settings
 from app.shared.errors import BadRequestError, ConflictError
 from app.shared.passwords import hash_password, verify_password
@@ -11,11 +12,21 @@ from app.shared.tokens import issue_token
 
 _EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
+WRONG_EMAIL = "ایمیل یا رمز نادرست است"
+WRONG_PHONE = "شماره یا رمز نادرست است"
+WRONG_SIGN_IN = (WRONG_EMAIL, WRONG_PHONE)
+
+
+class NameRequiredError(Exception):
+    """A right code for a number with no account yet: the app asks for a name."""
+
 
 class ProfileOut(BaseModel):
     user_id: int
-    email: str
+    email: str | None
     display_name: str
+    phone: str | None = None
+    has_password: bool = True
 
 
 class SessionOut(ProfileOut):
@@ -26,17 +37,20 @@ class SessionOut(ProfileOut):
 
 
 class IdentityService:
-    def __init__(self, accounts, refresh=None) -> None:
+    def __init__(self, accounts, refresh=None, phone_codes: PhoneCodes | None = None) -> None:
         self._accounts = accounts
         self._refresh = refresh
+        self._phone_codes = phone_codes
+
+    @property
+    def sms_available(self) -> bool:
+        return self._phone_codes is not None and self._phone_codes.available
 
     def _session(self, account: Account) -> SessionOut:
         settings = get_settings()
         ttl = settings.access_token_minutes * 60
         return SessionOut(
-            user_id=account.user_id,
-            email=account.email,
-            display_name=account.display_name,
+            **_profile(account).model_dump(),
             access_token=issue_token(account.user_id, settings.auth_secret, ttl_seconds=ttl),
             refresh_token=None if self._refresh is None else self._refresh.issue(account.user_id),
             expires_in=ttl,
@@ -52,9 +66,7 @@ class IdentityService:
         settings = get_settings()
         ttl = settings.access_token_minutes * 60
         return SessionOut(
-            user_id=account.user_id,
-            email=account.email,
-            display_name=account.display_name,
+            **_profile(account).model_dump(),
             access_token=issue_token(account.user_id, settings.auth_secret, ttl_seconds=ttl),
             refresh_token=next_token,
             expires_in=ttl,
@@ -85,10 +97,44 @@ class IdentityService:
             raise ConflictError("این ایمیل قبلاً ثبت شده") from exc
         return self._session(account)
 
-    def login(self, email: str, password: str) -> SessionOut:
-        account = self._accounts.by_email(_email(email))
+    def login(self, identifier: str, password: str) -> SessionOut:
+        """Email or mobile number, and a password."""
+        if "@" not in identifier and looks_like_phone(identifier):
+            account = self._accounts.by_phone(normalize_phone(identifier))
+            wrong = WRONG_PHONE
+        else:
+            account = self._accounts.by_email(_email(identifier))
+            wrong = WRONG_EMAIL
         if account is None or not verify_password(password, account.password_hash):
-            raise BadRequestError("ایمیل یا رمز نادرست است")
+            raise BadRequestError(wrong)
+        return self._session(account)
+
+    # ---- mobile number + SMS code ----
+
+    def _codes(self) -> PhoneCodes:
+        if self._phone_codes is None:
+            raise BadRequestError("ورود با پیامک فعلاً در دسترس نیست")
+        return self._phone_codes
+
+    def send_code(self, phone: str) -> CodeSent:
+        return self._codes().send(phone)
+
+    def verify_code(self, phone: str, code: str, display_name: str | None = None) -> SessionOut:
+        codes = self._codes()
+        number = codes.check(phone, code)
+        account = self._accounts.by_phone(number)
+        if account is None:
+            if not display_name or not display_name.strip():
+                # The code stays valid: the app asks for a name and sends it again.
+                raise NameRequiredError()
+            name = _name(display_name)
+            try:
+                account = self._accounts.create(None, NO_PASSWORD, name, number)
+            except psycopg.errors.UniqueViolation:
+                account = self._accounts.by_phone(number)
+                if account is None:
+                    raise
+        codes.spend(number)
         return self._session(account)
 
     def rename(self, user_id: int, display_name: str) -> ProfileOut:
@@ -99,8 +145,11 @@ class IdentityService:
 
     def change_password(self, user_id: int, current_password: str, new_password: str) -> None:
         account = self._accounts.by_id(user_id)
-        if account is None or not verify_password(current_password, account.password_hash):
-            raise BadRequestError("ایمیل یا رمز نادرست است")
+        if account is None:
+            raise BadRequestError(WRONG_EMAIL)
+        # An account made by SMS code has no password yet: it sets the first one.
+        if account.has_password and not verify_password(current_password, account.password_hash):
+            raise BadRequestError(WRONG_EMAIL)
         self._accounts.update_password(user_id, hash_password(_password(new_password)))
         # A new password ends every other session's ability to refresh.
         if self._refresh is not None:
@@ -128,5 +177,11 @@ def _name(value: str) -> str:
 
 
 def _profile(account: Account) -> ProfileOut:
-    return ProfileOut(user_id=account.user_id, email=account.email, display_name=account.display_name)
+    return ProfileOut(
+        user_id=account.user_id,
+        email=account.email,
+        display_name=account.display_name,
+        phone=account.phone,
+        has_password=account.has_password,
+    )
 

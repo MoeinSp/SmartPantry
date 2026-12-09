@@ -4,6 +4,14 @@ from typing import Literal
 
 from app.modules.identity.memory import MemoryAccountDirectory
 from app.modules.identity.postgres import PostgresAccountDirectory
+from app.modules.identity.phone import (
+    DisabledSmsSender,
+    LogSmsSender,
+    MemoryPhoneCodes,
+    PhoneCodes,
+    PostgresPhoneCodes,
+    SmsIrSender,
+)
 from app.modules.identity.service import IdentityService
 from app.modules.identity.refresh import MemoryRefreshStore, PostgresRefreshStore, RefreshTokens
 from app.shared.config import get_settings as _settings
@@ -68,6 +76,7 @@ def build_services(
     media_dir: Path | None = None,
     reader=None,
     chat_model=None,
+    sms_sender=None,
 ) -> Services:
     validate_seed()
     photo_dir = media_dir or Path(__file__).resolve().parents[1] / "data" / "photos"
@@ -78,7 +87,11 @@ def build_services(
         lines = MemoryShoppingList()
         ledger = MemoryPantryLedger()
         photos = MemoryPhotoStore()
-        accounts = IdentityService(MemoryAccountDirectory(), RefreshTokens(MemoryRefreshStore(), _settings().refresh_token_days * 86400))
+        accounts = IdentityService(
+            MemoryAccountDirectory(),
+            RefreshTokens(MemoryRefreshStore(), _settings().refresh_token_days * 86400),
+            PhoneCodes(MemoryPhoneCodes(), sms_sender if sms_sender is not None else _sms_sender(kind)),
+        )
         meals = MemoryMealPlan()
         households = MemoryHouseholdStore()
         prefs_store = MemoryPrefsStore()
@@ -92,6 +105,7 @@ def build_services(
         accounts = IdentityService(
             PostgresAccountDirectory(database_url),
             RefreshTokens(PostgresRefreshStore(database_url), _settings().refresh_token_days * 86400),
+            PhoneCodes(PostgresPhoneCodes(database_url), sms_sender if sms_sender is not None else _sms_sender(kind)),
         )
         meals = PostgresMealPlan(database_url)
         households = PostgresHouseholdStore(database_url)
@@ -117,6 +131,18 @@ def build_services(
     household = HouseholdService(households, _display_names(accounts))
     return Services(catalog, recipes, shopping, pantry, media, vision, accounts, planner, assistant, household, ActivityFeed(), PrefsService(prefs_store)
     )
+
+
+def _sms_sender(kind: str):
+    """SMS.ir when it is configured. Otherwise codes only go to the log, and
+    only for the in-memory development setup: a real database without SMS.ir
+    turns SMS sign-in off rather than offer codes nobody receives."""
+    settings = _settings()
+    if settings.sms_ir_api_key and settings.sms_ir_template_id:
+        return SmsIrSender(settings.sms_ir_api_key, settings.sms_ir_template_id, settings.sms_ir_code_parameter)
+    if kind == "memory" and settings.environment != "production":
+        return LogSmsSender()
+    return DisabledSmsSender()
 
 
 def _display_names(accounts: IdentityService):

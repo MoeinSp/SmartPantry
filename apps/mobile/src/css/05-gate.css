@@ -209,6 +209,45 @@
 .gate-strength[data-level='2'] i:nth-child(-n+2) { background: var(--gate-b); }
 .gate-strength[data-level='3'] i { background: var(--gate-c); }
 
+/* ---------- sign-in method and code links ---------- */
+
+.gate-method {
+  width: 100%;
+  margin-top: 4px;
+  padding: 4px;
+  background: color-mix(in oklab, var(--gate-muted) 14%, var(--gate-card));
+  box-shadow: none;
+}
+.gate-method button {
+  min-height: 40px;
+  font-size: calc(13px * var(--t));
+  color: var(--gate-muted);
+}
+.gate-method button.chosen {
+  color: var(--gate-ink);
+  background: var(--gate-pill);
+  box-shadow: var(--gate-pill-shadow);
+}
+
+.gate-links {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  padding-inline: 18px;
+}
+.gate-links button {
+  border: 0;
+  background: none;
+  padding: 6px 0;
+  color: var(--gate-b);
+  font: inherit;
+  font-size: calc(12.5px * var(--t));
+  font-weight: 700;
+  cursor: pointer;
+}
+.gate-links button:disabled { color: var(--gate-muted); cursor: default; }
+
 /* ---------- action ---------- */
 
 .gate-actions { display: flex; justify-content: flex-end; margin-top: 18px; }

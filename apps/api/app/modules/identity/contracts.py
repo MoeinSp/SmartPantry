@@ -1,9 +1,17 @@
 from dataclasses import dataclass
 
+# Stored instead of a hash for accounts made by SMS code: no password matches it.
+NO_PASSWORD = "!"
+
 
 @dataclass(frozen=True)
 class Account:
     user_id: int
-    email: str
+    email: str | None
     password_hash: str
     display_name: str
+    phone: str | None = None
+
+    @property
+    def has_password(self) -> bool:
+        return self.password_hash != NO_PASSWORD

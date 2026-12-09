@@ -1,8 +1,14 @@
 import { expect, test } from '@playwright/test'
 
+// The gate opens on sign-in by texted code; these use email and password.
+async function usePassword(page: import('@playwright/test').Page) {
+  await page.goto('/')
+  await page.locator('.gate-method button').nth(1).click()
+}
+
 test('a new user can register and gets past the sign-in gate', async ({ page }) => {
   const email = `e2e-${Date.now()}@example.com`
-  await page.goto('/')
+  await usePassword(page)
 
   // The link under the form switches to register.
   await page.locator('.gate-switch button').click()
@@ -17,12 +23,27 @@ test('a new user can register and gets past the sign-in gate', async ({ page }) 
 })
 
 test('a wrong password keeps the user on the gate with an error', async ({ page }) => {
-  await page.goto('/')
-  await page.locator('input[type="email"]').fill('nobody@example.com')
+  await usePassword(page)
+  await page.locator('input[autocomplete="username"]').fill('nobody@example.com')
   await page.locator('input[autocomplete="current-password"]').fill('not-the-password')
   await page.locator('button.gate-submit').click()
 
   await expect(page.locator('form.gate-sheet')).toBeVisible()
   const token = await page.evaluate(() => localStorage.getItem('smartpantry.token'))
   expect(token).toBeNull()
+})
+
+test('a mobile number gets a code step, and a wrong code is refused', async ({ page }) => {
+  await page.goto('/')
+  // Each run uses its own number so the resend wait never carries over.
+  const number = `0912${String(Date.now()).slice(-7)}`
+  await page.locator('input[type="tel"]').fill(number)
+  await page.locator('button.gate-submit').click()
+
+  const code = page.locator('input[autocomplete="one-time-code"]')
+  await expect(code).toBeVisible()
+  await code.fill('00000')
+  await page.locator('button.gate-submit').click()
+  await expect(page.locator('form.gate-sheet .status, form.gate-sheet [role="status"], form.gate-sheet [role="alert"]').first()).toBeVisible()
+  expect(await page.evaluate(() => localStorage.getItem('smartpantry.token'))).toBeNull()
 })

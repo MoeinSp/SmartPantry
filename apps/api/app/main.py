@@ -84,6 +84,7 @@ def create_app(repository: Literal["memory", "postgres"] | None = None) -> FastA
     app.state.activity = services.activity
     app.state.prefs = services.prefs
     app.state.login_limiter = LoginLimiter(settings.login_max_failures, settings.login_window_seconds)
+    app.state.sms_limiter = LoginLimiter(settings.sms_max_sends, settings.sms_window_seconds)
 
     install_error_handlers(app)
     install_live_sync(app, services.activity)

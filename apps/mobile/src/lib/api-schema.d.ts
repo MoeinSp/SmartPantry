@@ -463,6 +463,26 @@ export interface paths {
         patch: operations["rename_api_identity_me_patch"];
         trace?: never;
     };
+    "/api/identity/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Auth Options
+         * @description Which ways of signing in this server offers.
+         */
+        get: operations["auth_options_api_identity_options_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/identity/password": {
         parameters: {
             query?: never;
@@ -474,6 +494,47 @@ export interface paths {
         put?: never;
         /** Change Password */
         post: operations["change_password_api_identity_password_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/identity/phone/code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send Phone Code
+         * @description Text a one-time code to a mobile number (sign-in or a new account).
+         */
+        post: operations["send_phone_code_api_identity_phone_code_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/identity/phone/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Verify Phone Code
+         * @description Sign in with the texted code. A number with no account yet answers 409
+         *     `name_required`; sending the same code again with a name creates it.
+         */
+        post: operations["verify_phone_code_api_identity_phone_verify_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1614,6 +1675,11 @@ export interface components {
             /** Write Tools */
             write_tools: string[];
         };
+        /** AuthOptionsOut */
+        AuthOptionsOut: {
+            /** Sms */
+            sms: boolean;
+        };
         /** AutoFillIn */
         AutoFillIn: {
             /**
@@ -1798,6 +1864,15 @@ export interface components {
              * @default []
              */
             used: string[];
+        };
+        /** CodeSentOut */
+        CodeSentOut: {
+            /** Expires In */
+            expires_in: number;
+            /** Phone */
+            phone: string;
+            /** Resend After */
+            resend_after: number;
         };
         /** ConversionIn */
         ConversionIn: {
@@ -2405,6 +2480,20 @@ export interface components {
             /** New Password */
             new_password: string;
         };
+        /** PhoneCodeIn */
+        PhoneCodeIn: {
+            /** Code */
+            code: string;
+            /** Display Name */
+            display_name?: string | null;
+            /** Phone */
+            phone: string;
+        };
+        /** PhoneIn */
+        PhoneIn: {
+            /** Phone */
+            phone: string;
+        };
         /** PhotoOut */
         PhotoOut: {
             /** Content Type */
@@ -2525,7 +2614,14 @@ export interface components {
             /** Display Name */
             display_name: string;
             /** Email */
-            email: string;
+            email: string | null;
+            /**
+             * Has Password
+             * @default true
+             */
+            has_password: boolean;
+            /** Phone */
+            phone?: string | null;
             /** User Id */
             user_id: number;
         };
@@ -2839,9 +2935,16 @@ export interface components {
             /** Display Name */
             display_name: string;
             /** Email */
-            email: string;
+            email: string | null;
             /** Expires In */
             expires_in?: number | null;
+            /**
+             * Has Password
+             * @default true
+             */
+            has_password: boolean;
+            /** Phone */
+            phone?: string | null;
             /** Refresh Token */
             refresh_token?: string | null;
             /**
@@ -4248,6 +4351,26 @@ export interface operations {
             };
         };
     };
+    auth_options_api_identity_options_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthOptionsOut"];
+                };
+            };
+        };
+    };
     change_password_api_identity_password_post: {
         parameters: {
             query?: never;
@@ -4272,6 +4395,72 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    send_phone_code_api_identity_phone_code_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhoneIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CodeSentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    verify_phone_code_api_identity_phone_verify_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhoneCodeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionOut"];
                 };
             };
             /** @description Validation Error */

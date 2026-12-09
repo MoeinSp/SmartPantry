@@ -17,8 +17,11 @@ class MemoryAccountDirectory:
     def by_email(self, email: str) -> Account | None:
         return next((row for row in self._rows.values() if row.email == email), None)
 
-    def create(self, email: str, password_hash: str, display_name: str) -> Account:
-        account = Account(self._next_id, email, password_hash, display_name)
+    def by_phone(self, phone: str) -> Account | None:
+        return next((row for row in self._rows.values() if row.phone == phone), None)
+
+    def create(self, email: str | None, password_hash: str, display_name: str, phone: str | None = None) -> Account:
+        account = Account(self._next_id, email, password_hash, display_name, phone)
         self._rows[account.user_id] = account
         self._next_id += 1
         return account
