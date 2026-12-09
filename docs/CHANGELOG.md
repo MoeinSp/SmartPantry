@@ -1,5 +1,34 @@
 # Changelog
 
+## 1.5.1 (versionCode 11)
+
+### Web
+- Desktop layout for the web app (`css/16-desktop.css`). From 1024px wide the
+  app fills the window instead of sitting in a phone-shaped frame: the bottom
+  tab bar becomes a side rail on the reading-start edge, content gets a
+  centred column (detail screens a narrower one), the recipe list flows into
+  columns, and bottom sheets open as centred dialogs. Sign-in and sign-up split
+  the window into the form and a gradient brand panel, and the first-run tour
+  is a centred card. Phones are unchanged. CSS only, so no new APK is needed.
+
+### Sign-in with a mobile number
+- New: sign in with a mobile number and a 5-digit code sent by SMS (SMS.ir
+  verify API). A number without an account gets one after the person adds a
+  name. Codes are stored hashed, live 2 minutes, allow 5 wrong tries, and can
+  be re-sent after a minute; sends are capped per client and per number.
+- Email + password stays. Signing in with a password now also takes a mobile
+  number, and an account made by SMS can set its first password in Settings.
+- `GET /api/identity/options` says whether this server sends codes; the gate
+  only offers the phone when it does. Migration 0011 makes `email` optional,
+  adds `phone`, and adds `identity.phone_codes`.
+
+### Domain
+- The site, API, APK downloads and update manifest are also served at
+  https://smartpantry.ir (and www). test1.spayerx.ir keeps working, since
+  installed apps up to 1.5.0 still check it for updates and call its API.
+- New builds look for updates on smartpantry.ir, and the API allows it as a
+  CORS origin.
+
 ## 1.5.0 (versionCode 10)
 
 ### Fixes

@@ -15,7 +15,7 @@ type UpdateInstallerPlugin = {
 
 const UpdateInstaller = registerPlugin<UpdateInstallerPlugin>('UpdateInstaller')
 
-export const APP_VERSION_NAME = '1.5.0'
+export const APP_VERSION_NAME = '1.5.1'
 
 export async function installedVersion(): Promise<string> {
   if (!Capacitor.isNativePlatform()) return APP_VERSION_NAME
@@ -27,7 +27,7 @@ export async function installedVersion(): Promise<string> {
   }
 }
 
-const RELEASE_HOST = 'https://test1.spayerx.ir'
+const RELEASE_HOST = 'https://smartpantry.ir'
 
 export function releaseFile(channel: unknown): string {
   return channel === 'beta' ? 'app-release-beta.json' : 'app-release.json'
