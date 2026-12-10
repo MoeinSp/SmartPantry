@@ -326,3 +326,4 @@
   .gate-wait, .gate-head, .gate-go[data-busy] svg { animation: none; }
   .gate-wave, .gate-pill, .gate-go { transition: none; }
 }
+.gate-showcase { display: none; }

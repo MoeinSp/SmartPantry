@@ -220,7 +220,7 @@ export function LandingView({ onStart }: { onStart: () => void }) {
 
       <footer className="landing-footer">
         <span>
-          © {year} SmartPantry · smartpantry.ir
+          © {year} SmartPantry · smartpantry.ir · <a href="/privacy.html">{tr('حریم خصوصی', 'Privacy')}</a>
         </span>
         <span>{tr('مدیریت موجودی آشپزخانه، دستور پخت و خرید خانه', 'Kitchen stock, recipes and household shopping')}</span>
       </footer>

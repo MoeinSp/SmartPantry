@@ -341,6 +341,37 @@ export function GateView({
         />
       </svg>
 
+      {/* Desktop only: a glimpse of the app on the brand panel beside the form. */}
+      <div className="gate-showcase" aria-hidden="true">
+        <div className="gate-card gate-card-fridge">
+          <p className="gate-card-label">{tr('یخچال', 'Fridge')}</p>
+          <p className="gate-card-row">
+            <span>{tr('شیر', 'Milk')}</span>
+            <em data-tone="warn">{tr('فردا', 'Tomorrow')}</em>
+          </p>
+          <p className="gate-card-row">
+            <span>{tr('تخم‌مرغ', 'Eggs')}</span>
+            <em>{tr('۸ عدد', '8')}</em>
+          </p>
+          <p className="gate-card-row">
+            <span>{tr('پنیر', 'Cheese')}</span>
+            <em data-tone="warn">{tr('۳ روز', '3 days')}</em>
+          </p>
+        </div>
+        <div className="gate-card gate-card-cook">
+          <p className="gate-card-label">{tr('امشب چی بپزیم؟', 'Cook tonight')}</p>
+          <strong>{tr('املت گوجه‌فرنگی', 'Tomato omelette')}</strong>
+          <em data-tone="ok">{tr('همهٔ مواد را داری', 'You have everything')}</em>
+        </div>
+        <div className="gate-card gate-card-shop">
+          <p className="gate-card-label">{tr('لیست خرید', 'Shopping list')}</p>
+          <p className="gate-card-row">
+            <span className="gate-check" data-done="true">{tr('نان', 'Bread')}</span>
+            <span className="gate-check">{tr('ماست', 'Yogurt')}</span>
+          </p>
+        </div>
+      </div>
+
       <form className="gate-sheet" ref={sheet} onSubmit={submit} noValidate data-mode={mode} data-method={method}>
         <header className="gate-head" key={mode}>
           <p className="gate-brand">SmartPantry</p>

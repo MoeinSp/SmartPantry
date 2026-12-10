@@ -1,6 +1,7 @@
 {
-  "versionCode": 3,
-  "versionName": "1.2",
-  "apkUrl": "https://smartpantry.ir/smartpantry.apk",
-  "notes": "بازطراحی کامل رابط: یخچال سه‌بعدی، کاتالوگ مواد، رسید خرید، تنظیمات ظاهر و به‌روزرسانی داخل برنامه."
+  "versionCode": 11,
+  "versionName": "1.5.1",
+  "apkUrl": "https://smartpantry.ir/smartpantry-1.5.1.apk",
+  "notes": "نسخهٔ 1.5.1: آدرس تازهٔ برنامه smartpantry.ir، آمادگی ورود با شمارهٔ موبایل و کد پیامکی، و امکان گذاشتن رمز برای حساب‌های موبایلی.",
+  "channel": "stable"
 }

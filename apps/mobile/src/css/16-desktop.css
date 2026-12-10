@@ -257,6 +257,71 @@
       linear-gradient(150deg, var(--gate-a), var(--gate-b) 50%, var(--gate-c));
   }
 
+  /* A glimpse of the app floating on the brand panel. */
+  .gate-showcase {
+    display: block;
+    grid-column: 2;
+    grid-row: 1;
+    position: relative;
+    z-index: 1;
+    margin: 16px;
+    margin-inline-start: 0;
+    pointer-events: none;
+  }
+
+  .gate-card {
+    position: absolute;
+    width: min(300px, 46%);
+    padding: 16px 18px;
+    border-radius: 20px;
+    color: #2a1d3a;
+    background: rgb(255 255 255 / 92%);
+    box-shadow: 0 24px 48px -24px rgb(40 10 60 / 55%);
+    animation: gate-float 7s ease-in-out infinite;
+  }
+  .gate-card p { margin: 0; }
+  .gate-card-label { margin-bottom: 6px !important; font-size: 13px; font-weight: 700; color: #8a7c99; }
+  .gate-card-row { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; font-weight: 700; font-size: 15px; }
+  .gate-card-row + .gate-card-row { border-top: 1px solid rgb(42 29 58 / 8%); }
+  .gate-card em { font-style: normal; font-weight: 600; color: #8a7c99; }
+  .gate-card em[data-tone='warn'] { color: #d2541e; }
+  .gate-card em[data-tone='ok'] { color: #1f8a4c; font-size: 14px; }
+  .gate-card strong { display: block; font-size: 19px; margin-bottom: 2px; }
+
+  .gate-card-fridge { top: 12%; inset-inline-start: 12%; }
+  .gate-card-cook { top: 36%; inset-inline-end: 10%; animation-delay: -2.3s; }
+  .gate-card-shop { top: 58%; inset-inline-start: 18%; animation-delay: -4.6s; }
+
+  .gate-check { display: inline-flex; align-items: center; gap: 8px; }
+  .gate-check::before {
+    content: "";
+    width: 16px;
+    height: 16px;
+    border-radius: 5px;
+    border: 2px solid #c9bfd6;
+  }
+  .gate-check[data-done='true'] { color: #8a7c99; text-decoration: line-through; }
+  .gate-check[data-done='true']::before {
+    border-color: #1f8a4c;
+    background: #1f8a4c url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5l2.5 2.5L12 5.5' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 12px no-repeat;
+  }
+
+  /* Short windows: keep the cards clear of the panel's caption. */
+  @media (max-height: 720px) {
+    .gate-card-shop { display: none; }
+  }
+}
+
+@keyframes gate-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gate-card { animation: none; }
+}
+
+@media (min-width: 1024px) {
   :root[lang='en'] .gate-screen::after {
     content: "SmartPantry\A Your fridge, recipes and shopping, in one place";
   }
