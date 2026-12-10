@@ -1,4 +1,5 @@
 from contextlib import AbstractContextManager
+from decimal import Decimal
 
 import psycopg
 
@@ -45,6 +46,61 @@ class PostgresStoreDirectory:
             StorePrice(row["store_id"], row["ingredient_id"], row["unit_price"])
             for row in rows
         ]
+
+    # ---- admin panel ----------------------------------------------------------
+
+    def add_store(self, name: str, chain_brand: str | None) -> Store:
+        query = """
+            INSERT INTO shopping.stores (name, chain_brand)
+            VALUES (%(name)s, %(chain_brand)s)
+            RETURNING store_id, name, chain_brand, latitude, longitude
+        """
+        with self._connect() as conn:
+            row = conn.execute(query, {"name": name, "chain_brand": chain_brand}).fetchone()
+        return _store(row)
+
+    def update_store(self, store_id: int, name: str, chain_brand: str | None) -> Store | None:
+        query = """
+            UPDATE shopping.stores
+            SET name = %(name)s, chain_brand = %(chain_brand)s
+            WHERE store_id = %(store_id)s
+            RETURNING store_id, name, chain_brand, latitude, longitude
+        """
+        with self._connect() as conn:
+            row = conn.execute(query, {"store_id": store_id, "name": name, "chain_brand": chain_brand}).fetchone()
+        return None if row is None else _store(row)
+
+    def delete_store(self, store_id: int) -> bool:
+        """Its prices go with it; past purchases keep their rows with no store."""
+        with self._connect() as conn:
+            row = conn.execute(
+                "DELETE FROM shopping.stores WHERE store_id = %(store_id)s RETURNING store_id",
+                {"store_id": store_id},
+            ).fetchone()
+        return row is not None
+
+    def set_price(self, store_id: int, ingredient_id: int, unit_price: Decimal) -> StorePrice:
+        query = """
+            INSERT INTO shopping.store_prices (store_id, ingredient_id, unit_price)
+            VALUES (%(store_id)s, %(ingredient_id)s, %(unit_price)s)
+            ON CONFLICT (store_id, ingredient_id)
+            DO UPDATE SET unit_price = EXCLUDED.unit_price, updated_at = CURRENT_TIMESTAMP
+            RETURNING store_id, ingredient_id, unit_price
+        """
+        params = {"store_id": store_id, "ingredient_id": ingredient_id, "unit_price": unit_price}
+        with self._connect() as conn:
+            row = conn.execute(query, params).fetchone()
+        return StorePrice(row["store_id"], row["ingredient_id"], row["unit_price"])
+
+    def delete_price(self, store_id: int, ingredient_id: int) -> bool:
+        query = """
+            DELETE FROM shopping.store_prices
+            WHERE store_id = %(store_id)s AND ingredient_id = %(ingredient_id)s
+            RETURNING price_id
+        """
+        with self._connect() as conn:
+            row = conn.execute(query, {"store_id": store_id, "ingredient_id": ingredient_id}).fetchone()
+        return row is not None
 
     def _connect(self) -> AbstractContextManager[psycopg.Connection]:
         return connect(self._database_url)

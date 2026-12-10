@@ -9,8 +9,8 @@ class Store:
     store_id: int
     name: str
     chain_brand: str | None
-    latitude: Decimal
-    longitude: Decimal
+    latitude: Decimal | None
+    longitude: Decimal | None
 
 
 @dataclass(frozen=True)

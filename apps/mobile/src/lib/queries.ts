@@ -16,7 +16,14 @@ import type {
   Stock,
 } from './types'
 
-export type Me = { display_name: string; email: string | null; phone?: string | null; has_password?: boolean }
+export type Me = {
+  user_id?: number
+  display_name: string
+  email: string | null
+  phone?: string | null
+  has_password?: boolean
+  is_admin?: boolean
+}
 
 export const CATALOG_PAGE = 40
 

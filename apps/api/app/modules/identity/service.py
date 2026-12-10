@@ -27,6 +27,7 @@ class ProfileOut(BaseModel):
     display_name: str
     phone: str | None = None
     has_password: bool = True
+    is_admin: bool = False
 
 
 class SessionOut(ProfileOut):
@@ -183,5 +184,6 @@ def _profile(account: Account) -> ProfileOut:
         display_name=account.display_name,
         phone=account.phone,
         has_password=account.has_password,
+        is_admin=account.is_admin,
     )
 

@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useNavigate } from 'react-router'
 import { writeJson } from '../lib/api'
 import { fetchMe, keys, type Me } from '../lib/queries'
 import { installedVersion } from '../update'
@@ -78,6 +79,7 @@ export function SettingsView({
   const [checking, setChecking] = useState(false)
 
   const client = useQueryClient()
+  const navigate = useNavigate()
   const meQuery = useQuery({ queryKey: keys.me, queryFn: fetchMe })
   const email = meQuery.data?.email ?? meQuery.data?.phone ?? ''
   // An account made with a texted code has no password until it sets one.
@@ -195,6 +197,17 @@ export function SettingsView({
           </Button>
         </form>
       </section>
+
+      {meQuery.data?.is_admin ? (
+        <section className="setting-group">
+          <h2>
+            <IconLeaf size={13} /> {tr('مدیریت', 'Admin')}
+          </h2>
+          <Button tone="ghost" block onClick={() => void navigate('/admin')}>
+            {tr('پنل مدیریت: قیمت‌ها، کاتالوگ و کاربرها', 'Admin panel: prices, catalog and users')}
+          </Button>
+        </section>
+      ) : null}
 
       {onOpenHousehold ? (
         <section className="setting-group">

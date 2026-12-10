@@ -1,0 +1,172 @@
+/*
+ * The admin panel (views/AdminView) at /admin: a full-window page outside the
+ * app's phone frame, made for a desktop browser but usable on a phone.
+ */
+
+main.admin-frame,
+:root[data-style] main.admin-frame {
+  width: 100%;
+  height: 100dvh;
+  margin: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: var(--bg);
+}
+
+body:has(main.admin-frame) {
+  display: block;
+  place-items: normal;
+  padding: 0;
+  background: var(--bg);
+}
+
+.admin {
+  --a-max: 1120px;
+  --a-x: max(16px, calc((100% - var(--a-max)) / 2));
+  height: 100%;
+  overflow-y: auto;
+  color: var(--ink);
+}
+
+.admin-bar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px var(--a-x);
+  background: color-mix(in oklab, var(--bg) 88%, transparent);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--line);
+}
+
+.admin-brand { margin: 0; font-weight: 800; font-size: 18px; }
+.admin-brand span {
+  margin-inline-start: 6px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 13px;
+  color: var(--on-accent);
+  background: var(--accent);
+}
+
+.admin-body { padding: 16px var(--a-x) 48px; }
+.admin-body > .tabs { margin-bottom: 20px; }
+
+.admin-wait, .admin-hint { color: var(--muted); font-size: 14px; }
+.admin-wait { padding: 32px 0; text-align: center; }
+.admin-hint { margin: 4px 0 12px; line-height: 1.9; }
+
+.admin-denied {
+  display: grid;
+  place-items: center;
+  gap: 8px;
+  height: 100%;
+  padding: 24px;
+  text-align: center;
+  align-content: center;
+}
+
+/* ---------- dashboard ---------- */
+
+.admin-overview h2 { margin: 24px 0 10px; font-size: 16px; }
+.admin-overview > div:first-child h2 { margin-top: 0; }
+.admin-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 12px;
+}
+.admin-stat {
+  display: grid;
+  gap: 4px;
+  padding: 16px;
+  border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow: var(--sh-1);
+}
+.admin-stat strong { font-size: 26px; font-weight: 800; }
+.admin-stat span { color: var(--muted); font-size: 13px; }
+
+/* ---------- toolbars and tables ---------- */
+
+.admin-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.admin-toolbar > .float,
+.admin-toolbar > .select-field { flex: 1 1 220px; min-width: 0; margin: 0; }
+.admin-toolbar > .btn { flex: 0 0 auto; }
+
+.admin-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--surface);
+  border-radius: var(--r-md);
+  overflow: hidden;
+  box-shadow: var(--sh-1);
+  font-size: 14px;
+}
+.admin-table th,
+.admin-table td {
+  padding: 10px 14px;
+  text-align: start;
+  border-bottom: 1px solid var(--line);
+  vertical-align: middle;
+}
+.admin-table th { color: var(--muted); font-weight: 700; font-size: 13px; background: var(--surface-2); }
+.admin-table tbody tr:last-child td { border-bottom: 0; }
+.admin-table td small { display: block; color: var(--muted); font-size: 12px; }
+.admin-table tr[data-changed] td { background: var(--accent-soft); }
+.admin-table-click tbody tr { cursor: pointer; }
+.admin-table-click tbody tr:hover td,
+.admin-table-click tbody tr:focus-visible td { background: var(--surface-2); }
+.admin-contact { font-size: 13px; color: var(--ink-2); }
+.admin-table input[type='checkbox'] { width: 18px; height: 18px; accent-color: var(--accent); }
+
+.admin-price { display: flex; align-items: center; gap: 8px; }
+.admin-price input {
+  width: 140px;
+  padding: 8px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-sm);
+  font: inherit;
+  color: var(--ink);
+  background: var(--field);
+  direction: ltr;
+  text-align: end;
+}
+.admin-price input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.admin-price span { color: var(--muted); font-size: 12px; white-space: nowrap; }
+
+.admin-savebar {
+  position: sticky;
+  bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 16px;
+  padding: 10px 14px;
+  border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow: var(--sh-2);
+}
+.admin-savebar > span { flex: 1; color: var(--muted); font-size: 14px; }
+.admin-savebar[data-active] > span { color: var(--ink); font-weight: 700; }
+
+.admin-users > .btn { margin-top: 12px; }
+
+@media (max-width: 640px) {
+  .admin-table th, .admin-table td { padding: 8px; }
+  .admin-catalog .admin-table th:nth-child(4),
+  .admin-catalog .admin-table td:nth-child(4),
+  .admin-prices .admin-table th:nth-child(2),
+  .admin-prices .admin-table td:nth-child(2),
+  .admin-users .admin-table th:nth-child(3),
+  .admin-users .admin-table td:nth-child(3) { display: none; }
+  .admin-price input { width: 96px; }
+}

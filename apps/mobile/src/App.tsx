@@ -45,6 +45,7 @@ const ConfirmView = lazyView(() => import('./views/ConfirmView').then((m) => m.C
 const GalleryView = lazyView(() => import('./views/GalleryView').then((m) => m.GalleryView))
 const PlannerView = lazyView(() => import('./views/PlannerView').then((m) => m.PlannerView))
 const AssistantView = lazyView(() => import('./views/AssistantView').then((m) => m.AssistantView))
+const AdminView = lazyView(() => import('./views/AdminView').then((m) => m.AdminView))
 
 type RootName = 'home' | 'pantry' | 'recipes' | 'shopping'
 const roots: readonly RootName[] = ['home', 'pantry', 'recipes', 'shopping']
@@ -192,7 +193,7 @@ function useView(): { view: View; setView: (next: View, replace?: boolean) => vo
   const navigate = useNavigate()
   const parsed = viewOf(location.pathname, location.state)
   const view: View = parsed ?? { name: 'home' }
-  const unknown = parsed === null
+  const unknown = parsed === null && !isAdminPath(location.pathname)
 
   useEffect(() => {
     if (unknown) void navigate('/', { replace: true })
@@ -344,9 +345,15 @@ const TabBar = memo(function TabBar({ tab, onSelect }: { tab: Tab; onSelect: (it
   )
 })
 
+/** The admin panel lives at /admin, outside the app's tabs and drawer. */
+function isAdminPath(pathname: string): boolean {
+  return pathname === '/admin' || pathname.startsWith('/admin/')
+}
+
 function Shell() {
   const client = useQueryClient()
   const navigate = useNavigate()
+  const adminPath = useLocation().pathname
   const { view, setView, goBack } = useView()
   const [who, setWhoState] = useState(() => client.getQueryData<Me>(keys.me)?.display_name ?? readWho())
   // A saved token opens the app at once, on cached data; the session is checked
@@ -354,7 +361,9 @@ function Shell() {
   const [session, setSession] = useState<'in' | 'out'>(() => (localStorage.getItem(TOKEN_KEY) ? 'in' : 'out'))
   // Signed-out website visitors first see the public page; the Android app and
   // a /login link go straight to the sign-in form.
-  const [gateOpen, setGateOpen] = useState(() => isNative || window.location.pathname === '/login')
+  const [gateOpen, setGateOpen] = useState(
+    () => isNative || window.location.pathname === '/login' || isAdminPath(window.location.pathname),
+  )
   const setWho = useStable((name: string) => {
     setWhoState(name)
     writeWho(name)
@@ -536,7 +545,8 @@ function Shell() {
     // A brand-new account gets the tour; an existing one keeps whatever its server prefs say.
     if (isNew) savePrefs({ ...loadPrefs(), onboarded: false })
     setWho(name)
-    setView({ name: 'home' }, true)
+    // Signing in on /admin stays on the panel.
+    if (!isAdminPath(window.location.pathname)) setView({ name: 'home' }, true)
     setSession('in')
   }
 
@@ -612,6 +622,16 @@ function Shell() {
       <main className="gate-frame">
         <Suspense fallback={<p className="brand gate-wait">SmartPantry</p>}>
           <OnboardingView who={who} onDone={() => setView({ name: 'home' }, true)} />
+        </Suspense>
+      </main>
+    )
+  }
+
+  if (isAdminPath(adminPath)) {
+    return (
+      <main className="admin-frame">
+        <Suspense fallback={<p className="brand gate-wait">SmartPantry</p>}>
+          <AdminView onExit={() => void navigate('/')} />
         </Suspense>
       </main>
     )

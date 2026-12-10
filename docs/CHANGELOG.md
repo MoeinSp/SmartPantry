@@ -4,6 +4,7 @@
 
 - Web: signed-out visitors to smartpantry.ir first see a public page about SmartPantry (features, how it works, Android download) with a sign-in button; `/login` opens the sign-in form directly. The Android app still opens on sign-in.
 - Sign-in by SMS turns itself on once SMS.ir approves the template.
+- Admin panel at `/admin` (web), for accounts with `identity.users.is_admin` (migration 0012; nobody is an admin by default). Dashboard of sign-ups and usage; stores and their prices, edited per kilo / litre / piece, with CSV download and upload; the shared ingredient catalog; and users (search, make admin, delete with everything they own). New `admin` module, `/api/admin/*`; an admin cannot remove their own admin access or delete their own account. `/api/identity/me` now says `is_admin`, and Settings shows a link to the panel for admins.
 
 ## 1.5.1 (versionCode 11)
 

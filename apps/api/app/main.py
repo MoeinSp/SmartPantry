@@ -8,6 +8,7 @@ from fastapi.responses import JSONResponse, PlainTextResponse
 
 from app.composition import build_services
 from app.live_sync import install_live_sync
+from app.modules.admin import router as admin_router
 from app.modules.assistant import router as assistant_router
 from app.modules.assistant.models import OpenAiChatModel
 from app.modules.catalog import router as catalog_router
@@ -40,6 +41,7 @@ _ROUTERS = {
     "shopping": shopping_router,
     "planner": planner_router,
     "assistant": assistant_router,
+    "admin": admin_router,
 }
 
 
@@ -83,6 +85,7 @@ def create_app(repository: Literal["memory", "postgres"] | None = None) -> FastA
     app.state.household = services.household
     app.state.activity = services.activity
     app.state.prefs = services.prefs
+    app.state.admin = services.admin
     app.state.login_limiter = LoginLimiter(settings.login_max_failures, settings.login_window_seconds)
     app.state.sms_limiter = LoginLimiter(settings.sms_max_sends, settings.sms_window_seconds)
 

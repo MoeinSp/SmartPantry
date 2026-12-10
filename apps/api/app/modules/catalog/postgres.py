@@ -5,6 +5,7 @@ import psycopg
 
 from app.modules.catalog.contracts import Ingredient, IngredientDraft
 from app.shared.db import connect
+from app.shared.errors import ConflictError
 
 _COLUMNS = """
     ingredient_id, name_fa, name_en, category::text AS category, unit::text AS unit,
@@ -77,6 +78,41 @@ class PostgresIngredientCatalog:
         except psycopg.errors.ForeignKeyViolation:
             return False
         return True
+
+    # ---- admin panel: the shared catalog ---------------------------------------
+
+    def add_shared(self, draft: IngredientDraft) -> Ingredient:
+        query = f"""
+            INSERT INTO catalog.ingredients
+                (name_fa, name_en, category, unit, calories_per_unit, protein_per_unit,
+                 default_shelf_life_days, photo_id)
+            VALUES (%(name_fa)s, %(name_en)s, %(category)s::catalog.ingredient_category,
+                    %(unit)s::catalog.unit_code, %(calories)s, %(protein)s, %(shelf)s, %(photo_id)s)
+            RETURNING {_COLUMNS}
+        """
+        try:
+            with self._connect() as conn:
+                row = conn.execute(query, _params(draft)).fetchone()
+        except psycopg.errors.UniqueViolation as exc:
+            raise ConflictError("ماده‌ای با همین نام هست") from exc
+        return _ingredient(row)
+
+    def update_shared(self, ingredient_id: int, draft: IngredientDraft) -> Ingredient | None:
+        query = f"""
+            UPDATE catalog.ingredients
+            SET name_fa = %(name_fa)s, name_en = %(name_en)s,
+                category = %(category)s::catalog.ingredient_category, unit = %(unit)s::catalog.unit_code,
+                calories_per_unit = %(calories)s, protein_per_unit = %(protein)s,
+                default_shelf_life_days = %(shelf)s, photo_id = %(photo_id)s
+            WHERE ingredient_id = %(id)s AND owner_id IS NULL
+            RETURNING {_COLUMNS}
+        """
+        try:
+            with self._connect() as conn:
+                row = conn.execute(query, {**_params(draft), "id": ingredient_id}).fetchone()
+        except psycopg.errors.UniqueViolation as exc:
+            raise ConflictError("ماده‌ای با همین نام هست") from exc
+        return None if row is None else _ingredient(row)
 
     def conversions(self, ingredient_id: int) -> dict[str, Decimal]:
         with self._connect() as conn:

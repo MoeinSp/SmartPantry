@@ -97,6 +97,13 @@ MODULES: tuple[ModuleBoundary, ...] = (
         ("identity",),
         "Chat assistant. Uses the app only through a toolbox from the composition root; every change waits for the user's confirmation.",
     ),
+    ModuleBoundary(
+        "admin",
+        (),
+        (),
+        "Admin panel for accounts marked is_admin: users, the shared catalog, stores and prices, and usage counts. "
+        "Writes through the owning modules' repositories, passed in by the composition root.",
+    ),
 )
 
 _BY_NAME = {module.name: module for module in MODULES}

@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from datetime import datetime
 
 # Stored instead of a hash for accounts made by SMS code: no password matches it.
 NO_PASSWORD = "!"
@@ -11,6 +12,8 @@ class Account:
     password_hash: str
     display_name: str
     phone: str | None = None
+    is_admin: bool = False
+    created_at: datetime | None = None
 
     @property
     def has_password(self) -> bool:

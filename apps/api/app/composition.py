@@ -46,6 +46,8 @@ from app.modules.vision.service import VisionService
 from app.assistant_ports import KitchenToolbox
 from app.modules.assistant.models import OpenAiChatModel, RuleChatModel
 from app.modules.assistant.service import AssistantService
+from app.modules.admin.service import AdminService
+from app.modules.admin.usage import MemoryUsageReport, PostgresUsageReport
 from app.planner_ports import PlannerRecipes, PlannerShopping
 from app.seed.checks import validate_seed
 from app.shopping_ports import PantryReceiver, RecipeBookSource
@@ -65,6 +67,7 @@ class Services:
     household: HouseholdService
     activity: ActivityFeed
     prefs: PrefsService
+    admin: AdminService
 
     def __iter__(self):
         # The first seven unpack as before, for callers that predate the planner.
@@ -87,8 +90,10 @@ def build_services(
         lines = MemoryShoppingList()
         ledger = MemoryPantryLedger()
         photos = MemoryPhotoStore()
+        account_repo = MemoryAccountDirectory()
+        usage = MemoryUsageReport()
         accounts = IdentityService(
-            MemoryAccountDirectory(),
+            account_repo,
             RefreshTokens(MemoryRefreshStore(), _settings().refresh_token_days * 86400),
             PhoneCodes(MemoryPhoneCodes(), sms_sender if sms_sender is not None else _sms_sender(kind)),
         )
@@ -102,8 +107,10 @@ def build_services(
         lines = PostgresShoppingList(database_url)
         ledger = PostgresPantryLedger(database_url)
         photos = PostgresPhotoStore(database_url, photo_dir)
+        account_repo = PostgresAccountDirectory(database_url)
+        usage = PostgresUsageReport(database_url)
         accounts = IdentityService(
-            PostgresAccountDirectory(database_url),
+            account_repo,
             RefreshTokens(PostgresRefreshStore(database_url), _settings().refresh_token_days * 86400),
             PhoneCodes(PostgresPhoneCodes(database_url), sms_sender if sms_sender is not None else _sms_sender(kind)),
         )
@@ -129,7 +136,10 @@ def build_services(
     model_name = "llm" if isinstance(model, OpenAiChatModel) else "rules"
     assistant = AssistantService(model, KitchenToolbox(pantry, recipes, planner, shopping), model_name)
     household = HouseholdService(households, _display_names(accounts))
-    return Services(catalog, recipes, shopping, pantry, media, vision, accounts, planner, assistant, household, ActivityFeed(), PrefsService(prefs_store)
+    admin = AdminService(account_repo, store_repo, catalog_repo, usage)
+    return Services(
+        catalog, recipes, shopping, pantry, media, vision, accounts, planner, assistant, household,
+        ActivityFeed(), PrefsService(prefs_store), admin,
     )
 
 
