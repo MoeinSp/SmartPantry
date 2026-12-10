@@ -4,6 +4,7 @@ import { IconBag, IconBook, IconCalendar, IconChat, IconDownload, IconFridge, Ic
 import { tr } from '../lib/i18n'
 import { localDigits } from '../lib/format'
 import { signInOptions } from './GateView'
+import { loadPrefs, savePrefs } from '../prefs'
 
 /**
  * The public page a visitor sees on the website before signing in: what
@@ -80,6 +81,41 @@ const STEPS: [string, string][] = [
   ['ببین چه چیزی رو به اتمام است، چه بپزی و چه بخری.', "See what's running out, what to cook and what to buy."],
 ]
 
+/** Light or dark, as the page is showing it now. */
+function shownTheme(): 'light' | 'dark' {
+  return document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light'
+}
+
+function ThemeButton() {
+  const [theme, setTheme] = useState(shownTheme)
+  const dark = theme === 'dark'
+  const flip = () => {
+    const next = dark ? 'light' : 'dark'
+    savePrefs({ ...loadPrefs(), theme: next })
+    setTheme(next)
+  }
+  return (
+    <button
+      type="button"
+      className="landing-theme"
+      onClick={flip}
+      aria-label={dark ? tr('حالت روشن', 'Light mode') : tr('حالت تیره', 'Dark mode')}
+      title={dark ? tr('حالت روشن', 'Light mode') : tr('حالت تیره', 'Dark mode')}
+    >
+      {dark ? (
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+          <circle cx="12" cy="12" r="4.5" />
+          <path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+        </svg>
+      ) : (
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
+          <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" />
+        </svg>
+      )}
+    </button>
+  )
+}
+
 export function LandingView({ onStart }: { onStart: () => void }) {
   const [apk, setApk] = useState(FALLBACK_APK)
 
@@ -112,6 +148,7 @@ export function LandingView({ onStart }: { onStart: () => void }) {
           SmartPantry
         </a>
         <nav className="landing-nav-actions" aria-label={tr('دسترسی سریع', 'Quick links')}>
+          <ThemeButton />
           <a className="landing-link" href={apk} download>
             {tr('دانلود اندروید', 'Android app')}
           </a>
