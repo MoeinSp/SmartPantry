@@ -18,12 +18,13 @@ from app.modules.recipes.schemas import (
     RecipeOut,
     RecipeSummaryOut,
     ServingsIn,
+    SharedRecipeOut,
     SuggestionOut,
 )
 from app.modules.recipes.service import RecipeService
 from app.shared.module_routes import attach_boundary
 from app.shared.pagination import PageParams
-from app.shared.users import current_user, household_reader, household_writer
+from app.shared.users import admin_user, current_user, household_reader, household_writer
 
 router = APIRouter()
 attach_boundary(router, "recipes")
@@ -179,3 +180,34 @@ def add_missing_to_shopping(
     return _service(request).add_missing_to_shopping(
         user_id, recipe_id, body.servings if body else None, include_optional
     )
+
+
+# ---- the shared recipe book, for the admin panel (/api/admin/recipes) ----------
+
+admin_router = APIRouter()
+
+
+@admin_router.get("", response_model=list[SharedRecipeOut])
+def list_shared(request: Request, _: int = Depends(admin_user)) -> list[SharedRecipeOut]:
+    return _service(request).list_shared()
+
+
+@admin_router.post("", response_model=RecipeOut, status_code=201)
+def add_shared(body: RecipeIn, request: Request, admin_id: int = Depends(admin_user)) -> RecipeOut:
+    return _service(request).add_shared(admin_id, body)
+
+
+@admin_router.get("/{recipe_id}", response_model=RecipeOut)
+def get_shared(recipe_id: int, request: Request, admin_id: int = Depends(admin_user)) -> RecipeOut:
+    return _service(request).get_recipe(recipe_id, admin_id)
+
+
+@admin_router.put("/{recipe_id}", response_model=RecipeOut)
+def update_shared(recipe_id: int, body: RecipeIn, request: Request, admin_id: int = Depends(admin_user)) -> RecipeOut:
+    return _service(request).update_shared(admin_id, recipe_id, body)
+
+
+@admin_router.delete("/{recipe_id}", status_code=204)
+def delete_shared(recipe_id: int, request: Request, _: int = Depends(admin_user)) -> Response:
+    _service(request).delete_shared(recipe_id)
+    return Response(status_code=204)

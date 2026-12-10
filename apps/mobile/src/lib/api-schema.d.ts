@@ -73,6 +73,78 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/recipes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Shared */
+        get: operations["list_shared_api_admin_recipes_get"];
+        put?: never;
+        /** Add Shared */
+        post: operations["add_shared_api_admin_recipes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/recipes/{recipe_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Shared */
+        get: operations["get_shared_api_admin_recipes__recipe_id__get"];
+        /** Update Shared */
+        put: operations["update_shared_api_admin_recipes__recipe_id__put"];
+        post?: never;
+        /** Delete Shared */
+        delete: operations["delete_shared_api_admin_recipes__recipe_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/settings/assistant": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Assistant */
+        get: operations["assistant_api_admin_settings_assistant_get"];
+        /** Set Assistant */
+        put: operations["set_assistant_api_admin_settings_assistant_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/settings/assistant/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Test Assistant */
+        post: operations["test_assistant_api_admin_settings_assistant_test_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/stores": {
         parameters: {
             query?: never;
@@ -140,6 +212,23 @@ export interface paths {
         post?: never;
         /** Delete Price */
         delete: operations["delete_price_api_admin_stores__store_id__prices__ingredient_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/system": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** System */
+        get: operations["system_api_admin_system_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1842,6 +1931,55 @@ export interface components {
             /** Quantity */
             quantity: string;
         };
+        /** AdminAssistantIn */
+        AdminAssistantIn: {
+            /** Api Key */
+            api_key?: string | null;
+            /** Base Url */
+            base_url?: string | null;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "rules" | "llm" | "env";
+            /** Model */
+            model?: string | null;
+        };
+        /**
+         * AdminAssistantOut
+         * @description The assistant's connection. The key is never returned, only its last characters.
+         */
+        AdminAssistantOut: {
+            /** Base Url */
+            base_url: string | null;
+            /** Key Hint */
+            key_hint: string | null;
+            /** Key Set */
+            key_set: boolean;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "rules" | "llm";
+            /** Model */
+            model: string | null;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "panel" | "env" | "none";
+        };
+        /** AdminAssistantTestOut */
+        AdminAssistantTestOut: {
+            /** Elapsed Ms */
+            elapsed_ms: number;
+            /** Message */
+            message: string;
+            /** Ok */
+            ok: boolean;
+            /** Reply */
+            reply?: string | null;
+        };
         /** AdminIngredientIn */
         AdminIngredientIn: {
             /** Calories Per Unit */
@@ -1981,6 +2119,45 @@ export interface components {
             price_count: number;
             /** Store Id */
             store_id: number;
+        };
+        /** AdminSystemOut */
+        AdminSystemOut: {
+            /**
+             * Assistant Mode
+             * @enum {string}
+             */
+            assistant_mode: "rules" | "llm";
+            /** Connections */
+            connections: number;
+            /** Database */
+            database: string;
+            /** Db Bytes */
+            db_bytes: number;
+            /** Environment */
+            environment: string;
+            /** Migration */
+            migration: string | null;
+            /** Phone Users */
+            phone_users: number;
+            /** Postgres */
+            postgres: string | null;
+            /** Repository */
+            repository: string;
+            /**
+             * Server Time
+             * Format: date-time
+             */
+            server_time: string;
+            /** Sms Configured */
+            sms_configured: boolean;
+            /** Sms Day */
+            sms_day: number;
+            /** Sms Template Id */
+            sms_template_id: number | null;
+            /** Uptime Sec */
+            uptime_sec: number;
+            /** Version */
+            version: string;
         };
         /** AdminUserOut */
         AdminUserOut: {
@@ -3342,6 +3519,30 @@ export interface components {
             /** Text */
             text: string;
         };
+        /**
+         * SharedRecipeOut
+         * @description A row of the shared recipe book in the admin panel.
+         */
+        SharedRecipeOut: {
+            /** Cook Time Min */
+            cook_time_min: number;
+            /** Difficulty */
+            difficulty: string;
+            /** Ingredients */
+            ingredients: number;
+            /** Prep Time Min */
+            prep_time_min: number;
+            /** Recipe Id */
+            recipe_id: number;
+            /** Servings */
+            servings: number;
+            /** Steps */
+            steps: number;
+            /** Tags */
+            tags: string[];
+            /** Title */
+            title: string;
+        };
         /** SpendingMonth */
         SpendingMonth: {
             /** By Category */
@@ -3759,6 +3960,274 @@ export interface operations {
             };
         };
     };
+    list_shared_api_admin_recipes_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SharedRecipeOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_shared_api_admin_recipes_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecipeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecipeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_shared_api_admin_recipes__recipe_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                recipe_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecipeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_shared_api_admin_recipes__recipe_id__put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                recipe_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecipeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecipeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_shared_api_admin_recipes__recipe_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                recipe_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    assistant_api_admin_settings_assistant_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminAssistantOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_assistant_api_admin_settings_assistant_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminAssistantIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminAssistantOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    test_assistant_api_admin_settings_assistant_test_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminAssistantIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminAssistantTestOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     stores_api_admin_stores_get: {
         parameters: {
             query?: never;
@@ -4033,12 +4502,44 @@ export interface operations {
             };
         };
     };
+    system_api_admin_system_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminSystemOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     users_api_admin_users_get: {
         parameters: {
             query?: {
                 q?: string;
                 limit?: number;
                 offset?: number;
+                admins?: boolean;
             };
             header?: {
                 authorization?: string | null;

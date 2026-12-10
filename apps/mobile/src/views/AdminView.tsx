@@ -2,6 +2,7 @@ import { useMemo, useRef, useState, type FormEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { fetchMe, keys } from '../lib/queries'
 import {
+  byteSize,
   pricesCsv,
   priceUnit,
   readPricesCsv,
@@ -11,23 +12,35 @@ import {
   useAdminIngredients,
   useAdminStores,
   useAdminUsers,
+  useAssistantSettings,
   useOverview,
+  useRelease,
+  useSharedRecipe,
+  useSharedRecipes,
   useStorePrices,
+  useSystemInfo,
+  uptimeParts,
   type AdminIngredient,
+  type AssistantInput,
+  type AssistantSettings,
+  type AssistantTest,
+  type SharedRecipe,
   type AdminUser,
   type IngredientInput,
   type PriceRow,
 } from '../lib/admin'
-import { categoryLabel, toman, unitLabel } from '../lib/format'
+import { categoryLabel, difficultyLabel, toman, unitLabel } from '../lib/format'
 import { shamsi } from '../lib/dates'
 import { tr } from '../lib/i18n'
-import { latinDigits } from '../lib/recipes'
+import { latinDigits, tagLabel } from '../lib/recipes'
+import { empty as emptyRecipe, formOf } from '../lib/recipeForm'
+import { RecipeForm } from './RecipeEditView'
 import { Button, FloatField, Status } from '../components/ui'
 import { Select, Tabs } from '../components/controls'
 import { BottomSheet, Dialog } from '../components/overlays'
 import { useToast } from '../components/toast'
 
-type Section = 'overview' | 'prices' | 'catalog' | 'users'
+type Section = 'overview' | 'prices' | 'catalog' | 'recipes' | 'users' | 'settings' | 'system'
 
 const CATEGORIES = ['produce', 'dairy', 'meat', 'seafood', 'grain', 'spice', 'pantry', 'beverage', 'other']
 const UNITS = ['g', 'kg', 'ml', 'l', 'pcs']
@@ -74,14 +87,25 @@ export function AdminView({ onExit }: { onExit: () => void }) {
             { id: 'overview', label: tr('داشبورد', 'Dashboard') },
             { id: 'prices', label: tr('قیمت‌ها', 'Prices') },
             { id: 'catalog', label: tr('کاتالوگ مواد', 'Catalog') },
-            { id: 'users', label: tr('کاربرها', 'Users') },
+            { id: 'recipes', label: tr('کاتالوگ غذا', 'Recipes') },
+            { id: 'users', label: tr('کاربرها و مدیرها', 'Users & admins') },
+            { id: 'settings', label: tr('تنظیمات', 'Settings') },
+            { id: 'system', label: tr('سلامت سیستم', 'System') },
           ]}
         />
         <section className="admin-panel" role="tabpanel" id={`admin-panel-${section}`} aria-labelledby={`admin-tab-${section}`}>
           {section === 'overview' ? <OverviewPanel /> : null}
           {section === 'prices' ? <PricesPanel /> : null}
           {section === 'catalog' ? <CatalogPanel /> : null}
-          {section === 'users' ? <UsersPanel selfId={me.data.user_id ?? null} /> : null}
+          {section === 'recipes' ? <RecipesPanel /> : null}
+          {section === 'users' ? (
+            <>
+              <AdminsBox selfId={me.data.user_id ?? null} />
+              <UsersPanel selfId={me.data.user_id ?? null} />
+            </>
+          ) : null}
+          {section === 'settings' ? <SettingsPanel /> : null}
+          {section === 'system' ? <SystemPanel /> : null}
         </section>
       </div>
     </div>
@@ -756,6 +780,562 @@ function UsersPanel({ selfId }: { selfId: number | null }) {
           )}
         </p>
       </Dialog>
+    </div>
+  )
+}
+
+/* ---------- shared recipe book ---------- */
+
+function RecipesPanel() {
+  const query = useSharedRecipes()
+  const ingredients = useAdminIngredients()
+  const actions = useAdminActions()
+  const toast = useToast()
+  const [filter, setFilter] = useState('')
+  const [editing, setEditing] = useState<number | 'new' | null>(null)
+  const [deleting, setDeleting] = useState<SharedRecipe | null>(null)
+  const rows = useMemo(() => {
+    const needle = filter.trim()
+    return (query.data ?? []).filter((row) => !needle || row.title.includes(needle))
+  }, [query.data, filter])
+
+  if (editing !== null) {
+    return (
+      <RecipeEditor
+        id={editing === 'new' ? undefined : editing}
+        catalog={ingredients.data ?? []}
+        onDone={() => setEditing(null)}
+        onDelete={editing === 'new' ? undefined : () => setDeleting(query.data?.find((row) => row.recipe_id === editing) ?? null)}
+      />
+    )
+  }
+
+  return (
+    <div className="admin-recipes">
+      <div className="admin-toolbar">
+        <FloatField label={tr('جستجوی غذا', 'Find a dish')} value={filter} onChange={(event) => setFilter(event.target.value)} />
+        <Button tone="accent" onClick={() => setEditing('new')}>
+          {tr('افزودن غذا', 'Add dish')}
+        </Button>
+      </div>
+      <p className="admin-hint">
+        {tr(
+          `${toman(query.data?.length ?? 0)} دستور عمومی؛ همهٔ کاربرها این‌ها را در «دستورها» می‌بینند. برای ویرایش روی هر ردیف بزن.`,
+          `${query.data?.length ?? 0} shared recipes, shown to every user under Recipes. Click a row to edit it.`,
+        )}
+      </p>
+      {query.isPending ? (
+        <p className="admin-wait">{tr('در حال بارگذاری…', 'Loading…')}</p>
+      ) : (
+        <table className="admin-table admin-table-click">
+          <thead>
+            <tr>
+              <th>{tr('غذا', 'Dish')}</th>
+              <th>{tr('زمان', 'Time')}</th>
+              <th>{tr('سختی', 'Difficulty')}</th>
+              <th>{tr('مواد / گام', 'Items / steps')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr
+                key={row.recipe_id}
+                tabIndex={0}
+                onClick={() => setEditing(row.recipe_id)}
+                onKeyDown={(event) => event.key === 'Enter' && setEditing(row.recipe_id)}
+              >
+                <td>
+                  {row.title}
+                  {row.tags.length ? <small>{row.tags.map((tag) => tagLabel[tag as keyof typeof tagLabel] ?? tag).join('، ')}</small> : null}
+                </td>
+                <td>{tr(`${toman(row.prep_time_min + row.cook_time_min)} دقیقه`, `${row.prep_time_min + row.cook_time_min} min`)}</td>
+                <td>{difficultyLabel[row.difficulty] ?? row.difficulty}</td>
+                <td>
+                  {toman(row.ingredients)} / {toman(row.steps)}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+
+      <Dialog
+        open={deleting !== null}
+        onClose={() => setDeleting(null)}
+        title={tr('حذف دستور عمومی', 'Delete shared recipe')}
+        actions={
+          <>
+            <Button tone="ghost" onClick={() => setDeleting(null)}>
+              {tr('انصراف', 'Cancel')}
+            </Button>
+            <Button
+              tone="ink"
+              disabled={actions.deleteRecipe.isPending}
+              onClick={() => {
+                if (!deleting) return
+                actions.deleteRecipe.mutate(deleting.recipe_id, {
+                  onSuccess: () => {
+                    setDeleting(null)
+                    setEditing(null)
+                    toast.show({ message: tr('دستور حذف شد', 'Recipe deleted'), tone: 'good' })
+                  },
+                  onError: (err) => toast.show({ message: failure(err), tone: 'warn' }),
+                })
+              }}
+            >
+              {tr('حذف همیشگی', 'Delete for good')}
+            </Button>
+          </>
+        }
+      >
+        <p>
+          {tr(
+            `«${deleting?.title ?? ''}» از دستورهای همهٔ کاربرها برداشته می‌شود؛ از برنامهٔ هفتهٔ کسانی که آن را گذاشته‌اند هم پاک می‌شود. تاریخچهٔ پخت‌ها می‌ماند.`,
+            `“${deleting?.title ?? ''}” disappears for every user and from their meal plans. Cooking history stays.`,
+          )}
+        </p>
+      </Dialog>
+    </div>
+  )
+}
+
+function RecipeEditor({
+  id,
+  catalog,
+  onDone,
+  onDelete,
+}: {
+  id?: number
+  catalog: AdminIngredient[]
+  onDone: () => void
+  onDelete?: () => void
+}) {
+  const recipe = useSharedRecipe(id ?? null)
+  const actions = useAdminActions()
+  const toast = useToast()
+  const initial = id === undefined ? emptyRecipe() : recipe.data ? formOf(recipe.data) : null
+
+  return (
+    <div className="admin-recipe-edit">
+      <div className="admin-toolbar">
+        <Button tone="ghost" onClick={onDone}>
+          {tr('بازگشت به فهرست غذاها', 'Back to the dishes')}
+        </Button>
+        {onDelete ? (
+          <Button tone="plain" onClick={onDelete}>
+            {tr('حذف این غذا', 'Delete this dish')}
+          </Button>
+        ) : null}
+      </div>
+      <h2>{id === undefined ? tr('غذای تازه', 'New dish') : (recipe.data?.title ?? '')}</h2>
+      <p className="admin-hint">
+        {tr(
+          'فقط مواد کاتالوگ عمومی را می‌شود گذاشت. مقدارها برای همان تعداد نفری است که انتخاب می‌کنی؛ برنامه برای نفرات دیگر خودش حساب می‌کند.',
+          'Only shared catalog ingredients can be used. Amounts are for the servings you choose; the app scales them.',
+        )}
+      </p>
+      {initial === null ? (
+        recipe.isError ? (
+          <Status>{tr('دستور خوانده نشد', "Couldn't load the recipe")}</Status>
+        ) : (
+          <p className="admin-wait">{tr('در حال بارگذاری…', 'Loading…')}</p>
+        )
+      ) : (
+        <RecipeForm
+          key={id ?? 'new'}
+          initial={initial}
+          catalog={catalog}
+          pending={actions.saveRecipe.isPending}
+          submitLabel={id === undefined ? tr('افزودن به دستورهای عمومی', 'Add to shared recipes') : tr('ذخیرهٔ تغییرها', 'Save changes')}
+          save={(body) => actions.saveRecipe.mutateAsync({ id, body })}
+          onSaved={() => {
+            toast.show({ message: tr('دستور ذخیره شد؛ همهٔ کاربرها می‌بینند.', 'Saved; every user sees it now.'), tone: 'good' })
+            onDone()
+          }}
+        />
+      )}
+    </div>
+  )
+}
+
+/* ---------- admins ---------- */
+
+function AdminsBox({ selfId }: { selfId: number | null }) {
+  const toast = useToast()
+  const actions = useAdminActions()
+  const admins = useAdminUsers('', 100, true)
+  const [adding, setAdding] = useState(false)
+
+  return (
+    <div className="admin-admins">
+      <div className="admin-admins-head">
+        <h2>{tr('مدیرها', 'Admins')}</h2>
+        <Button tone="accent" onClick={() => setAdding(true)}>
+          {tr('افزودن مدیر', 'Add admin')}
+        </Button>
+      </div>
+      <ul>
+        {(admins.data?.items ?? []).map((user) => (
+          <li key={user.user_id}>
+            <span>
+              <strong>{user.display_name}</strong>
+              <small dir="ltr">{user.email ?? user.phone ?? ''}</small>
+            </span>
+            {user.user_id === selfId ? (
+              <small>{tr('حساب خودت', 'You')}</small>
+            ) : (
+              <Button
+                tone="plain"
+                disabled={actions.setAdmin.isPending}
+                onClick={() =>
+                  actions.setAdmin.mutate(
+                    { id: user.user_id, isAdmin: false },
+                    {
+                      onSuccess: () => toast.show({ message: tr(`${user.display_name} دیگر مدیر نیست`, `${user.display_name} is no longer an admin`), tone: 'good' }),
+                      onError: (err) => toast.show({ message: failure(err), tone: 'warn' }),
+                    },
+                  )
+                }
+              >
+                {tr('برداشتن دسترسی', 'Remove')}
+              </Button>
+            )}
+          </li>
+        ))}
+      </ul>
+      <AddAdminDialog open={adding} selfId={selfId} onClose={() => setAdding(false)} />
+    </div>
+  )
+}
+
+function AddAdminDialog({ open, selfId, onClose }: { open: boolean; selfId: number | null; onClose: () => void }) {
+  const toast = useToast()
+  const actions = useAdminActions()
+  const [text, setText] = useState('')
+  const [q, setQ] = useState('')
+  const found = useAdminUsers(q, 10, false, q !== '')
+  const rows = q === '' ? [] : (found.data?.items ?? [])
+
+  function close() {
+    setText('')
+    setQ('')
+    onClose()
+  }
+
+  return (
+    <Dialog
+      open={open}
+      onClose={close}
+      title={tr('افزودن مدیر', 'Add an admin')}
+      actions={
+        <Button tone="ghost" onClick={close}>
+          {tr('بستن', 'Close')}
+        </Button>
+      }
+    >
+      <form
+        className="admin-find"
+        onSubmit={(event) => {
+          event.preventDefault()
+          setQ(text.trim())
+        }}
+      >
+        <FloatField
+          label={tr('شمارهٔ موبایل یا ایمیل', 'Mobile number or email')}
+          value={text}
+          dir="ltr"
+          autoFocus
+          onChange={(event) => setText(event.target.value)}
+        />
+        <Button type="submit" tone="accent" disabled={!text.trim()}>
+          {tr('جستجو', 'Search')}
+        </Button>
+      </form>
+      {q !== '' && !found.isFetching && rows.length === 0 ? (
+        <p className="admin-hint">{tr('کاربری با این مشخصات پیدا نشد. اول باید در برنامه ثبت‌نام کرده باشد.', 'No account found. They need to sign up in the app first.')}</p>
+      ) : null}
+      {rows.length ? (
+        <ul className="admin-found">
+          {rows.map((user) => (
+            <li key={user.user_id}>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={user.is_admin}
+                  disabled={user.user_id === selfId || actions.setAdmin.isPending}
+                  onChange={(event) =>
+                    actions.setAdmin.mutate(
+                      { id: user.user_id, isAdmin: event.target.checked },
+                      {
+                        onSuccess: (saved) =>
+                          toast.show({
+                            message: saved.is_admin
+                              ? tr(`${saved.display_name} مدیر شد`, `${saved.display_name} is now an admin`)
+                              : tr(`${saved.display_name} دیگر مدیر نیست`, `${saved.display_name} is no longer an admin`),
+                            tone: 'good',
+                          }),
+                        onError: (err) => toast.show({ message: failure(err), tone: 'warn' }),
+                      },
+                    )
+                  }
+                />
+                <span>
+                  <strong>{user.display_name}</strong>
+                  <small dir="ltr">{[user.email, user.phone].filter(Boolean).join(' · ')}</small>
+                </span>
+                <em>{user.is_admin ? tr('مدیر', 'Admin') : tr('کاربر عادی', 'User')}</em>
+              </label>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </Dialog>
+  )
+}
+
+/* ---------- settings: assistant, SMS, app release ---------- */
+
+function SettingsPanel() {
+  return (
+    <div className="admin-settings">
+      <AssistantCard />
+      <SmsCard />
+      <ReleaseCard />
+    </div>
+  )
+}
+
+function AssistantCard() {
+  const query = useAssistantSettings()
+  const actions = useAdminActions()
+  const toast = useToast()
+  const [mode, setMode] = useState<AssistantInput['mode']>('rules')
+  const [url, setUrl] = useState('')
+  const [model, setModel] = useState('')
+  const [key, setKey] = useState('')
+  const [loadedFrom, setLoadedFrom] = useState<AssistantSettings | undefined>(undefined)
+  const [test, setTest] = useState<AssistantTest | null>(null)
+  const [error, setError] = useState('')
+  const current = query.data
+  if (current && current !== loadedFrom) {
+    setLoadedFrom(current)
+    setMode(current.source === 'env' ? 'env' : current.mode)
+    setUrl(current.source === 'panel' ? (current.base_url ?? '') : '')
+    setModel(current.source === 'panel' ? (current.model ?? '') : '')
+    setKey('')
+  }
+  const body = (): AssistantInput =>
+    mode === 'llm' ? { mode, base_url: url.trim(), model: model.trim(), api_key: key.trim() || null } : { mode }
+
+  return (
+    <section className="admin-card">
+      <h2>{tr('دستیار آشپزخانه', 'Kitchen assistant')}</h2>
+      {current ? (
+        <p className="admin-state" data-on={current.mode === 'llm' || undefined}>
+          {current.mode === 'llm'
+            ? tr(`وصل به مدل زبانی «${current.model ?? ''}»`, `Using the language model “${current.model ?? ''}”`)
+            : tr('بدون هوش مصنوعی؛ با کلیدواژه‌ها جواب می‌دهد', 'No AI; answers from keywords')}
+          {current.source === 'env' ? tr(' (از تنظیمات سرور)', ' (from the server settings)') : null}
+        </p>
+      ) : null}
+      <div className="admin-choice" role="radiogroup" aria-label={tr('حالت دستیار', 'Assistant mode')}>
+        {(
+          [
+            ['rules', tr('بدون هوش مصنوعی', 'No AI'), tr('جواب‌های آماده با کلیدواژه؛ بدون هزینه', 'Keyword answers; free')],
+            ['llm', tr('وصل به مدل زبانی', 'Language model'), tr('هر سرویس سازگار با OpenAI', 'Any OpenAI-compatible service')],
+            ['env', tr('طبق تنظیمات سرور', 'Server settings'), tr('همان که در فایل ‎.env‎ سرور است', 'Whatever the server .env says')],
+          ] as const
+        ).map(([value, label, hint]) => (
+          <label key={value}>
+            <input type="radio" name="assistant-mode" checked={mode === value} onChange={() => setMode(value)} />
+            <span>
+              <strong>{label}</strong>
+              <small>{hint}</small>
+            </span>
+          </label>
+        ))}
+      </div>
+      {mode === 'llm' ? (
+        <div className="sheet-form">
+          <FloatField label={tr('آدرس سرویس (Base URL)', 'Service address (base URL)')} dir="ltr" value={url} placeholder="https://…/v1" onChange={(event) => setUrl(event.target.value)} />
+          <FloatField label={tr('نام مدل', 'Model name')} dir="ltr" value={model} placeholder="gpt-4o-mini" onChange={(event) => setModel(event.target.value)} />
+          <FloatField
+            label={current?.key_set && current.source === 'panel' ? tr(`کلید API (ذخیره‌شده ${current.key_hint ?? ''}؛ خالی = همان)`, `API key (saved ${current.key_hint ?? ''}; blank keeps it)`) : tr('کلید API', 'API key')}
+            dir="ltr"
+            type="password"
+            autoComplete="off"
+            value={key}
+            onChange={(event) => setKey(event.target.value)}
+          />
+          <p className="admin-hint">
+            {tr(
+              'سرور در ایران است و به سرویس‌های خارجی مثل OpenAI مستقیم دسترسی ندارد؛ از یک سرویس ایرانی سازگار با OpenAI استفاده کن و قبل از ذخیره «آزمایش اتصال» را بزن. کلید فقط روی سرور می‌ماند و دوباره نمایش داده نمی‌شود.',
+              'The server is in Iran and cannot reach OpenAI directly; use an OpenAI-compatible service it can reach and test before saving. The key stays on the server and is never shown again.',
+            )}
+          </p>
+        </div>
+      ) : null}
+      {test ? (
+        <p className="admin-state" data-on={test.ok || undefined} role="status">
+          {test.message}
+          {test.reply ? ` — «${test.reply}»` : ''} ({tr(`${toman(test.elapsed_ms)} میلی‌ثانیه`, `${test.elapsed_ms} ms`)})
+        </p>
+      ) : null}
+      {error ? <Status>{error}</Status> : null}
+      <div className="admin-actions">
+        {mode === 'llm' ? (
+          <Button
+            tone="ghost"
+            disabled={actions.testAssistant.isPending}
+            onClick={() => {
+              setError('')
+              setTest(null)
+              actions.testAssistant.mutate(body(), { onSuccess: setTest, onError: (err) => setError(failure(err)) })
+            }}
+          >
+            {actions.testAssistant.isPending ? tr('در حال آزمایش…', 'Testing…') : tr('آزمایش اتصال', 'Test connection')}
+          </Button>
+        ) : null}
+        <Button
+          tone="accent"
+          disabled={actions.saveAssistant.isPending}
+          onClick={() => {
+            setError('')
+            actions.saveAssistant.mutate(body(), {
+              onSuccess: () => toast.show({ message: tr('تنظیمات دستیار ذخیره شد', 'Assistant settings saved'), tone: 'good' }),
+              onError: (err) => setError(failure(err)),
+            })
+          }}
+        >
+          {tr('ذخیره', 'Save')}
+        </Button>
+      </div>
+    </section>
+  )
+}
+
+function SmsCard() {
+  const query = useSystemInfo()
+  const info = query.data
+  return (
+    <section className="admin-card">
+      <h2>{tr('پیامک ورود', 'Sign-in SMS')}</h2>
+      {info ? (
+        <>
+          <p className="admin-state" data-on={info.sms_configured || undefined}>
+            {info.sms_configured ? tr('فعال؛ کدها با SMS.ir فرستاده می‌شوند', 'On; codes go out through SMS.ir') : tr('خاموش؛ ورود با موبایل کار نمی‌کند', 'Off; mobile sign-in does not work')}
+          </p>
+          <dl className="admin-facts">
+            <dt>{tr('شناسهٔ قالب', 'Template id')}</dt>
+            <dd>{info.sms_template_id === null ? '—' : toman(info.sms_template_id)}</dd>
+            <dt>{tr('شماره‌هایی که ۲۴ ساعت اخیر کد گرفتند', 'Numbers sent a code in 24 h')}</dt>
+            <dd>{toman(info.sms_day)}</dd>
+            <dt>{tr('کاربرهای با موبایل', 'Users with a mobile')}</dt>
+            <dd>{toman(info.phone_users)}</dd>
+          </dl>
+          <p className="admin-hint">
+            {tr(
+              'کلید SMS.ir برای امنیت فقط در فایل ‎.env‎ سرور است و از پنل عوض نمی‌شود. اعتبار پنل پیامک را در سایت SMS.ir ببین.',
+              'For safety the SMS.ir key lives only in the server .env and cannot be changed here. Check the credit on the SMS.ir site.',
+            )}
+          </p>
+        </>
+      ) : (
+        <p className="admin-wait">{tr('در حال بارگذاری…', 'Loading…')}</p>
+      )}
+    </section>
+  )
+}
+
+function ReleaseCard() {
+  const query = useRelease()
+  const release = query.data
+  return (
+    <section className="admin-card">
+      <h2>{tr('نسخهٔ اندروید', 'Android release')}</h2>
+      {release ? (
+        <>
+          <dl className="admin-facts">
+            <dt>{tr('نسخه', 'Version')}</dt>
+            <dd><bdi dir="ltr">
+              {release.versionName} ({release.versionCode})
+            </bdi></dd>
+            <dt>{tr('فایل', 'File')}</dt>
+            <dd><bdi dir="ltr">
+              <a href={release.apkUrl}>{release.apkUrl.split('/').pop()}</a>
+            </bdi></dd>
+          </dl>
+          {release.notes ? <p className="admin-notes">{release.notes}</p> : null}
+          <p className="admin-hint">
+            {tr(
+              'برنامه‌های نصب‌شده با همین فایل (app-release.json) از نسخهٔ تازه باخبر می‌شوند. انتشار نسخهٔ جدید هنوز با ساختن APK روی کامپیوتر و بارگذاری روی سرور انجام می‌شود.',
+              'Installed apps learn about new versions from this file (app-release.json). Publishing still means building the APK and uploading it to the server.',
+            )}
+          </p>
+        </>
+      ) : query.isError ? (
+        <Status>{tr('فایل نسخه خوانده نشد', "Couldn't read the release file")}</Status>
+      ) : (
+        <p className="admin-wait">{tr('در حال بارگذاری…', 'Loading…')}</p>
+      )}
+    </section>
+  )
+}
+
+/* ---------- system health ---------- */
+
+function SystemPanel() {
+  const query = useSystemInfo()
+  const info = query.data
+  if (query.isPending) return <p className="admin-wait">{tr('در حال بارگذاری…', 'Loading…')}</p>
+  if (!info) return <Status>{tr('وضعیت سیستم خوانده نشد', "Couldn't load the system status")}</Status>
+  const size = byteSize(info.db_bytes)
+  const sizeUnit = { KB: tr('کیلوبایت', 'KB'), MB: tr('مگابایت', 'MB'), GB: tr('گیگابایت', 'GB') }[size.unit]
+  const up = uptimeParts(info.uptime_sec)
+  const healthy = info.database === 'ok' || info.database === 'memory'
+  return (
+    <div className="admin-system">
+      <p className="admin-state" data-on={healthy || undefined}>
+        {healthy ? tr('همه‌چیز سالم است', 'Everything is healthy') : tr('پایگاه داده جواب نمی‌دهد', 'The database is not answering')}
+      </p>
+      <div className="admin-stats">
+        <div className="admin-stat">
+          <strong dir="ltr">{info.version}</strong>
+          <span>{tr('نسخهٔ سرور', 'Server version')}</span>
+        </div>
+        <div className="admin-stat">
+          <strong>
+            {toman(size.value)} <small>{sizeUnit}</small>
+          </strong>
+          <span>{tr('حجم پایگاه داده', 'Database size')}</span>
+        </div>
+        <div className="admin-stat">
+          <strong>{toman(info.connections)}</strong>
+          <span>{tr('اتصال‌های باز به پایگاه داده', 'Open database connections')}</span>
+        </div>
+        <div className="admin-stat">
+          <strong>
+            {up.days ? tr(`${toman(up.days)} روز `, `${up.days}d `) : ''}
+            {tr(`${toman(up.hours)} ساعت ${toman(up.minutes)} دقیقه`, `${up.hours}h ${up.minutes}m`)}
+          </strong>
+          <span>{tr('روشن از آخرین راه‌اندازی', 'Up since the last restart')}</span>
+        </div>
+      </div>
+      <dl className="admin-facts">
+        <dt>{tr('محیط', 'Environment')}</dt>
+        <dd><bdi dir="ltr">{info.environment}</bdi></dd>
+        <dt>{tr('پایگاه داده', 'Database')}</dt>
+        <dd><bdi dir="ltr">
+          {info.repository === 'postgres' ? `PostgreSQL ${info.postgres ?? ''}` : info.repository}
+        </bdi></dd>
+        <dt>{tr('آخرین migration', 'Latest migration')}</dt>
+        <dd><bdi dir="ltr">{info.migration ?? '—'}</bdi></dd>
+        <dt>{tr('دستیار', 'Assistant')}</dt>
+        <dd>{info.assistant_mode === 'llm' ? tr('مدل زبانی', 'Language model') : tr('کلیدواژه‌ای', 'Keywords')}</dd>
+        <dt>{tr('ساعت سرور', 'Server time')}</dt>
+        <dd><bdi dir="ltr">{new Date(info.server_time).toLocaleString('fa-IR')}</bdi></dd>
+      </dl>
+      <p className="admin-hint">{tr('هر ۳۰ ثانیه تازه می‌شود.', 'Refreshes every 30 seconds.')}</p>
     </div>
   )
 }

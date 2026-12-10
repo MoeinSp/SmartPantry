@@ -29,6 +29,7 @@ from app.modules.recipes.schemas import (
     RecipeItemOut,
     RecipeOut,
     RecipeSummaryOut,
+    SharedRecipeOut,
     StepOut,
     SuggestionOut,
 )
@@ -166,6 +167,38 @@ class RecipeService:
     def delete_recipe(self, user_id: int, recipe_id: int) -> None:
         self._owned(recipe_id, user_id)
         self._recipes.delete_recipe(recipe_id)
+
+    # ---- the shared recipe book (admin panel) --------------------------------
+
+    def list_shared(self) -> list[SharedRecipeOut]:
+        rows = [recipe for recipe in self._recipes.list_recipes() if recipe.owner_id is None]
+        return [
+            SharedRecipeOut(
+                recipe_id=recipe.recipe_id,
+                title=recipe.title,
+                prep_time_min=recipe.prep_time_min,
+                cook_time_min=recipe.cook_time_min,
+                difficulty=recipe.difficulty,
+                servings=recipe.servings,
+                tags=list(recipe.tags),
+                ingredients=len(recipe.lines),
+                steps=len(self._steps(recipe)),
+            )
+            for recipe in rows
+        ]
+
+    def add_shared(self, admin_id: int, body: RecipeIn) -> RecipeOut:
+        recipe = self._recipes.add_shared(self._draft(None, body))
+        return self.get_recipe(recipe.recipe_id, admin_id)
+
+    def update_shared(self, admin_id: int, recipe_id: int, body: RecipeIn) -> RecipeOut:
+        if self._recipes.update_shared(recipe_id, self._draft(None, body)) is None:
+            raise NotFoundError("recipe not found")
+        return self.get_recipe(recipe_id, admin_id)
+
+    def delete_shared(self, recipe_id: int) -> None:
+        if not self._recipes.delete_shared(recipe_id):
+            raise NotFoundError("recipe not found")
 
     # ---- favorites, ratings and notes --------------------------------------
 
@@ -548,7 +581,8 @@ class RecipeService:
             taken=taken,
         )
 
-    def _draft(self, user_id: int, body: RecipeIn) -> RecipeDraft:
+    def _draft(self, user_id: int | None, body: RecipeIn) -> RecipeDraft:
+        """user_id None builds a shared recipe: shared ingredients only, no photo."""
         title = body.title.strip()
         if not title:
             raise BadRequestError("title is required")
@@ -556,7 +590,7 @@ class RecipeService:
             if tag not in TAGS:
                 raise BadRequestError(f"unknown tag {tag}")
         if body.photo_id is not None:
-            photo = self._photos.get(body.photo_id) if self._photos is not None else None
+            photo = self._photos.get(body.photo_id) if self._photos is not None and user_id is not None else None
             if photo is None or photo.user_id != user_id:
                 raise NotFoundError("photo not found")
         steps = tuple(Step(step.body.strip(), step.timer_sec) for step in body.steps if step.body.strip())

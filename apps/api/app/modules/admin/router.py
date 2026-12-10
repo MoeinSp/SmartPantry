@@ -3,6 +3,9 @@
 from fastapi import APIRouter, Depends, Query, Request, Response
 
 from app.modules.admin.schemas import (
+    AdminAssistantIn,
+    AdminAssistantOut,
+    AdminAssistantTestOut,
     AdminIngredientIn,
     AdminIngredientOut,
     AdminOverviewOut,
@@ -12,6 +15,7 @@ from app.modules.admin.schemas import (
     AdminPricesOut,
     AdminStoreIn,
     AdminStoreOut,
+    AdminSystemOut,
     AdminUserOut,
     AdminUserPatchIn,
     AdminUsersOut,
@@ -113,9 +117,10 @@ def users(
     q: str = Query(default="", max_length=120),
     limit: int = Query(default=50, ge=1, le=200),
     offset: int = Query(default=0, ge=0),
+    admins: bool = Query(default=False),
     _: int = Depends(admin_user),
 ) -> AdminUsersOut:
-    return _service(request).users(q, limit, offset)
+    return _service(request).users(q, limit, offset, admins)
 
 
 @router.patch("/users/{user_id}", response_model=AdminUserOut)
@@ -127,3 +132,26 @@ def update_user(user_id: int, body: AdminUserPatchIn, request: Request, acting: 
 def delete_user(user_id: int, request: Request, acting: int = Depends(admin_user)) -> Response:
     _service(request).delete_user(acting, user_id)
     return Response(status_code=204)
+
+
+# ---- settings and system ---------------------------------------------------------
+
+
+@router.get("/settings/assistant", response_model=AdminAssistantOut)
+def assistant(request: Request, _: int = Depends(admin_user)) -> AdminAssistantOut:
+    return _service(request).assistant()
+
+
+@router.put("/settings/assistant", response_model=AdminAssistantOut)
+def set_assistant(body: AdminAssistantIn, request: Request, _: int = Depends(admin_user)) -> AdminAssistantOut:
+    return _service(request).set_assistant(body)
+
+
+@router.post("/settings/assistant/test", response_model=AdminAssistantTestOut)
+def test_assistant(body: AdminAssistantIn, request: Request, _: int = Depends(admin_user)) -> AdminAssistantTestOut:
+    return _service(request).test_assistant(body)
+
+
+@router.get("/system", response_model=AdminSystemOut)
+def system(request: Request, _: int = Depends(admin_user)) -> AdminSystemOut:
+    return _service(request).system()

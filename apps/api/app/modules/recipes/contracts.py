@@ -85,6 +85,15 @@ class RecipeBook(Protocol):
     def delete_recipe(self, recipe_id: int) -> None:
         """Remove a personal recipe."""
 
+    def add_shared(self, draft: RecipeDraft) -> Recipe:
+        ...
+
+    def update_shared(self, recipe_id: int, draft: RecipeDraft) -> Recipe | None:
+        ...
+
+    def delete_shared(self, recipe_id: int) -> bool:
+        ...
+
     def meta_for(self, user_id: int, recipe_ids: list[int]) -> dict[int, RecipeMeta]:
         """The user's favorite flag, rating and note per recipe. Missing ids have none."""
 

@@ -32,7 +32,7 @@ class AssistantService:
     def info(self) -> AssistantInfo:
         specs = self._tools.specs()
         return AssistantInfo(
-            model=self._model_name,
+            model=getattr(self._model, "name", self._model_name),
             tools=[spec.name for spec in specs],
             write_tools=[spec.name for spec in specs if spec.writes],
         )

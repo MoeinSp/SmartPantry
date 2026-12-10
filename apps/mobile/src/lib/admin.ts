@@ -5,7 +5,7 @@
  */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { readJson, writeJson } from './api'
-import { latinDigits } from './recipes'
+import { latinDigits, type RecipeFull, type RecipeInput } from './recipes'
 
 export type Overview = {
   users_total: number
@@ -67,13 +67,68 @@ export type AdminUser = {
   created_at: string | null
 }
 
+export type SharedRecipe = {
+  recipe_id: number
+  title: string
+  prep_time_min: number
+  cook_time_min: number
+  difficulty: string
+  servings: number
+  tags: string[]
+  ingredients: number
+  steps: number
+}
+
+export type AssistantSettings = {
+  mode: 'rules' | 'llm'
+  source: 'panel' | 'env' | 'none'
+  base_url: string | null
+  model: string | null
+  key_set: boolean
+  key_hint: string | null
+}
+
+export type AssistantInput = {
+  mode: 'rules' | 'llm' | 'env'
+  base_url?: string | null
+  model?: string | null
+  api_key?: string | null
+}
+
+export type AssistantTest = { ok: boolean; message: string; reply: string | null; elapsed_ms: number }
+
+export type SystemInfo = {
+  version: string
+  environment: string
+  repository: string
+  database: string
+  postgres: string | null
+  migration: string | null
+  db_bytes: number
+  connections: number
+  uptime_sec: number
+  server_time: string
+  sms_configured: boolean
+  sms_template_id: number | null
+  sms_day: number
+  phone_users: number
+  assistant_mode: 'rules' | 'llm'
+}
+
+export type Release = { versionCode: number; versionName: string; apkUrl: string; notes?: string; channel?: string }
+
 export const adminKeys = {
   all: ['admin'] as const,
   overview: ['admin', 'overview'] as const,
   stores: ['admin', 'stores'] as const,
   prices: (storeId: number) => ['admin', 'prices', storeId] as const,
   ingredients: ['admin', 'ingredients'] as const,
-  users: (q: string, limit: number) => ['admin', 'users', q, limit] as const,
+  users: (q: string, limit: number, admins = false) => ['admin', 'users', q, limit, admins] as const,
+  recipes: ['admin', 'recipes'] as const,
+  recipe: (id: number) => ['admin', 'recipes', id] as const,
+  assistant: ['admin', 'assistant'] as const,
+  system: ['admin', 'system'] as const,
+  release: ['admin', 'release'] as const,
 }
 
 export const useOverview = () =>
@@ -92,14 +147,44 @@ export const useStorePrices = (storeId: number | null) =>
 export const useAdminIngredients = () =>
   useQuery({ queryKey: adminKeys.ingredients, queryFn: () => readJson<AdminIngredient[]>('/api/admin/ingredients') })
 
-export const useAdminUsers = (q: string, limit: number) =>
+export const useAdminUsers = (q: string, limit: number, admins = false, enabled = true) =>
   useQuery({
-    queryKey: adminKeys.users(q, limit),
+    queryKey: adminKeys.users(q, limit, admins),
     queryFn: () =>
       readJson<{ items: AdminUser[]; total: number }>(
-        `/api/admin/users?${new URLSearchParams({ q, limit: String(limit) }).toString()}`,
+        `/api/admin/users?${new URLSearchParams({ q, limit: String(limit), admins: String(admins) }).toString()}`,
       ),
     placeholderData: (previous) => previous,
+    enabled,
+  })
+
+export const useSharedRecipes = () =>
+  useQuery({ queryKey: adminKeys.recipes, queryFn: () => readJson<SharedRecipe[]>('/api/admin/recipes') })
+
+export const useSharedRecipe = (id: number | null) =>
+  useQuery({
+    queryKey: adminKeys.recipe(id ?? 0),
+    queryFn: () => readJson<RecipeFull>(`/api/admin/recipes/${id}`),
+    enabled: id !== null,
+    staleTime: 0,
+  })
+
+export const useAssistantSettings = () =>
+  useQuery({ queryKey: adminKeys.assistant, queryFn: () => readJson<AssistantSettings>('/api/admin/settings/assistant') })
+
+export const useSystemInfo = () =>
+  useQuery({ queryKey: adminKeys.system, queryFn: () => readJson<SystemInfo>('/api/admin/system'), refetchInterval: 30_000 })
+
+/** The release manifest the app checks for updates; on the web it is next to the page. */
+export const useRelease = () =>
+  useQuery({
+    queryKey: adminKeys.release,
+    queryFn: async () => {
+      const response = await fetch(`/app-release.json?t=${Date.now()}`, { cache: 'no-store' })
+      if (!response.ok) throw new Error('release manifest missing')
+      return (await response.json()) as Release
+    },
+    retry: false,
   })
 
 /** Every admin write refreshes the panel, and the app's own copies of what it changed. */
@@ -109,6 +194,7 @@ function useSettle() {
     void client.invalidateQueries({ queryKey: adminKeys.all })
     void client.invalidateQueries({ queryKey: ['catalog'] })
     void client.invalidateQueries({ queryKey: ['shopping'] })
+    void client.invalidateQueries({ queryKey: ['recipes'] })
   }
 }
 
@@ -150,6 +236,24 @@ export function useAdminActions() {
     deleteUser: useMutation({
       mutationFn: (id: number) => writeJson<unknown>(`/api/admin/users/${id}`, {}, 'DELETE'),
       onSuccess,
+    }),
+    saveRecipe: useMutation({
+      mutationFn: ({ id, body }: { id?: number; body: RecipeInput }) =>
+        id === undefined
+          ? writeJson<RecipeFull>('/api/admin/recipes', body)
+          : writeJson<RecipeFull>(`/api/admin/recipes/${id}`, body, 'PUT'),
+      onSuccess,
+    }),
+    deleteRecipe: useMutation({
+      mutationFn: (id: number) => writeJson<unknown>(`/api/admin/recipes/${id}`, {}, 'DELETE'),
+      onSuccess,
+    }),
+    saveAssistant: useMutation({
+      mutationFn: (body: AssistantInput) => writeJson<AssistantSettings>('/api/admin/settings/assistant', body, 'PUT'),
+      onSuccess,
+    }),
+    testAssistant: useMutation({
+      mutationFn: (body: AssistantInput) => writeJson<AssistantTest>('/api/admin/settings/assistant/test', body),
     }),
   }
 }
@@ -256,4 +360,20 @@ function splitCsv(line: string): string[] {
   }
   cells.push(cell)
   return cells
+}
+
+/** Bytes as a short Persian size: «۱۲٫۴ مگابایت». */
+export function byteSize(bytes: number): { value: number; unit: 'KB' | 'MB' | 'GB' } {
+  if (bytes >= 1024 ** 3) return { value: Math.round((bytes / 1024 ** 3) * 10) / 10, unit: 'GB' }
+  if (bytes >= 1024 ** 2) return { value: Math.round((bytes / 1024 ** 2) * 10) / 10, unit: 'MB' }
+  return { value: Math.round(bytes / 1024), unit: 'KB' }
+}
+
+/** Seconds as days, hours and minutes. */
+export function uptimeParts(seconds: number): { days: number; hours: number; minutes: number } {
+  return {
+    days: Math.floor(seconds / 86400),
+    hours: Math.floor((seconds % 86400) / 3600),
+    minutes: Math.floor((seconds % 3600) / 60),
+  }
 }

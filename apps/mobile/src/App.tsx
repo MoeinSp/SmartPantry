@@ -1,13 +1,13 @@
 import { memo, startTransition, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { LazyMotion, MotionConfig } from 'motion/react'
 import { useLocation, useNavigate } from 'react-router'
-import { useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { checkForUpdate, installRelease, lookForUpdate, type Release } from './update'
 import { endSession, saveSession, TOKEN_KEY } from './lib/api'
 import { forgetPrefsSync, startPrefsSync, syncPrefs } from './lib/prefsSync'
 import { startLiveSync } from './lib/liveSync'
 import type { Tab, View } from './lib/types'
-import { IconBag, IconBook, IconChevronLeft, IconDownload, IconFridge, IconGear, IconHome, IconSearch, type Icon } from './lib/icons'
+import { IconBag, IconBook, IconChevronLeft, IconDownload, IconFridge, IconGear, IconHome, IconSearch, IconShield, type Icon } from './lib/icons'
 import { loadPrefs, savePrefs, subscribePrefs, usePrefs, type MotionChoice } from './prefs'
 import { pathFromUrl, pathOf, stateOf, viewOf } from './lib/routes'
 import { fetchMe, keys, type Me } from './lib/queries'
@@ -346,6 +346,13 @@ const TabBar = memo(function TabBar({ tab, onSelect }: { tab: Tab; onSelect: (it
 })
 
 /** The admin panel lives at /admin, outside the app's tabs and drawer. */
+/** The admin panel's door on the top bar; only accounts marked admin see it. */
+function AdminShortcut({ onOpen }: { onOpen: () => void }) {
+  const me = useQuery({ queryKey: keys.me, queryFn: fetchMe, staleTime: 5 * 60_000 })
+  if (!me.data?.is_admin) return null
+  return <IconButton icon={IconShield} label={tr('پنل مدیریت', 'Admin panel')} tone="accent" onClick={onOpen} />
+}
+
 function isAdminPath(pathname: string): boolean {
   return pathname === '/admin' || pathname.startsWith('/admin/')
 }
@@ -658,6 +665,7 @@ function Shell() {
 
           {back ? null : (
             <span className="topbar-actions">
+              <AdminShortcut onOpen={() => void navigate('/admin')} />
               <IconButton icon={IconSearch} label={tr('جستجو', 'Search')} onClick={() => setSearching(true)} />
               <IconButton icon={IconGear} label={tr('تنظیمات', 'Settings')} onClick={openSettings} />
             </span>

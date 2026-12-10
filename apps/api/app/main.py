@@ -10,13 +10,13 @@ from app.composition import build_services
 from app.live_sync import install_live_sync
 from app.modules.admin import router as admin_router
 from app.modules.assistant import router as assistant_router
-from app.modules.assistant.models import OpenAiChatModel
 from app.modules.catalog import router as catalog_router
 from app.modules.household import router as household_router
 from app.modules.identity import router as identity_router
 from app.modules.media import router as media_router
 from app.modules.pantry import router as pantry_router
 from app.modules.planner import router as planner_router
+from app.modules.recipes import admin_router as recipes_admin_router
 from app.modules.recipes import router as recipes_router
 from app.modules.registry import MODULES
 from app.modules.shopping import router as shopping_router
@@ -68,7 +68,6 @@ def create_app(repository: Literal["memory", "postgres"] | None = None) -> FastA
             llm_api_key=settings.llm_api_key,
             llm_model=settings.llm_model,
         ),
-        _chat_model(settings),
     )
     app = FastAPI(title="SmartPantry", version=APP_VERSION, lifespan=_lifespan)
     app.state.repository = kind
@@ -106,6 +105,7 @@ def create_app(repository: Literal["memory", "postgres"] | None = None) -> FastA
 
     for module in MODULES:
         app.include_router(_ROUTERS[module.name], prefix=f"/api/{module.name}", tags=[module.name])
+    app.include_router(recipes_admin_router, prefix="/api/admin/recipes", tags=["admin"])
 
     @app.get("/health")
     def health() -> JSONResponse:
@@ -140,12 +140,6 @@ def create_app(repository: Literal["memory", "postgres"] | None = None) -> FastA
         }
 
     return app
-
-
-def _chat_model(settings):
-    """The LLM when one is configured, else None (the offline rule model)."""
-    model = OpenAiChatModel(settings.llm_base_url, settings.llm_api_key, settings.llm_model)
-    return model if model.available else None
 
 
 def _database_check(kind: str, database_url: str) -> str:

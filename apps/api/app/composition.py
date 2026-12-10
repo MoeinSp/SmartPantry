@@ -44,10 +44,13 @@ from app.modules.shopping.service import ShoppingService
 from app.modules.vision.providers import build_reader
 from app.modules.vision.service import VisionService
 from app.assistant_ports import KitchenToolbox
-from app.modules.assistant.models import OpenAiChatModel, RuleChatModel
+from app.modules.assistant.models import LlmConfig, OpenAiChatModel, SwitchableChatModel
 from app.modules.assistant.service import AssistantService
 from app.modules.admin.service import AdminService
+from app.modules.admin.contracts import AdminEnv, LlmConnection
+from app.modules.admin.settings import MemorySettingsStore, PostgresSettingsStore
 from app.modules.admin.usage import MemoryUsageReport, PostgresUsageReport
+from app.shared.config import APP_VERSION
 from app.planner_ports import PlannerRecipes, PlannerShopping
 from app.seed.checks import validate_seed
 from app.shopping_ports import PantryReceiver, RecipeBookSource
@@ -92,6 +95,7 @@ def build_services(
         photos = MemoryPhotoStore()
         account_repo = MemoryAccountDirectory()
         usage = MemoryUsageReport()
+        settings_store = MemorySettingsStore()
         accounts = IdentityService(
             account_repo,
             RefreshTokens(MemoryRefreshStore(), _settings().refresh_token_days * 86400),
@@ -109,6 +113,7 @@ def build_services(
         photos = PostgresPhotoStore(database_url, photo_dir)
         account_repo = PostgresAccountDirectory(database_url)
         usage = PostgresUsageReport(database_url)
+        settings_store = PostgresSettingsStore(database_url)
         accounts = IdentityService(
             account_repo,
             RefreshTokens(PostgresRefreshStore(database_url), _settings().refresh_token_days * 86400),
@@ -132,15 +137,42 @@ def build_services(
     media = MediaService(photos)
     vision = VisionService(photos, catalog_repo, reader if reader is not None else build_reader("auto"))
     planner = PlannerService(meals, PlannerRecipes(recipe_repo, recipes), PlannerShopping(shopping))
-    model = chat_model if chat_model is not None else RuleChatModel()
+    admin = AdminService(
+        account_repo, store_repo, catalog_repo, usage, settings_store, _admin_env(kind), _probe_llm
+    )
+    model = chat_model if chat_model is not None else SwitchableChatModel(lambda: _llm_config(admin))
     model_name = "llm" if isinstance(model, OpenAiChatModel) else "rules"
     assistant = AssistantService(model, KitchenToolbox(pantry, recipes, planner, shopping), model_name)
     household = HouseholdService(households, _display_names(accounts))
-    admin = AdminService(account_repo, store_repo, catalog_repo, usage)
     return Services(
         catalog, recipes, shopping, pantry, media, vision, accounts, planner, assistant, household,
         ActivityFeed(), PrefsService(prefs_store), admin,
     )
+
+
+def _admin_env(kind: str) -> AdminEnv:
+    settings = _settings()
+    return AdminEnv(
+        version=APP_VERSION,
+        environment=settings.environment,
+        repository=kind,
+        sms_configured=bool(settings.sms_ir_api_key and settings.sms_ir_template_id),
+        sms_template_id=settings.sms_ir_template_id,
+        llm_base_url=settings.llm_base_url,
+        llm_api_key=settings.llm_api_key,
+        llm_model=settings.llm_model,
+    )
+
+
+def _llm_config(admin: AdminService) -> LlmConfig | None:
+    connection = admin.assistant_connection()
+    return None if connection is None else LlmConfig(connection.base_url, connection.api_key, connection.model)
+
+
+def _probe_llm(connection: LlmConnection) -> str:
+    model = OpenAiChatModel(connection.base_url, connection.api_key, connection.model, timeout=20)
+    reply = model.reply([{"role": "user", "content": "سلام! فقط با یک جملهٔ کوتاه فارسی جواب بده."}], [])
+    return reply.text or "(جواب خالی)"
 
 
 def _sms_sender(kind: str):

@@ -67,6 +67,47 @@ class PostgresRecipeBook:
         with self._connect() as conn:
             conn.execute("DELETE FROM recipes.recipes WHERE recipe_id = %(id)s AND is_custom", {"id": recipe_id})
 
+    # ---- the shared recipe book (admin panel) ----------------------------------
+
+    def add_shared(self, draft: RecipeDraft) -> Recipe:
+        query = """
+            INSERT INTO recipes.recipes
+                (author_id, title, prep_time_min, cook_time_min, is_custom, difficulty, instructions, servings, photo_id)
+            VALUES (NULL, %(title)s, %(prep)s, %(cook)s, FALSE,
+                    %(difficulty)s::recipes.difficulty_level, %(instructions)s, %(servings)s, %(photo_id)s)
+            RETURNING recipe_id
+        """
+        with self._connect() as conn:
+            recipe_id = conn.execute(query, _params(draft)).fetchone()["recipe_id"]
+            _write_children(conn, recipe_id, draft)
+            return _one(conn, recipe_id)
+
+    def update_shared(self, recipe_id: int, draft: RecipeDraft) -> Recipe | None:
+        query = """
+            UPDATE recipes.recipes
+            SET title = %(title)s, prep_time_min = %(prep)s, cook_time_min = %(cook)s,
+                difficulty = %(difficulty)s::recipes.difficulty_level, instructions = %(instructions)s,
+                servings = %(servings)s, photo_id = %(photo_id)s
+            WHERE recipe_id = %(recipe_id)s AND NOT is_custom
+            RETURNING recipe_id
+        """
+        with self._connect() as conn:
+            if conn.execute(query, {**_params(draft), "recipe_id": recipe_id}).fetchone() is None:
+                return None
+            for table in ("recipe_ingredients", "recipe_steps", "recipe_tags"):
+                conn.execute(f"DELETE FROM recipes.{table} WHERE recipe_id = %(id)s", {"id": recipe_id})
+            _write_children(conn, recipe_id, draft)
+            return _one(conn, recipe_id)
+
+    def delete_shared(self, recipe_id: int) -> bool:
+        """Users' meta, plans and planned lists for it go too; cooks and ledger rows keep a null recipe."""
+        with self._connect() as conn:
+            row = conn.execute(
+                "DELETE FROM recipes.recipes WHERE recipe_id = %(id)s AND NOT is_custom RETURNING recipe_id",
+                {"id": recipe_id},
+            ).fetchone()
+        return row is not None
+
     # ---- favorites, ratings and notes ---------------------------------------
 
     def meta_for(self, user_id: int, recipe_ids: list[int]) -> dict[int, RecipeMeta]:

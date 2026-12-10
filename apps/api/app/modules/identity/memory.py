@@ -37,15 +37,16 @@ class MemoryAccountDirectory:
 
     # ---- admin panel ----------------------------------------------------------
 
-    def search(self, text: str, limit: int, offset: int) -> tuple[list[Account], int]:
+    def search(self, text: str, limit: int, offset: int, admins_only: bool = False) -> tuple[list[Account], int]:
         needle = text.lower()
         rows = [
             row
             for row in self._rows.values()
-            if not needle
+            if (row.is_admin or not admins_only)
+            and (not needle
             or needle in row.display_name.lower()
             or needle in (row.email or "").lower()
-            or needle in (row.phone or "")
+            or needle in (row.phone or ""))
         ]
         rows.sort(key=lambda row: (row.created_at or _now(), row.user_id), reverse=True)
         return rows[offset : offset + limit], len(rows)

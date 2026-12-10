@@ -37,6 +37,11 @@ def _bearer(authorization: str | None) -> str | None:
     return token.strip()
 
 
+def admin_user(request: Request, user_id: int = Depends(current_user)) -> int:
+    """The signed-in user, who must be marked is_admin (the admin panel's routes)."""
+    return request.app.state.admin.require_admin(user_id)
+
+
 def household_reader(request: Request, user_id: int = Depends(current_user)) -> int:
     """The id the user's shared data is kept under: the household's, if any."""
     return _data_owner(request, user_id)[0]

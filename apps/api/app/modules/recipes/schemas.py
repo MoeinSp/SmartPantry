@@ -148,6 +148,20 @@ class RecipeIn(BaseModel):
     items: list[LineIn] = Field(min_length=1, max_length=50)
 
 
+class SharedRecipeOut(BaseModel):
+    """A row of the shared recipe book in the admin panel."""
+
+    recipe_id: int
+    title: str
+    prep_time_min: int
+    cook_time_min: int
+    difficulty: str
+    servings: int
+    tags: list[str]
+    ingredients: int
+    steps: int
+
+
 class MetaIn(BaseModel):
     """Fields left out keep their value. rating: null clears the rating."""
 

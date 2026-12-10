@@ -7,7 +7,7 @@ import { Button, FloatField, Segment, Status } from '../components/ui'
 import { IconButton, NumberStepper } from '../components/controls'
 import { QueryState } from '../components/QueryState'
 import { useCatalogAll } from '../lib/queries'
-import { TAGS, tagLabel, useRecipeActions, useRecipeAt } from '../lib/recipes'
+import { TAGS, tagLabel, useRecipeActions, useRecipeAt, type RecipeFull, type RecipeInput } from '../lib/recipes'
 import { blankLine, blankStep, bodyOf, empty, formOf, type Difficulty, type Form, type Line, type StepDraft } from '../lib/recipeForm'
 import type { View } from '../lib/types'
 import { tr } from '../lib/i18n'
@@ -29,12 +29,12 @@ export function RecipeEditView({ id, onOpen }: { id?: number; onOpen: (view: Vie
 
       <QueryState queries={editing ? [recipeQuery, catalogQuery] : [catalogQuery]} rows={4} errorBody={tr('اطلاعات لازم را نتوانستیم بخوانیم.', 'We could not load the required data.')} />
 
-      {initial ? <RecipeForm key={id ?? 'new'} id={id} initial={initial} catalogQuery={catalogQuery} onOpen={onOpen} /> : null}
+      {initial ? <PersonalRecipeForm key={id ?? 'new'} id={id} initial={initial} catalogQuery={catalogQuery} onOpen={onOpen} /> : null}
     </>
   )
 }
 
-function RecipeForm({
+function PersonalRecipeForm({
   id,
   initial,
   catalogQuery,
@@ -46,10 +46,43 @@ function RecipeForm({
   onOpen: (view: View) => void
 }) {
   const editing = id !== undefined
-  const catalog = useMemo(() => [...(catalogQuery.data ?? [])].sort((a, b) => a.name_fa.localeCompare(b.name_fa, 'fa')), [catalogQuery.data])
-  const units = useMemo(() => new Map(catalog.map((item) => [item.ingredient_id, item.unit])), [catalog])
   const actions = useRecipeActions()
   const toast = useToast()
+  return (
+    <RecipeForm
+      initial={initial}
+      catalog={catalogQuery.data ?? []}
+      pending={actions.save.isPending}
+      submitLabel={editing ? tr('ذخیرهٔ تغییرها', 'Save changes') : tr('ساختن دستور', 'Create recipe')}
+      save={(body) => actions.save.mutateAsync({ id, body })}
+      onSaved={(saved) => {
+        toast.show({ message: editing ? tr('دستور ذخیره شد.', 'Recipe saved.') : tr('دستور تازه ساخته شد.', 'New recipe created.'), tone: 'good' })
+        onOpen({ name: 'recipe', id: saved.recipe_id })
+      }}
+    />
+  )
+}
+
+export type RecipeFormIngredient = { ingredient_id: number; name_fa: string; unit: string }
+
+/** The recipe fields and their checks; the caller decides where the recipe is saved. */
+export function RecipeForm({
+  initial,
+  catalog: unsorted,
+  pending,
+  submitLabel,
+  save: persist,
+  onSaved,
+}: {
+  initial: Form
+  catalog: RecipeFormIngredient[]
+  pending: boolean
+  submitLabel: string
+  save: (body: RecipeInput) => Promise<RecipeFull>
+  onSaved: (saved: RecipeFull) => void
+}) {
+  const catalog = useMemo(() => [...unsorted].sort((a, b) => a.name_fa.localeCompare(b.name_fa, 'fa')), [unsorted])
+  const units = useMemo(() => new Map(catalog.map((item) => [item.ingredient_id, item.unit])), [catalog])
   const [form, setForm] = useState<Form>(initial)
   const [problem, setProblem] = useState('')
 
@@ -67,15 +100,8 @@ function RecipeForm({
       return
     }
     setProblem('')
-    actions.save.mutate(
-      { id, body: result.body },
-      {
-        onSuccess: (saved) => {
-          toast.show({ message: editing ? tr('دستور ذخیره شد.', 'Recipe saved.') : tr('دستور تازه ساخته شد.', 'New recipe created.'), tone: 'good' })
-          onOpen({ name: 'recipe', id: saved.recipe_id })
-        },
-        onError: (caught) => setProblem(caught instanceof Error && caught.message ? caught.message : tr('ذخیره نشد.', 'Could not save.')),
-      },
+    persist(result.body).then(onSaved, (caught: unknown) =>
+      setProblem(caught instanceof Error && caught.message ? caught.message : tr('ذخیره نشد.', 'Could not save.')),
     )
   }
 
@@ -201,8 +227,8 @@ function RecipeForm({
 
           {problem ? <Status>{problem}</Status> : null}
 
-          <Button type="submit" tone="accent" block size="lg" disabled={actions.save.isPending}>
-            {actions.save.isPending ? tr('در حال ذخیره', 'Saving') : editing ? tr('ذخیرهٔ تغییرها', 'Save changes') : tr('ساختن دستور', 'Create recipe')}
+          <Button type="submit" tone="accent" block size="lg" disabled={pending}>
+            {pending ? tr('در حال ذخیره', 'Saving') : submitLabel}
           </Button>
         </form>
   )

@@ -160,6 +160,98 @@ body:has(main.admin-frame) {
 
 .admin-users > .btn { margin-top: 12px; }
 
+/* ---------- admins ---------- */
+
+.admin-admins {
+  margin-bottom: 24px;
+  padding: 16px;
+  border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow: var(--sh-1);
+}
+.admin-admins-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+.admin-admins-head h2 { margin: 0; font-size: 16px; }
+.admin-admins ul, .admin-found { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.admin-admins li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+}
+.admin-admins li > span, .admin-found label > span { display: grid; gap: 2px; min-width: 0; }
+.admin-admins small, .admin-found small { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.admin-find { display: flex; align-items: end; gap: 8px; margin-bottom: 8px; }
+.admin-find > .float { flex: 1; }
+.admin-found label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 4px;
+  border-top: 1px solid var(--line);
+  cursor: pointer;
+}
+.admin-found label > span { flex: 1; }
+.admin-found input { width: 20px; height: 20px; accent-color: var(--accent); }
+.admin-found em { color: var(--muted); font-size: 12px; font-style: normal; }
+
+/* ---------- recipes ---------- */
+
+.admin-recipe-edit h2 { margin: 8px 0 4px; font-size: 18px; }
+.admin-recipe-edit .rx-form { max-width: 720px; }
+
+/* ---------- settings and system ---------- */
+
+.admin-settings { display: grid; gap: 16px; max-width: 760px; }
+.admin-card {
+  display: grid;
+  gap: 10px;
+  padding: 18px;
+  border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow: var(--sh-1);
+}
+.admin-card h2 { margin: 0; font-size: 16px; }
+.admin-state {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: var(--r-sm, 10px);
+  background: var(--warn-soft);
+  color: var(--warn);
+  font-size: 14px;
+  font-weight: 700;
+}
+.admin-state[data-on] { background: var(--good-soft); color: var(--good); }
+.admin-choice { display: grid; gap: 6px; }
+.admin-choice label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm, 10px);
+  cursor: pointer;
+}
+.admin-choice label:has(input:checked) { border-color: var(--accent); }
+.admin-choice input { accent-color: var(--accent); }
+.admin-choice span { display: grid; gap: 2px; }
+.admin-choice small { color: var(--muted); font-size: 12px; }
+.admin-actions { display: flex; flex-wrap: wrap; justify-content: end; gap: 8px; }
+.admin-facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 6px 16px;
+  margin: 0;
+  font-size: 14px;
+}
+.admin-facts dt { color: var(--muted); }
+.admin-facts dd { margin: 0; overflow-wrap: anywhere; }
+.admin-notes { margin: 0; font-size: 14px; line-height: 1.9; }
+.admin-system { display: grid; gap: 16px; max-width: 900px; }
+.admin-system .admin-stat strong { font-size: 20px; }
+.admin-system .admin-stat small { font-size: 13px; font-weight: 600; }
+
 @media (max-width: 640px) {
   .admin-table th, .admin-table td { padding: 8px; }
   .admin-catalog .admin-table th:nth-child(4),
@@ -167,6 +259,10 @@ body:has(main.admin-frame) {
   .admin-prices .admin-table th:nth-child(2),
   .admin-prices .admin-table td:nth-child(2),
   .admin-users .admin-table th:nth-child(3),
-  .admin-users .admin-table td:nth-child(3) { display: none; }
+  .admin-users .admin-table td:nth-child(3),
+  .admin-recipes .admin-table th:nth-child(3),
+  .admin-recipes .admin-table td:nth-child(3) { display: none; }
+  .admin-facts { grid-template-columns: 1fr; gap: 2px; }
+  .admin-facts dd { margin-bottom: 8px; }
   .admin-price input { width: 96px; }
 }

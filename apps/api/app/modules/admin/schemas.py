@@ -1,3 +1,4 @@
+from datetime import datetime
 from decimal import Decimal
 from typing import Literal
 
@@ -107,3 +108,47 @@ class AdminUsersOut(BaseModel):
 
 class AdminUserPatchIn(BaseModel):
     is_admin: bool
+
+
+class AdminAssistantOut(BaseModel):
+    """The assistant's connection. The key is never returned, only its last characters."""
+
+    mode: Literal["rules", "llm"]
+    source: Literal["panel", "env", "none"]
+    base_url: str | None
+    model: str | None
+    key_set: bool
+    key_hint: str | None
+
+
+class AdminAssistantIn(BaseModel):
+    mode: Literal["rules", "llm", "env"]
+    base_url: str | None = Field(default=None, max_length=300)
+    model: str | None = Field(default=None, max_length=120)
+    # None keeps the saved key; an empty string removes it.
+    api_key: str | None = Field(default=None, max_length=500)
+
+
+class AdminAssistantTestOut(BaseModel):
+    ok: bool
+    message: str
+    reply: str | None = None
+    elapsed_ms: int
+
+
+class AdminSystemOut(BaseModel):
+    version: str
+    environment: str
+    repository: str
+    database: str
+    postgres: str | None
+    migration: str | None
+    db_bytes: int
+    connections: int
+    uptime_sec: int
+    server_time: datetime
+    sms_configured: bool
+    sms_template_id: int | None
+    sms_day: int
+    phone_users: int
+    assistant_mode: Literal["rules", "llm"]

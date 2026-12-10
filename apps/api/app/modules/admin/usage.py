@@ -42,6 +42,28 @@ class PostgresUsageReport:
             row = conn.execute(query).fetchone()
         return {key: int(row[key] or 0) for key in _KEYS}
 
+    def system(self) -> dict[str, object]:
+        query = """
+            SELECT
+                pg_database_size(current_database()) AS db_bytes,
+                (SELECT version_num FROM alembic_version LIMIT 1) AS migration,
+                (SELECT count(*) FROM pg_stat_activity WHERE datname = current_database()) AS connections,
+                (SELECT count(*) FROM identity.phone_codes WHERE sent_at >= now() - interval '1 day') AS sms_day,
+                (SELECT count(*) FROM identity.users WHERE phone IS NOT NULL) AS phone_users,
+                current_setting('server_version') AS postgres
+        """
+        with self._connect() as conn:
+            row = conn.execute(query).fetchone()
+        return {
+            "database": "ok",
+            "db_bytes": int(row["db_bytes"] or 0),
+            "migration": row["migration"],
+            "connections": int(row["connections"] or 0),
+            "sms_day": int(row["sms_day"] or 0),
+            "phone_users": int(row["phone_users"] or 0),
+            "postgres": row["postgres"],
+        }
+
     def _connect(self) -> AbstractContextManager[psycopg.Connection]:
         return connect(self._database_url)
 
@@ -51,3 +73,6 @@ class MemoryUsageReport:
 
     def usage(self) -> dict[str, int]:
         return dict.fromkeys(_KEYS, 0)
+
+    def system(self) -> dict[str, object]:
+        return {"database": "memory", "db_bytes": 0, "migration": None, "connections": 0, "sms_day": 0, "phone_users": 0, "postgres": None}

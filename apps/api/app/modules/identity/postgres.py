@@ -78,15 +78,16 @@ class PostgresAccountDirectory:
 
     # ---- admin panel ----------------------------------------------------------
 
-    def search(self, text: str, limit: int, offset: int) -> tuple[list[Account], int]:
+    def search(self, text: str, limit: int, offset: int, admins_only: bool = False) -> tuple[list[Account], int]:
         """Accounts whose name, email or phone contains text, newest first, and the match count."""
         where = """
-            WHERE %(text)s = ''
+            WHERE (%(text)s = ''
                OR display_name ILIKE %(like)s
                OR email ILIKE %(like)s
-               OR phone LIKE %(like)s
+               OR phone LIKE %(like)s)
+              AND (NOT %(admins)s OR is_admin)
         """
-        params = {"text": text, "like": f"%{text}%", "limit": limit, "offset": offset}
+        params = {"text": text, "like": f"%{text}%", "admins": admins_only, "limit": limit, "offset": offset}
         with self._connect() as conn:
             total = conn.execute(f"SELECT count(*) AS n FROM identity.users {where}", params).fetchone()["n"]
             rows = conn.execute(

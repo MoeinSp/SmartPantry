@@ -3,18 +3,24 @@
 - ``OpenAiChatModel``: any OpenAI-compatible chat endpoint with tool calling.
 - ``RuleChatModel``: no network. Understands the common requests from keywords,
   so the assistant still works (and tests run) without an LLM.
+- ``SwitchableChatModel``: asks for the connection on every turn (the admin
+  panel can change it while the app runs) and falls back to the rules.
 """
 
 import json
+import logging
 import re
 import urllib.request
 import uuid
 from collections.abc import Callable
+from dataclasses import dataclass
 from typing import Any
 
 from app.modules.assistant.contracts import ModelReply, ToolCall, ToolSpec
 
 Post = Callable[[str, dict, dict[str, str], float], dict]
+
+logger = logging.getLogger(__name__)
 
 _PERSIAN_DIGITS = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789")
 _WORD_NUMBERS = {
@@ -49,18 +55,16 @@ class OpenAiChatModel:
     def reply(self, messages: list[dict[str, Any]], tools: list[ToolSpec]) -> ModelReply:
         if not self.available or self._url is None:
             raise RuntimeError("assistant model is not configured")
-        body = {
-            "model": self._model,
-            "temperature": 0.3,
-            "messages": messages,
-            "tools": [
+        body: dict[str, Any] = {"model": self._model, "temperature": 0.3, "messages": messages}
+        if tools:
+            # Some endpoints refuse an empty tools list, so it is only sent with tools in it.
+            body["tools"] = [
                 {
                     "type": "function",
                     "function": {"name": spec.name, "description": spec.description, "parameters": spec.parameters},
                 }
                 for spec in tools
-            ],
-        }
+            ]
         raw = self._post(self._url, body, {"Authorization": f"Bearer {self._key}"}, self._timeout)
         try:
             message = raw["choices"][0]["message"]
@@ -86,6 +90,48 @@ def guest_count(text: str) -> int | None:
         if re.search(rf"{word}\s*(?:نفر|نفره|مهمان)", normal):
             return value
     return None
+
+
+@dataclass(frozen=True)
+class LlmConfig:
+    base_url: str
+    api_key: str
+    model: str
+
+
+class SwitchableChatModel:
+    """The LLM while one is configured, else the rules. A failing LLM turn is
+    answered by the rules too, so the assistant never goes silent."""
+
+    available = True
+
+    def __init__(self, config: Callable[[], LlmConfig | None], post: Post = _post_json, timeout: float = 45) -> None:
+        self._config = config
+        self._rules = RuleChatModel()
+        self._post = post
+        self._timeout = timeout
+
+    @property
+    def name(self) -> str:
+        return "llm" if self._current() is not None else "rules"
+
+    def reply(self, messages: list[dict[str, Any]], tools: list[ToolSpec]) -> ModelReply:
+        config = self._current()
+        if config is None:
+            return self._rules.reply(messages, tools)
+        model = OpenAiChatModel(config.base_url, config.api_key, config.model, self._timeout, self._post)
+        try:
+            return model.reply(messages, tools)
+        except Exception:  # noqa: BLE001 - an outage falls back to the offline rules
+            logger.warning("assistant model failed; answering with the rules", exc_info=True)
+            return self._rules.reply(messages, tools)
+
+    def _current(self) -> LlmConfig | None:
+        try:
+            return self._config()
+        except Exception:  # noqa: BLE001 - unreadable settings mean no LLM
+            logger.warning("could not read the assistant settings", exc_info=True)
+            return None
 
 
 class RuleChatModel:
