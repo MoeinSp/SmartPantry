@@ -1,9 +1,11 @@
+# Production stack. Secrets live in .env next to this file (never in git):
+#   POSTGRES_PASSWORD, AUTH_SECRET (32+ chars), SMS_IR_API_KEY, SMS_IR_TEMPLATE_ID
 services:
   postgres:
     image: postgres:16
     environment:
       POSTGRES_USER: smartpantry
-      POSTGRES_PASSWORD: smartpantry
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
       POSTGRES_DB: smartpantry
     volumes:
       - pgdata:/var/lib/postgresql/data
@@ -15,8 +17,10 @@ services:
     build: .
     environment:
       REPOSITORY: postgres
-      DATABASE_URL: postgresql://smartpantry:smartpantry@postgres:5432/smartpantry
-      AUTH_SECRET: sp-test1-9f3c1e7a4b28d650c1e8a4f7
+      DATABASE_URL: postgresql://smartpantry:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@postgres:5432/smartpantry
+      AUTH_SECRET: ${AUTH_SECRET:?set AUTH_SECRET in .env}
+      SMS_IR_API_KEY: ${SMS_IR_API_KEY:-}
+      SMS_IR_TEMPLATE_ID: ${SMS_IR_TEMPLATE_ID:-}
     ports:
       - "127.0.0.1:8025:8000"
     volumes:
