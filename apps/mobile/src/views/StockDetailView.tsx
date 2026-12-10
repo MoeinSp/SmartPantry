@@ -10,6 +10,7 @@ import { useFilteredStocks } from '../lib/pantry'
 import { kindLabel, statusLabel, useBatches, useLocations, usePantryActions, type Batch, type Location } from '../lib/pantry'
 import { tap } from '../lib/native'
 import { tr } from '../lib/i18n'
+import { latinDigits } from '../lib/recipes'
 import type { View } from '../lib/types'
 
 type Sheet =
@@ -92,7 +93,7 @@ export function StockDetailView({ id }: { id: number; onOpen: (view: View) => vo
       setSheet(null)
     } catch (failure) {
       tap('warn')
-      setError(failure instanceof Error ? failure.message : tr('ثبت انجام نشد', "Couldn't save"))
+      setError(failure instanceof Error ? serverMessage(failure.message) : tr('ثبت انجام نشد', "Couldn't save"))
     }
   }
 
@@ -103,7 +104,7 @@ export function StockDetailView({ id }: { id: number; onOpen: (view: View) => vo
         () =>
           actions.restock.mutateAsync({
             ingredientId: id,
-            qty,
+            qty: latinDigits(qty),
             expiresOn: expires || undefined,
             locationId: target ? Number(target) : undefined,
           }),
@@ -111,7 +112,7 @@ export function StockDetailView({ id }: { id: number; onOpen: (view: View) => vo
       )
     } else if (sheet.kind === 'adjust') {
       void run(
-        () => actions.adjust.mutateAsync({ ingredientId: id, quantity: qty, minThreshold: threshold || undefined, note }),
+        () => actions.adjust.mutateAsync({ ingredientId: id, quantity: latinDigits(qty), minThreshold: latinDigits(threshold) || undefined, note }),
         tr('مقدار تنظیم شد', 'Quantity updated'),
       )
     } else if (sheet.kind === 'edit') {
@@ -124,11 +125,26 @@ export function StockDetailView({ id }: { id: number; onOpen: (view: View) => vo
         tr('تاریخ انقضا ذخیره شد', 'Expiry date saved'),
       )
     } else if (sheet.kind === 'move') {
+      const amount = Number(latinDigits(qty))
+      const held = Number(sheet.batch.quantity)
+      if (!Number.isFinite(amount) || amount <= 0) {
+        setError(tr('مقدار را به عدد و بیشتر از صفر وارد کن.', 'Enter a quantity above zero.'))
+        return
+      }
+      if (amount > held) {
+        setError(
+          tr(
+            `این بچ فقط ${toman(held)} ${unit} دارد؛ بیشتر از این نمی‌شود جابه‌جا کرد.`,
+            `This batch only holds ${toman(held)} ${unit}; you can't move more than that.`,
+          ),
+        )
+        return
+      }
       void run(
         () =>
           actions.updateBatch.mutateAsync({
             id: sheet.batch.batch_id,
-            patch: { location_id: Number(target), qty: qty === sheet.batch.quantity ? null : qty },
+            patch: { location_id: Number(target), qty: amount === held ? null : String(amount) },
           }),
         tr('جابه‌جا شد', 'Moved'),
       )
@@ -218,6 +234,14 @@ export function StockDetailView({ id }: { id: number; onOpen: (view: View) => vo
           {sheet?.kind === 'add' || sheet?.kind === 'adjust' || sheet?.kind === 'move' ? (
             <FloatField label={tr(`مقدار (${unit})`, `Quantity (${unit})`)} inputMode="decimal" value={qty} onChange={(e) => setQty(e.target.value)} required />
           ) : null}
+          {sheet?.kind === 'move' ? (
+            <p className="sub">
+              {tr(
+                `در این بچ ${toman(sheet.batch.quantity)} ${unit} هست؛ برای جابه‌جایی بخشی از آن، مقدار کمتری بنویس.`,
+                `This batch holds ${toman(sheet.batch.quantity)} ${unit}; enter less to move only part of it.`,
+              )}
+            </p>
+          ) : null}
           {sheet?.kind === 'adjust' ? (
             <FloatField label={tr('آستانهٔ کمبود', 'Low-stock threshold')} inputMode="decimal" value={threshold} onChange={(e) => setThreshold(e.target.value)} />
           ) : null}
@@ -251,4 +275,12 @@ export function StockDetailView({ id }: { id: number; onOpen: (view: View) => vo
       </BottomSheet>
     </>
   )
+}
+
+/** The API's English messages for this screen, in the reader's language. */
+function serverMessage(message: string): string {
+  if (message === 'cannot move more than the batch holds') return tr('بیشتر از مقدار این بچ نمی‌شود جابه‌جا کرد.', "You can't move more than this batch holds.")
+  if (message === 'quantity must be positive') return tr('مقدار را به عدد و بیشتر از صفر وارد کن.', 'Enter a quantity above zero.')
+  if (message === 'quantity cannot be negative') return tr('مقدار نمی‌تواند منفی باشد.', "Quantity can't be negative.")
+  return message
 }
