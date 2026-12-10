@@ -83,6 +83,43 @@ function GateField({
   )
 }
 
+const SMS_KEY = 'smartpantry.sms'
+
+function readSms(): boolean | null {
+  try {
+    const saved = localStorage.getItem(SMS_KEY)
+    return saved === 'true' ? true : saved === 'false' ? false : null
+  } catch {
+    return null
+  }
+}
+
+/** What this browser last heard about sign-in by SMS (null: never asked). */
+let smsKnown: boolean | null = readSms()
+let optionsAsk: Promise<boolean> | null = null
+
+/**
+ * Asks the server once whether it texts sign-in codes, and remembers the answer
+ * so the next visit draws the right form straight away. The public page calls
+ * it early so the answer is in before the visitor opens the form.
+ */
+export function signInOptions(): Promise<boolean> {
+  optionsAsk ??= fetch(api('/api/identity/options'))
+    .then((response) => (response.ok ? response.json() : { sms: false }))
+    .then((options: { sms?: boolean }) => Boolean(options.sms))
+    .catch(() => false)
+    .then((sms) => {
+      smsKnown = sms
+      try {
+        localStorage.setItem(SMS_KEY, String(sms))
+      } catch {
+        /* private mode: nothing to remember */
+      }
+      return sms
+    })
+  return optionsAsk
+}
+
 /** ورود/ثبت‌نام: کارت سفید با موج‌های رنگی بالا و پایین، فیلدهای کپسولی و دکمهٔ فلش. */
 export function GateView({
   onEnter,
@@ -93,8 +130,8 @@ export function GateView({
   onBack?: () => void
 }) {
   const [mode, setMode] = useState<Mode>('login')
-  const [method, setMethod] = useState<Method>('phone')
-  const [smsReady, setSmsReady] = useState<boolean | null>(null)
+  const [method, setMethod] = useState<Method>(() => (smsKnown ? 'phone' : 'password'))
+  const [smsReady, setSmsReady] = useState<boolean | null>(smsKnown)
   const [step, setStep] = useState<Step>('number')
   const [phone, setPhone] = useState('')
   const [code, setCode] = useState('')
@@ -122,20 +159,18 @@ export function GateView({
     return () => viewport.removeEventListener('resize', keepFocusedVisible)
   }, [])
 
-  // Does this server text codes? Until it answers, offer the phone; if it says
-  // no (or cannot be reached), fall back to email and password.
+  // Does this server text codes? Start on the last answer this browser saw
+  // (email and password the first time) and switch only if the server differs.
   useEffect(() => {
     let live = true
-    fetch(api('/api/identity/options'))
-      .then((response) => (response.ok ? response.json() : { sms: false }))
-      .then((options: { sms?: boolean }) => {
-        if (!live) return
-        setSmsReady(Boolean(options.sms))
-        if (!options.sms) setMethod('password')
-      })
-      .catch(() => {
-        if (live) setSmsReady(false)
-      })
+    const startedOn = smsKnown
+    void signInOptions().then((sms) => {
+      if (!live) return
+      setSmsReady(sms)
+      // The method tabs only show once SMS is known to work, so a visitor who
+      // started on email and password never chose it: move them to the phone.
+      setMethod((current) => (!sms ? 'password' : startedOn ? current : 'phone'))
+    })
     return () => {
       live = false
     }
@@ -323,7 +358,7 @@ export function GateView({
           </p>
         </header>
 
-        {smsReady !== false && login ? (
+        {smsReady && login ? (
           <div className="segment trio gate-method" role="tablist" aria-label={tr('روش ورود', 'How to sign in')}>
             <button type="button" role="tab" aria-selected={usingPhone} className={usingPhone ? 'chosen' : undefined} onClick={() => switchMethod('phone')}>
               {tr('شمارهٔ موبایل', 'Mobile number')}

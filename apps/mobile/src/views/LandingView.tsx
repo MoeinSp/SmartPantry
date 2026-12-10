@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { IconBag, IconBook, IconCalendar, IconChat, IconDownload, IconFridge, IconScan, IconUser, type Icon } from '../lib/icons'
 import { tr } from '../lib/i18n'
 import { localDigits } from '../lib/format'
+import { signInOptions } from './GateView'
 
 /**
  * The public page a visitor sees on the website before signing in: what
@@ -83,7 +84,9 @@ export function LandingView({ onStart }: { onStart: () => void }) {
   const [apk, setApk] = useState(FALLBACK_APK)
 
   // The newest Android build, from the same manifest the app updates from.
+  // Also ask now how sign-in works, so the form opens already settled.
   useEffect(() => {
+    void signInOptions()
     let live = true
     fetch('/app-release.json', { cache: 'no-store' })
       .then((response) => (response.ok ? response.json() : null))
