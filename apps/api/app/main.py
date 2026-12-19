@@ -19,7 +19,9 @@ from app.modules.planner import router as planner_router
 from app.modules.recipes import admin_router as recipes_admin_router
 from app.modules.recipes import router as recipes_router
 from app.modules.registry import MODULES
+from app.modules.shopping import admin_router as price_sync_router
 from app.modules.shopping import router as shopping_router
+from app.modules.shopping.price_sync import PriceScheduler
 from app.modules.vision import router as vision_router
 from app.modules.vision.providers import build_reader
 from app.shared.db import close_pools
@@ -46,8 +48,13 @@ _ROUTERS = {
 
 
 @asynccontextmanager
-async def _lifespan(_app: FastAPI):
+async def _lifespan(app: FastAPI):
+    scheduler = getattr(app.state, "price_scheduler", None)
+    if scheduler is not None:
+        scheduler.start()
     yield
+    if scheduler is not None:
+        scheduler.stop()
     # Pooled Postgres connections close with the app instead of being dropped.
     close_pools()
 
@@ -85,6 +92,10 @@ def create_app(repository: Literal["memory", "postgres"] | None = None) -> FastA
     app.state.activity = services.activity
     app.state.prefs = services.prefs
     app.state.admin = services.admin
+    app.state.price_sync = services.price_sync
+    # Only the real database gets the daily run; tests and demos run it by hand.
+    if kind == "postgres" and services.price_sync is not None:
+        app.state.price_scheduler = PriceScheduler(services.price_sync, settings.price_sync_hours)
     app.state.login_limiter = LoginLimiter(settings.login_max_failures, settings.login_window_seconds)
     app.state.sms_limiter = LoginLimiter(settings.sms_max_sends, settings.sms_window_seconds)
 
@@ -106,6 +117,7 @@ def create_app(repository: Literal["memory", "postgres"] | None = None) -> FastA
     for module in MODULES:
         app.include_router(_ROUTERS[module.name], prefix=f"/api/{module.name}", tags=[module.name])
     app.include_router(recipes_admin_router, prefix="/api/admin/recipes", tags=["admin"])
+    app.include_router(price_sync_router, prefix="/api/admin/price-sync", tags=["admin"])
 
     @app.get("/health")
     def health() -> JSONResponse:

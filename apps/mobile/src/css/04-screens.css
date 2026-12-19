@@ -1049,3 +1049,16 @@
   padding-block: 6px;
   font-size: calc(13px * var(--t));
 }
+
+/* Closing the account: smaller and quieter than signing out, so it is not hit by mistake. */
+.delete-account {
+  display: block;
+  margin: 18px auto 0;
+  padding: 8px 12px;
+  color: var(--muted);
+  font-size: calc(12.5px * var(--t));
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.delete-account:hover { color: var(--warn); }

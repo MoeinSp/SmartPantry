@@ -11,7 +11,7 @@ test('a new user can register and gets past the sign-in gate', async ({ page }) 
   await usePassword(page)
 
   // The link under the form switches to register.
-  await page.locator('.gate-switch:not(.gate-about) button').click()
+  await page.locator('.gate-switch:not(.gate-about):not(.gate-forgot) button').click()
   await page.locator('input[autocomplete="name"]').fill('تست')
   await page.locator('input[type="email"]').fill(email)
   await page.locator('input[autocomplete="new-password"]').fill('e2e-password-123')

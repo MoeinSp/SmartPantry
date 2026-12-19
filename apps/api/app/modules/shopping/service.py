@@ -8,6 +8,7 @@ from pydantic import BaseModel
 
 from app.modules.catalog.contracts import Ingredient, IngredientCatalog
 from app.modules.shopping.contracts import PantryPort, Received, RecipeSource, StoreDirectory
+from app.modules.shopping.nearby import NearbyShops, match_store
 from app.modules.shopping.lines import CENT, ListRow, Purchase, PurchaseItem, ShoppingLine, ShoppingList
 from app.modules.shopping.schemas import (
     BudgetIn,
@@ -76,6 +77,23 @@ class BasketOut(BaseModel):
     longitude: str | None = None
 
 
+class NearbyShopOut(BaseModel):
+    name: str
+    latitude: float
+    longitude: float
+    kind: str
+    # Straight line, then along the roads (null when routing was unavailable).
+    straight_m: int
+    road_m: int | None = None
+    minutes: int | None = None
+    # The known store this shop belongs to, and the open list's cost there.
+    store_id: int | None = None
+    store_name: str | None = None
+    basket_total: str | None = None
+    basket_priced: int = 0
+    basket_needed: int = 0
+
+
 class ShoppingService:
     def __init__(
         self,
@@ -85,6 +103,7 @@ class ShoppingService:
         recipes: RecipeSource | None = None,
         pantry: PantryPort | None = None,
         today: Callable[[], date] = date.today,
+        nearby: NearbyShops | None = None,
     ) -> None:
         self._stores = stores
         self._catalog = catalog
@@ -92,6 +111,7 @@ class ShoppingService:
         self._recipes = recipes
         self._pantry = pantry
         self._today = today
+        self._nearby = nearby
 
     # ---- stores and the flat list (unchanged API) ---------------------------
 
@@ -185,6 +205,48 @@ class ShoppingService:
             )
         ranked.sort(key=lambda item: (item[0], item[1]))
         return [item[2] for item in ranked[:limit]]
+
+    # ---- supermarkets around the user ---------------------------------------
+
+    def nearby(self, user_id: int, latitude: float, longitude: float, mode: str = "car") -> list[NearbyShopOut]:
+        if self._nearby is None:
+            raise BadRequestError("جستجوی فروشگاه‌های نزدیک در این نسخه نیست")
+        try:
+            shops = self._nearby.find(latitude, longitude, mode)
+        except ValueError as exc:
+            raise BadRequestError("موقعیت معتبر نیست") from exc
+        stores = self._stores.list_stores()
+        names = {store.store_id: store.name for store in stores}
+        needed: dict[int, Decimal] = defaultdict(Decimal)
+        for line in self._lines.list_open(user_id):
+            needed[line.ingredient_id] += line.qty_needed
+        out = []
+        for shop in shops:
+            store_id = match_store(shop.name, stores)
+            total, priced = None, 0
+            if store_id is not None and needed:
+                prices = {price.ingredient_id: price.unit_price for price in self._stores.prices_for(store_id) or []}
+                known = [ingredient for ingredient in needed if ingredient in prices]
+                priced = len(known)
+                if known:
+                    total = exact_number(sum((needed[i] * prices[i] for i in known), Decimal(0)))
+            out.append(
+                NearbyShopOut(
+                    name=shop.name,
+                    latitude=shop.latitude,
+                    longitude=shop.longitude,
+                    kind=shop.kind,
+                    straight_m=shop.straight_m,
+                    road_m=shop.road_m,
+                    minutes=shop.minutes,
+                    store_id=store_id,
+                    store_name=names.get(store_id) if store_id is not None else None,
+                    basket_total=total,
+                    basket_priced=priced,
+                    basket_needed=len(needed),
+                )
+            )
+        return out
 
     # ---- lists --------------------------------------------------------------
 

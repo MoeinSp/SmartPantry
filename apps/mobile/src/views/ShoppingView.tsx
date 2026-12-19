@@ -6,7 +6,7 @@
 import { useMemo, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { AnimatePresence, m, useReducedMotion } from 'motion/react'
-import { writeJson } from '../lib/api'
+import { readJson, writeJson } from '../lib/api'
 import {
   invalidateKitchen,
   useBudget,
@@ -18,7 +18,7 @@ import {
   useRecipes,
   useSpending,
 } from '../lib/queries'
-import { shareText, tap } from '../lib/native'
+import { isNative, shareText, tap } from '../lib/native'
 import { categoryLabel, money, toman, unitLabel } from '../lib/format'
 import {
   IconCheck,
@@ -597,7 +597,160 @@ function StoresSheet({ open, onClose, listId }: { open: boolean; onClose: () => 
           )
         })}
       </ul>
+      <NearbyShops listId={listId} />
     </BottomSheet>
+  )
+}
+
+type NearbyShop = {
+  name: string
+  latitude: number
+  longitude: number
+  straight_m: number
+  road_m: number | null
+  minutes: number | null
+  store_id: number | null
+  store_name: string | null
+  basket_total: string | null
+  basket_priced: number
+  basket_needed: number
+}
+
+type Spot = { lat: number; lon: number }
+
+function distanceLabel(meters: number): string {
+  return meters < 1000
+    ? tr(`${toman(String(Math.round(meters / 10) * 10))} متر`, `${Math.round(meters / 10) * 10} m`)
+    : tr(`${toman((meters / 1000).toFixed(1))} کیلومتر`, `${(meters / 1000).toFixed(1)} km`)
+}
+
+/** Opens directions in a maps app: any installed one on the phone, OpenStreetMap on the web. */
+function routeLink(from: Spot, shop: NearbyShop, mode: 'car' | 'foot'): string {
+  if (isNative) return `geo:${shop.latitude},${shop.longitude}?q=${shop.latitude},${shop.longitude}(${encodeURIComponent(shop.name)})`
+  const engine = mode === 'foot' ? 'fossgis_osrm_foot' : 'fossgis_osrm_car'
+  return `https://www.openstreetmap.org/directions?engine=${engine}&route=${from.lat}%2C${from.lon}%3B${shop.latitude}%2C${shop.longitude}`
+}
+
+function locate(): Promise<Spot> {
+  return new Promise((resolve, reject) => {
+    if (!('geolocation' in navigator)) {
+      reject(new Error(tr('این دستگاه موقعیت را نمی‌دهد.', 'This device cannot share its location.')))
+      return
+    }
+    navigator.geolocation.getCurrentPosition(
+      (position) => resolve({ lat: position.coords.latitude, lon: position.coords.longitude }),
+      (error) =>
+        reject(
+          new Error(
+            error.code === error.PERMISSION_DENIED
+              ? tr('اجازهٔ موقعیت داده نشد. از تنظیمات گوشی یا مرورگر اجازه بده.', 'Location permission was denied. Allow it in the phone or browser settings.')
+              : tr('موقعیت پیدا نشد. GPS را روشن کن و دوباره بزن.', 'Could not find your location. Turn on GPS and try again.'),
+          ),
+        ),
+      { enableHighAccuracy: false, timeout: 15000, maximumAge: 5 * 60 * 1000 },
+    )
+  })
+}
+
+function NearbyShops({ listId }: { listId: number }) {
+  const [mode, setMode] = useState<'car' | 'foot'>('car')
+  const [spot, setSpot] = useState<Spot | null>(null)
+  const [shops, setShops] = useState<NearbyShop[] | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  async function find(nextMode = mode) {
+    setBusy(true)
+    setError('')
+    try {
+      const here = spot ?? (await locate())
+      setSpot(here)
+      const query = `lat=${here.lat.toFixed(5)}&lon=${here.lon.toFixed(5)}&mode=${nextMode}`
+      setShops(await readJson<NearbyShop[]>(`/api/shopping/nearby?${query}`))
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : tr('فروشگاه‌های نزدیک خوانده نشد.', 'Could not load nearby shops.'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <section className="sh-nearby" aria-label={tr('فروشگاه‌های نزدیک من', 'Shops near me')} data-list={listId}>
+      <div className="sh-nearby-head">
+        <strong>{tr('فروشگاه‌های نزدیک من', 'Shops near me')}</strong>
+        <span className="sh-nearby-modes" role="group" aria-label={tr('نحوهٔ رفتن', 'Travel mode')}>
+          {(['car', 'foot'] as const).map((value) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={mode === value}
+              onClick={() => {
+                setMode(value)
+                if (shops) void find(value)
+              }}
+            >
+              {value === 'car' ? tr('ماشین', 'Car') : tr('پیاده', 'Walk')}
+            </button>
+          ))}
+        </span>
+      </div>
+      {shops === null ? (
+        <>
+          <p className="sub">
+            {tr(
+              'سوپرمارکت‌های تا ۳ کیلومتری، با فاصله و زمان رسیدن از راه‌ها. موقعیتت فقط برای همین جستجو فرستاده می‌شود و ذخیره نمی‌شود.',
+              'Supermarkets within 3 km, with road distance and time. Your location is sent only for this search and is not stored.',
+            )}
+          </p>
+          <button type="button" className="btn btn-ink btn-block" disabled={busy} onClick={() => void find()}>
+            <IconPin size={15} /> {busy ? tr('در حال پیدا کردن…', 'Finding…') : tr('پیدا کردن با موقعیت من', 'Find with my location')}
+          </button>
+        </>
+      ) : null}
+      {error ? <p className="sh-nearby-error" role="alert">{error}</p> : null}
+      {shops !== null && shops.length === 0 ? (
+        <p className="sub">{tr('در ۳ کیلومتری سوپرمارکتی روی نقشه ثبت نشده.', 'No supermarket is on the map within 3 km.')}</p>
+      ) : null}
+      {shops && shops.length > 0 ? (
+        <ul className="sh-stores sh-nearby-list">
+          {shops.map((shop) => (
+            <li key={`${shop.name}-${shop.latitude}`}>
+              <span className="sh-store-name">
+                <strong>{shop.name}</strong>
+                <small>
+                  {shop.road_m != null
+                    ? `${distanceLabel(shop.road_m)} · ${tr(`${toman(String(shop.minutes ?? 1))} دقیقه`, `${shop.minutes ?? 1} min`)} ${mode === 'car' ? tr('با ماشین', 'by car') : tr('پیاده', 'on foot')}`
+                    : tr(`${distanceLabel(shop.straight_m)} مستقیم`, `${distanceLabel(shop.straight_m)} straight`)}
+                  {shop.basket_total
+                    ? tr(
+                        ` · لیست: ${toman(shop.basket_total)}${shop.basket_priced < shop.basket_needed ? ` (${toman(String(shop.basket_priced))} از ${toman(String(shop.basket_needed))} قلم)` : ''}`,
+                        ` · list: ${toman(shop.basket_total)}${shop.basket_priced < shop.basket_needed ? ` (${shop.basket_priced} of ${shop.basket_needed} items)` : ''}`,
+                      )
+                    : ''}
+                </small>
+              </span>
+              {spot ? (
+                <a
+                  className="sh-route"
+                  href={routeLink(spot, shop, mode)}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label={tr(`مسیریابی تا ${shop.name}`, `Directions to ${shop.name}`)}
+                >
+                  <IconPin size={13} /> {tr('مسیر', 'Route')}
+                </a>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {shops ? (
+        <p className="sh-nearby-credit">
+          {tr('داده‌های نقشه از', 'Map data ©')}{' '}
+          <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>
+        </p>
+      ) : null}
+    </section>
   )
 }
 

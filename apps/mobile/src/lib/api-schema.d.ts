@@ -73,6 +73,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/price-sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Price Sync Status */
+        get: operations["price_sync_status_api_admin_price_sync_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/price-sync/feeds/{store_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set Price Feed */
+        put: operations["set_price_feed_api_admin_price_sync_feeds__store_id__put"];
+        post?: never;
+        /** Delete Price Feed */
+        delete: operations["delete_price_feed_api_admin_price_sync_feeds__store_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/price-sync/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Run Price Sync */
+        post: operations["run_price_sync_api_admin_price_sync_run_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/recipes": {
         parameters: {
             query?: never;
@@ -728,6 +780,26 @@ export interface paths {
         patch: operations["rename_api_identity_me_patch"];
         trace?: never;
     };
+    "/api/identity/me/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Delete Account
+         * @description Close the signed-in account for good, with its stock, recipes and purchases.
+         */
+        post: operations["delete_account_api_identity_me_delete_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/identity/options": {
         parameters: {
             query?: never;
@@ -759,6 +831,26 @@ export interface paths {
         put?: never;
         /** Change Password */
         post: operations["change_password_api_identity_password_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/identity/password/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reset Password
+         * @description Forgotten password: the code from POST /phone/code, and a new password.
+         */
+        post: operations["reset_password_api_identity_password_reset_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1707,6 +1799,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/shopping/nearby": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Nearby
+         * @description Supermarkets within about 3 km, nearest first by road, with this list's cost at known stores.
+         */
+        get: operations["nearby_api_shopping_nearby_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/shopping/prices/{ingredient_id}/history": {
         parameters: {
             query?: never;
@@ -2513,6 +2625,13 @@ export interface components {
             /** Weekday */
             weekday: number;
         };
+        /** DeleteAccountIn */
+        DeleteAccountIn: {
+            /** Confirm */
+            confirm?: string | null;
+            /** Password */
+            password?: string | null;
+        };
         /** DiscardIn */
         DiscardIn: {
             /** Note */
@@ -2983,6 +3102,39 @@ export interface components {
         MyHouseholdOut: {
             household: components["schemas"]["HouseholdOut"] | null;
         };
+        /** NearbyShopOut */
+        NearbyShopOut: {
+            /**
+             * Basket Needed
+             * @default 0
+             */
+            basket_needed: number;
+            /**
+             * Basket Priced
+             * @default 0
+             */
+            basket_priced: number;
+            /** Basket Total */
+            basket_total?: string | null;
+            /** Kind */
+            kind: string;
+            /** Latitude */
+            latitude: number;
+            /** Longitude */
+            longitude: number;
+            /** Minutes */
+            minutes?: number | null;
+            /** Name */
+            name: string;
+            /** Road M */
+            road_m?: number | null;
+            /** Store Id */
+            store_id?: number | null;
+            /** Store Name */
+            store_name?: string | null;
+            /** Straight M */
+            straight_m: number;
+        };
         /** NutritionOut */
         NutritionOut: {
             /** Calories */
@@ -3096,6 +3248,33 @@ export interface components {
             /** Version */
             version: number;
         };
+        /** PriceFeedIn */
+        PriceFeedIn: {
+            /**
+             * Enabled
+             * @default true
+             */
+            enabled: boolean;
+            /** Url */
+            url: string;
+        };
+        /** PriceFeedOut */
+        PriceFeedOut: {
+            /** Enabled */
+            enabled: boolean;
+            /** Last Count */
+            last_count: number;
+            /** Last Run At */
+            last_run_at: string | null;
+            /** Last Status */
+            last_status: string | null;
+            /** Store Id */
+            store_id: number;
+            /** Store Name */
+            store_name: string;
+            /** Url */
+            url: string;
+        };
         /** PriceHistoryOut */
         PriceHistoryOut: {
             /** Average */
@@ -3126,6 +3305,52 @@ export interface components {
             store_name: string | null;
             /** Unit Price */
             unit_price: string;
+        };
+        /** PriceRunOut */
+        PriceRunOut: {
+            /** From Feeds */
+            from_feeds: number;
+            /** From Purchases */
+            from_purchases: number;
+            /** Note */
+            note: string | null;
+            /**
+             * Ran At
+             * Format: date-time
+             */
+            ran_at: string;
+            /** Trigger */
+            trigger: string;
+        };
+        /** PriceRunResultOut */
+        PriceRunResultOut: {
+            /** From Feeds */
+            from_feeds: number;
+            /** From Purchases */
+            from_purchases: number;
+            /** Notes */
+            notes: string[];
+            /** Ran */
+            ran: boolean;
+        };
+        /** PriceSyncOut */
+        PriceSyncOut: {
+            /** Feeds */
+            feeds: components["schemas"]["PriceFeedOut"][];
+            /** From Admin */
+            from_admin: number;
+            /** From Feeds */
+            from_feeds: number;
+            /** From Purchases */
+            from_purchases: number;
+            /** Prices */
+            prices: number;
+            /** Runs */
+            runs: components["schemas"]["PriceRunOut"][];
+            /** Stale */
+            stale: number;
+            /** Stale Days */
+            stale_days: number;
         };
         /** ProfileIn */
         ProfileIn: {
@@ -3428,6 +3653,15 @@ export interface components {
             email: string;
             /** Password */
             password: string;
+        };
+        /** ResetIn */
+        ResetIn: {
+            /** Code */
+            code: string;
+            /** New Password */
+            new_password: string;
+            /** Phone */
+            phone: string;
         };
         /** RestockIn */
         RestockIn: {
@@ -3947,6 +4181,138 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminOverviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    price_sync_status_api_admin_price_sync_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PriceSyncOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_price_feed_api_admin_price_sync_feeds__store_id__put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                store_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PriceFeedIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PriceSyncOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_price_feed_api_admin_price_sync_feeds__store_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                store_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PriceSyncOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    run_price_sync_api_admin_price_sync_run_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PriceRunResultOut"];
                 };
             };
             /** @description Validation Error */
@@ -5741,6 +6107,43 @@ export interface operations {
             };
         };
     };
+    delete_account_api_identity_me_delete_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeleteAccountIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     auth_options_api_identity_options_get: {
         parameters: {
             query?: never;
@@ -5785,6 +6188,39 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reset_password_api_identity_password_reset_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResetIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionOut"];
                 };
             };
             /** @description Validation Error */
@@ -8077,6 +8513,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ListOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    nearby_api_shopping_nearby_get: {
+        parameters: {
+            query: {
+                lat: number;
+                lon: number;
+                mode?: string;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NearbyShopOut"][];
                 };
             };
             /** @description Validation Error */

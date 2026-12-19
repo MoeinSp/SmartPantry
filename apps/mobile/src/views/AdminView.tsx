@@ -14,6 +14,7 @@ import {
   useAdminUsers,
   useAssistantSettings,
   useOverview,
+  usePriceSync,
   useRelease,
   useSharedRecipe,
   useSharedRecipes,
@@ -280,6 +281,7 @@ function PricesPanel() {
 
   return (
     <div className="admin-prices">
+      <PriceSyncCard storeId={storeId} storeName={store?.name ?? ''} />
       <div className="admin-toolbar">
         <Select
           label={tr('فروشگاه', 'Store')}
@@ -438,6 +440,122 @@ function PricesPanel() {
         </p>
       </Dialog>
     </div>
+  )
+}
+
+/** A server timestamp (UTC) as the day it was on this device, for shamsi(). */
+function localDay(iso: string): string {
+  const at = new Date(iso)
+  const two = (n: number) => String(n).padStart(2, '0')
+  return `${at.getFullYear()}-${two(at.getMonth() + 1)}-${two(at.getDate())}`
+}
+
+/** Self-updating prices: what came from where, the daily run, and this store's price-list link. */
+function PriceSyncCard({ storeId, storeName }: { storeId: number | null; storeName: string }) {
+  const toast = useToast()
+  const actions = useAdminActions()
+  const query = usePriceSync()
+  const status = query.data
+  const feed = status?.feeds.find((row) => row.store_id === storeId)
+  const [url, setUrl] = useState<string | null>(null)
+  const shownUrl = url ?? feed?.url ?? ''
+  const last = status?.runs[0]
+
+  async function run() {
+    try {
+      const result = await actions.runPriceSync.mutateAsync()
+      toast.show({
+        tone: result.ran ? 'good' : 'info',
+        message: result.ran
+          ? tr(
+              `به‌روز شد: ${toman(String(result.from_purchases))} قیمت از خریدها، ${toman(String(result.from_feeds))} از لینک‌ها`,
+              `Updated: ${result.from_purchases} from purchases, ${result.from_feeds} from links`,
+            )
+          : result.notes[0] ?? tr('اجرا نشد', 'Did not run'),
+      })
+    } catch (error) {
+      toast.show({ message: failure(error), tone: 'warn' })
+    }
+  }
+
+  async function saveFeed(event: FormEvent) {
+    event.preventDefault()
+    if (storeId === null) return
+    try {
+      if (shownUrl.trim() === '') {
+        if (feed) await actions.deletePriceFeed.mutateAsync(storeId)
+      } else {
+        await actions.setPriceFeed.mutateAsync({ storeId, url: shownUrl.trim(), enabled: true })
+      }
+      setUrl(null)
+      toast.show({ message: tr('لینک قیمت ذخیره شد', 'Price link saved'), tone: 'good' })
+    } catch (error) {
+      toast.show({ message: failure(error), tone: 'warn' })
+    }
+  }
+
+  return (
+    <section className="admin-card admin-sync">
+      <h2>{tr('به‌روزرسانی خودکار قیمت‌ها', 'Automatic price updates')}</h2>
+      {status ? (
+        <>
+          <p className="admin-state" data-on={status.stale === 0 || undefined}>
+            {status.stale === 0
+              ? tr('همهٔ قیمت‌ها تازه‌اند', 'Every price is fresh')
+              : tr(
+                  `${toman(String(status.stale))} قیمت بیش از ${toman(String(status.stale_days))} روز است عوض نشده`,
+                  `${status.stale} prices unchanged for over ${status.stale_days} days`,
+                )}
+          </p>
+          <dl className="admin-facts">
+            <dt>{tr('از خرید کاربرها', 'From shoppers’ purchases')}</dt>
+            <dd>{toman(String(status.from_purchases))}</dd>
+            <dt>{tr('از لینک فهرست قیمت', 'From price-list links')}</dt>
+            <dd>{toman(String(status.from_feeds))}</dd>
+            <dt>{tr('دستی (پنل)', 'By hand (panel)')}</dt>
+            <dd>{toman(String(status.from_admin))}</dd>
+            <dt>{tr('آخرین اجرا', 'Last run')}</dt>
+            <dd>{last ? shamsi(localDay(last.ran_at)) : tr('هنوز نه', 'Not yet')}</dd>
+          </dl>
+          {last?.note ? <p className="admin-notes">{last.note}</p> : null}
+          <Button tone="ink" onClick={() => void run()} disabled={actions.runPriceSync.isPending}>
+            {actions.runPriceSync.isPending ? tr('در حال به‌روزرسانی…', 'Updating…') : tr('همین حالا به‌روز کن', 'Update now')}
+          </Button>
+          {storeId !== null ? (
+            <form className="admin-sync-feed" onSubmit={(event) => void saveFeed(event)}>
+              <FloatField
+                label={tr(`لینک فهرست قیمت ${storeName}`, `${storeName} price-list link`)}
+                value={shownUrl}
+                dir="ltr"
+                inputMode="url"
+                onChange={(event) => setUrl(event.target.value)}
+              />
+              <Button tone="ghost" type="submit" disabled={actions.setPriceFeed.isPending || actions.deletePriceFeed.isPending}>
+                {tr('ذخیرهٔ لینک', 'Save link')}
+              </Button>
+              {feed?.last_status ? (
+                <small className="admin-sync-last">
+                  {feed.last_run_at ? shamsi(localDay(feed.last_run_at)) + ' · ' : ''}
+                  {feed.last_status.startsWith('ok')
+                    ? tr(`${toman(String(feed.last_count))} قیمت خوانده شد`, `${feed.last_count} prices read`) + feed.last_status.slice(2)
+                    : feed.last_status}
+                </small>
+              ) : null}
+            </form>
+          ) : null}
+          <p className="admin-hint">
+            {tr(
+              'هر ۲۴ ساعت خودکار اجرا می‌شود. قیمت هر فروشگاه از میانهٔ قیمتی که کاربرها در ۴۵ روز اخیر هنگام ثبت خرید وارد کرده‌اند به‌روز می‌شود (یک رسید عجیب قیمت را جابه‌جا نمی‌کند). اگر فروشگاه یا تأمین‌کننده‌ای فهرست قیمت CSV با همان قالب «دریافت CSV» منتشر می‌کند، لینکش را اینجا بگذار تا هر روز خوانده شود.',
+              'Runs by itself every 24 hours. Each store price follows the median of what shoppers entered when recording purchases there in the last 45 days (one odd receipt cannot move it). If a store or supplier publishes a CSV price list in the same format as “Download CSV”, put its link here and it is read every day.',
+            )}
+          </p>
+        </>
+      ) : query.isError ? (
+        <Status>{tr('وضعیت قیمت‌ها خوانده نشد', "Couldn't read the price status")}</Status>
+      ) : (
+        <p className="admin-wait">{tr('در حال بارگذاری…', 'Loading…')}</p>
+      )}
+    </section>
   )
 }
 
@@ -1268,8 +1386,8 @@ function ReleaseCard() {
           {release.notes ? <p className="admin-notes">{release.notes}</p> : null}
           <p className="admin-hint">
             {tr(
-              'برنامه‌های نصب‌شده با همین فایل (app-release.json) از نسخهٔ تازه باخبر می‌شوند. انتشار نسخهٔ جدید هنوز با ساختن APK روی کامپیوتر و بارگذاری روی سرور انجام می‌شود.',
-              'Installed apps learn about new versions from this file (app-release.json). Publishing still means building the APK and uploading it to the server.',
+              'نسخه‌های ۱.۵.۱ و قدیمی‌تر از همین فایل (app-release.json) از نسخهٔ تازه باخبر می‌شوند. از ۱.۶.۰ برنامه خودش به‌روزرسانی نمی‌کند و نسخهٔ تازه را از مایکت می‌گیرد.',
+              'Versions 1.5.1 and older learn about new versions from this file (app-release.json). From 1.6.0 the app no longer updates itself; new versions come from Myket.',
             )}
           </p>
         </>

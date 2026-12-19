@@ -54,6 +54,8 @@ from app.shared.config import APP_VERSION
 from app.planner_ports import PlannerRecipes, PlannerShopping
 from app.seed.checks import validate_seed
 from app.shopping_ports import PantryReceiver, RecipeBookSource
+from app.modules.shopping.nearby import NearbyShops
+from app.modules.shopping.price_sync import MemoryPriceSync, PostgresPriceSync, PriceSync
 
 
 @dataclass(frozen=True)
@@ -71,6 +73,7 @@ class Services:
     activity: ActivityFeed
     prefs: PrefsService
     admin: AdminService
+    price_sync: PriceSync | None = None
 
     def __iter__(self):
         # The first seven unpack as before, for callers that predate the planner.
@@ -83,6 +86,8 @@ def build_services(
     reader=None,
     chat_model=None,
     sms_sender=None,
+    nearby: NearbyShops | None = None,
+    price_fetch=None,
 ) -> Services:
     validate_seed()
     photo_dir = media_dir or Path(__file__).resolve().parents[1] / "data" / "photos"
@@ -104,6 +109,7 @@ def build_services(
         meals = MemoryMealPlan()
         households = MemoryHouseholdStore()
         prefs_store = MemoryPrefsStore()
+        price_store = MemoryPriceSync(store_repo, lines)
     elif kind == "postgres":
         catalog_repo = PostgresIngredientCatalog(database_url)
         recipe_repo = PostgresRecipeBook(database_url)
@@ -122,6 +128,7 @@ def build_services(
         meals = PostgresMealPlan(database_url)
         households = PostgresHouseholdStore(database_url)
         prefs_store = PostgresPrefsStore(database_url)
+        price_store = PostgresPriceSync(database_url)
     else:
         raise ValueError(f"unknown repository {kind}")
     catalog = CatalogService(catalog_repo, photos)
@@ -132,6 +139,12 @@ def build_services(
         lines,
         recipes=RecipeBookSource(recipe_repo),
         pantry=PantryReceiver(pantry),
+        nearby=NearbyShops() if nearby is None else nearby,
+    )
+    price_sync = PriceSync(
+        price_store,
+        lambda: {row.ingredient_id: row.unit for row in catalog_repo.list_ingredients()},
+        fetch=price_fetch,
     )
     recipes = RecipeService(recipe_repo, catalog_repo, ledger, photos, ShoppingLowStockSink(lines))
     media = MediaService(photos)
@@ -146,7 +159,7 @@ def build_services(
     household = HouseholdService(households, _display_names(accounts))
     return Services(
         catalog, recipes, shopping, pantry, media, vision, accounts, planner, assistant, household,
-        ActivityFeed(), PrefsService(prefs_store), admin,
+        ActivityFeed(), PrefsService(prefs_store), admin, price_sync,
     )
 
 

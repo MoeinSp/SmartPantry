@@ -1,7 +1,10 @@
 from collections.abc import Callable
 from typing import TypeVar
 
+from datetime import datetime
+
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
+from pydantic import BaseModel, Field
 
 from app.modules.shopping.schemas import (
     BudgetIn,
@@ -22,11 +25,12 @@ from app.modules.shopping.schemas import (
     SharedListOut,
     SpendingMonth,
 )
-from app.modules.shopping.service import BasketOut, LineOut, ShoppingService, StoreOut, StorePriceOut
+from app.modules.shopping.service import BasketOut, LineOut, NearbyShopOut, ShoppingService, StoreOut, StorePriceOut
+from app.modules.shopping.price_sync import STALE_DAYS, PriceSync
 from app.shared.errors import BadRequestError, ConflictError, NotFoundError
 from app.shared.module_routes import attach_boundary
 from app.shared.pagination import PageParams
-from app.shared.users import current_user, household_reader, household_writer
+from app.shared.users import admin_user, current_user, household_reader, household_writer
 
 router = APIRouter()
 attach_boundary(router, "shopping")
@@ -80,6 +84,18 @@ def lowest_baskets(
     user_id: int = Depends(household_reader),
 ) -> list[BasketOut]:
     return _run(lambda: _service(request).lowest_baskets(user_id, list_id=list_id))
+
+
+@router.get("/nearby", response_model=list[NearbyShopOut])
+def nearby(
+    request: Request,
+    lat: float = Query(ge=-90, le=90),
+    lon: float = Query(ge=-180, le=180),
+    mode: str = Query(default="car", pattern="^(car|foot)$"),
+    user_id: int = Depends(household_reader),
+) -> list[NearbyShopOut]:
+    """Supermarkets within about 3 km, nearest first by road, with this list's cost at known stores."""
+    return _run(lambda: _service(request).nearby(user_id, lat, lon, mode))
 
 
 @router.post("/lines/{ingredient_id}/bought", response_model=list[LineOut])
@@ -206,3 +222,95 @@ def spending(
     user_id: int = Depends(household_reader),
 ) -> list[SpendingMonth]:
     return _run(lambda: _service(request).spending(user_id, months))
+
+
+# ---- keeping prices current, for the admin panel (/api/admin/price-sync) ---------
+
+admin_router = APIRouter()
+
+
+class PriceFeedIn(BaseModel):
+    url: str = Field(min_length=8, max_length=500, pattern=r"^https?://")
+    enabled: bool = True
+
+
+class PriceFeedOut(BaseModel):
+    store_id: int
+    store_name: str
+    url: str
+    enabled: bool
+    last_run_at: datetime | None
+    last_status: str | None
+    last_count: int
+
+
+class PriceRunOut(BaseModel):
+    ran_at: datetime
+    trigger: str
+    from_purchases: int
+    from_feeds: int
+    note: str | None
+
+
+class PriceSyncOut(BaseModel):
+    prices: int
+    stale: int
+    stale_days: int
+    from_admin: int
+    from_purchases: int
+    from_feeds: int
+    feeds: list[PriceFeedOut]
+    runs: list[PriceRunOut]
+
+
+class PriceRunResultOut(BaseModel):
+    ran: bool
+    from_purchases: int
+    from_feeds: int
+    notes: list[str]
+
+
+def _sync(request: Request) -> PriceSync:
+    return request.app.state.price_sync
+
+
+def _sync_status(request: Request) -> PriceSyncOut:
+    sync = _sync(request)
+    store = sync._store
+    total, stale, sources = store.freshness()
+    names = {row.store_id: row.name for row in _service(request).list_stores()}
+    return PriceSyncOut(
+        prices=total,
+        stale=stale,
+        stale_days=STALE_DAYS,
+        from_admin=sources["admin"],
+        from_purchases=sources["purchases"],
+        from_feeds=sources["feed"],
+        feeds=[PriceFeedOut(store_name=names.get(feed.store_id, str(feed.store_id)), **feed.__dict__) for feed in store.feeds()],
+        runs=[PriceRunOut(**run.__dict__) for run in store.runs(10)],
+    )
+
+
+@admin_router.get("", response_model=PriceSyncOut)
+def price_sync_status(request: Request, _: int = Depends(admin_user)) -> PriceSyncOut:
+    return _sync_status(request)
+
+
+@admin_router.post("/run", response_model=PriceRunResultOut)
+def run_price_sync(request: Request, _: int = Depends(admin_user)) -> PriceRunResultOut:
+    result = _sync(request).run("admin")
+    return PriceRunResultOut(ran=result.ran, from_purchases=result.from_purchases, from_feeds=result.from_feeds, notes=list(result.notes))
+
+
+@admin_router.put("/feeds/{store_id}", response_model=PriceSyncOut)
+def set_price_feed(store_id: int, body: PriceFeedIn, request: Request, _: int = Depends(admin_user)) -> PriceSyncOut:
+    if store_id not in {row.store_id for row in _service(request).list_stores()}:
+        raise HTTPException(status_code=404, detail="فروشگاه پیدا نشد")
+    _sync(request)._store.set_feed(store_id, body.url.strip(), body.enabled)
+    return _sync_status(request)
+
+
+@admin_router.delete("/feeds/{store_id}", response_model=PriceSyncOut)
+def delete_price_feed(store_id: int, request: Request, _: int = Depends(admin_user)) -> PriceSyncOut:
+    _sync(request)._store.delete_feed(store_id)
+    return _sync_status(request)

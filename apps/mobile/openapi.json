@@ -1920,6 +1920,34 @@
         "title": "DayOut",
         "type": "object"
       },
+      "DeleteAccountIn": {
+        "properties": {
+          "confirm": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confirm"
+          },
+          "password": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Password"
+          }
+        },
+        "title": "DeleteAccountIn",
+        "type": "object"
+      },
       "DiscardIn": {
         "properties": {
           "note": {
@@ -3243,6 +3271,104 @@
         "title": "MyHouseholdOut",
         "type": "object"
       },
+      "NearbyShopOut": {
+        "properties": {
+          "basket_needed": {
+            "default": 0,
+            "title": "Basket Needed",
+            "type": "integer"
+          },
+          "basket_priced": {
+            "default": 0,
+            "title": "Basket Priced",
+            "type": "integer"
+          },
+          "basket_total": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Basket Total"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "latitude": {
+            "title": "Latitude",
+            "type": "number"
+          },
+          "longitude": {
+            "title": "Longitude",
+            "type": "number"
+          },
+          "minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minutes"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "road_m": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Road M"
+          },
+          "store_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Store Id"
+          },
+          "store_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Store Name"
+          },
+          "straight_m": {
+            "title": "Straight M",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "latitude",
+          "longitude",
+          "kind",
+          "straight_m"
+        ],
+        "title": "NearbyShopOut",
+        "type": "object"
+      },
       "NutritionOut": {
         "properties": {
           "calories": {
@@ -3534,6 +3660,85 @@
         "title": "PrefsOut",
         "type": "object"
       },
+      "PriceFeedIn": {
+        "properties": {
+          "enabled": {
+            "default": true,
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "url": {
+            "maxLength": 500,
+            "minLength": 8,
+            "pattern": "^https?://",
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "title": "PriceFeedIn",
+        "type": "object"
+      },
+      "PriceFeedOut": {
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "last_count": {
+            "title": "Last Count",
+            "type": "integer"
+          },
+          "last_run_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Run At"
+          },
+          "last_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Status"
+          },
+          "store_id": {
+            "title": "Store Id",
+            "type": "integer"
+          },
+          "store_name": {
+            "title": "Store Name",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "store_id",
+          "store_name",
+          "url",
+          "enabled",
+          "last_run_at",
+          "last_status",
+          "last_count"
+        ],
+        "title": "PriceFeedOut",
+        "type": "object"
+      },
       "PriceHistoryOut": {
         "properties": {
           "average": {
@@ -3638,6 +3843,132 @@
           "store_name"
         ],
         "title": "PricePoint",
+        "type": "object"
+      },
+      "PriceRunOut": {
+        "properties": {
+          "from_feeds": {
+            "title": "From Feeds",
+            "type": "integer"
+          },
+          "from_purchases": {
+            "title": "From Purchases",
+            "type": "integer"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "ran_at": {
+            "format": "date-time",
+            "title": "Ran At",
+            "type": "string"
+          },
+          "trigger": {
+            "title": "Trigger",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ran_at",
+          "trigger",
+          "from_purchases",
+          "from_feeds",
+          "note"
+        ],
+        "title": "PriceRunOut",
+        "type": "object"
+      },
+      "PriceRunResultOut": {
+        "properties": {
+          "from_feeds": {
+            "title": "From Feeds",
+            "type": "integer"
+          },
+          "from_purchases": {
+            "title": "From Purchases",
+            "type": "integer"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "ran": {
+            "title": "Ran",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ran",
+          "from_purchases",
+          "from_feeds",
+          "notes"
+        ],
+        "title": "PriceRunResultOut",
+        "type": "object"
+      },
+      "PriceSyncOut": {
+        "properties": {
+          "feeds": {
+            "items": {
+              "$ref": "#/components/schemas/PriceFeedOut"
+            },
+            "title": "Feeds",
+            "type": "array"
+          },
+          "from_admin": {
+            "title": "From Admin",
+            "type": "integer"
+          },
+          "from_feeds": {
+            "title": "From Feeds",
+            "type": "integer"
+          },
+          "from_purchases": {
+            "title": "From Purchases",
+            "type": "integer"
+          },
+          "prices": {
+            "title": "Prices",
+            "type": "integer"
+          },
+          "runs": {
+            "items": {
+              "$ref": "#/components/schemas/PriceRunOut"
+            },
+            "title": "Runs",
+            "type": "array"
+          },
+          "stale": {
+            "title": "Stale",
+            "type": "integer"
+          },
+          "stale_days": {
+            "title": "Stale Days",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prices",
+          "stale",
+          "stale_days",
+          "from_admin",
+          "from_purchases",
+          "from_feeds",
+          "feeds",
+          "runs"
+        ],
+        "title": "PriceSyncOut",
         "type": "object"
       },
       "ProfileIn": {
@@ -4399,6 +4730,29 @@
           "display_name"
         ],
         "title": "RegisterIn",
+        "type": "object"
+      },
+      "ResetIn": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "new_password": {
+            "title": "New Password",
+            "type": "string"
+          },
+          "phone": {
+            "title": "Phone",
+            "type": "string"
+          }
+        },
+        "required": [
+          "phone",
+          "code",
+          "new_password"
+        ],
+        "title": "ResetIn",
         "type": "object"
       },
       "RestockIn": {
@@ -5631,6 +5985,228 @@
           }
         },
         "summary": "Overview",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/admin/price-sync": {
+      "get": {
+        "operationId": "price_sync_status_api_admin_price_sync_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PriceSyncOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Price Sync Status",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/admin/price-sync/feeds/{store_id}": {
+      "delete": {
+        "operationId": "delete_price_feed_api_admin_price_sync_feeds__store_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "store_id",
+            "required": true,
+            "schema": {
+              "title": "Store Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PriceSyncOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Price Feed",
+        "tags": [
+          "admin"
+        ]
+      },
+      "put": {
+        "operationId": "set_price_feed_api_admin_price_sync_feeds__store_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "store_id",
+            "required": true,
+            "schema": {
+              "title": "Store Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PriceFeedIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PriceSyncOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Price Feed",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/admin/price-sync/run": {
+      "post": {
+        "operationId": "run_price_sync_api_admin_price_sync_run_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PriceRunResultOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Run Price Sync",
         "tags": [
           "admin"
         ]
@@ -8767,6 +9343,68 @@
         ]
       }
     },
+    "/api/identity/me/delete": {
+      "post": {
+        "description": "Close the signed-in account for good, with its stock, recipes and purchases.",
+        "operationId": "delete_account_api_identity_me_delete_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteAccountIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Delete Account Api Identity Me Delete Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Account",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
     "/api/identity/options": {
       "get": {
         "description": "Which ways of signing in this server offers.",
@@ -8845,6 +9483,48 @@
           }
         },
         "summary": "Change Password",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/api/identity/password/reset": {
+      "post": {
+        "description": "Forgotten password: the code from POST /phone/code, and a new password.",
+        "operationId": "reset_password_api_identity_password_reset_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResetIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Reset Password",
         "tags": [
           "identity"
         ]
@@ -13278,6 +13958,93 @@
           }
         },
         "summary": "Share",
+        "tags": [
+          "shopping"
+        ]
+      }
+    },
+    "/api/shopping/nearby": {
+      "get": {
+        "description": "Supermarkets within about 3 km, nearest first by road, with this list's cost at known stores.",
+        "operationId": "nearby_api_shopping_nearby_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "lat",
+            "required": true,
+            "schema": {
+              "maximum": 90,
+              "minimum": -90,
+              "title": "Lat",
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "lon",
+            "required": true,
+            "schema": {
+              "maximum": 180,
+              "minimum": -180,
+              "title": "Lon",
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "mode",
+            "required": false,
+            "schema": {
+              "default": "car",
+              "pattern": "^(car|foot)$",
+              "title": "Mode",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/NearbyShopOut"
+                  },
+                  "title": "Response Nearby Api Shopping Nearby Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Nearby",
         "tags": [
           "shopping"
         ]

@@ -258,7 +258,9 @@ class PantryService:
         for row in self._ledger.list_transactions(user_id):
             if row.at is None:
                 continue
-            bucket = buckets.get(row.at.date())
+            # Stored in UTC; bucket by the same local calendar as `today`.
+            at = row.at.astimezone() if row.at.tzinfo is not None else row.at
+            bucket = buckets.get(at.date())
             if bucket is None:
                 continue
             if row.reason == "WASTE":

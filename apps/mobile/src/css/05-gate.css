@@ -327,3 +327,14 @@
   .gate-wave, .gate-pill, .gate-go { transition: none; }
 }
 .gate-showcase { display: none; }
+
+/* Forgotten password: a quiet link under the sign-in button, and the sheet's resend link. */
+.gate-switch.gate-forgot { margin-top: 14px; }
+.gate-resend {
+  justify-self: start;
+  padding: 4px 0;
+  color: var(--accent);
+  font-size: calc(13px * var(--t));
+  font-weight: 700;
+}
+.gate-resend:disabled { color: var(--muted); }

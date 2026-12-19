@@ -15,6 +15,9 @@ _EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 WRONG_EMAIL = "ایمیل یا رمز نادرست است"
 WRONG_PHONE = "شماره یا رمز نادرست است"
 WRONG_SIGN_IN = (WRONG_EMAIL, WRONG_PHONE)
+# Not a sign-in failure: the app must not treat it as an ended session.
+WRONG_PASSWORD = "رمز درست نیست"
+DELETE_WORD = "حذف"
 
 
 class NameRequiredError(Exception):
@@ -155,6 +158,40 @@ class IdentityService:
         # A new password ends every other session's ability to refresh.
         if self._refresh is not None:
             self._refresh.revoke_user(user_id)
+
+    # ---- forgotten password and closing the account ----
+
+    def reset_password(self, phone: str, code: str, new_password: str) -> SessionOut:
+        """A texted code proves the number; the account gets a new password and is signed in."""
+        codes = self._codes()
+        secret = _password(new_password)
+        number = codes.check(phone, code)
+        account = self._accounts.by_phone(number)
+        if account is None:
+            raise BadRequestError("حسابی با این شماره نیست؛ با همین شماره ثبت‌نام کن")
+        self._accounts.update_password(account.user_id, hash_password(secret))
+        codes.spend(number)
+        # Whoever knew the old password loses their sessions.
+        if self._refresh is not None:
+            self._refresh.revoke_user(account.user_id)
+        return self._session(self._accounts.by_id(account.user_id) or account)
+
+    def delete_account(self, user_id: int, password: str | None, confirm: str | None) -> None:
+        """The user closes their own account, with everything it owns.
+
+        An account with a password confirms with it; one made by SMS code (no
+        password) types the word «حذف»."""
+        account = self._accounts.by_id(user_id)
+        if account is None:
+            raise BadRequestError("وارد حساب شو")
+        if account.has_password:
+            if not password or not verify_password(password, account.password_hash):
+                raise BadRequestError(WRONG_PASSWORD)
+        elif (confirm or "").strip() != DELETE_WORD:
+            raise BadRequestError(f"برای تأیید، کلمهٔ «{DELETE_WORD}» را بنویس")
+        if self._refresh is not None:
+            self._refresh.revoke_user(user_id)
+        self._accounts.delete(user_id)
 
 
 def _email(value: str) -> str:

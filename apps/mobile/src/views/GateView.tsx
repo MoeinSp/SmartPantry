@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { api, errorText } from '../lib/api'
 import { IconArrowLeft, IconEye, IconEyeOff, IconKey, IconLock, IconMail, IconPhone, IconUser } from '../lib/icons'
-import { Status } from '../components/ui'
+import { Button, Status } from '../components/ui'
+import { BottomSheet } from '../components/overlays'
 import { tr } from '../lib/i18n'
 import { localDigits } from '../lib/format'
 
@@ -143,6 +144,7 @@ export function GateView({
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [touched, setTouched] = useState({ email: false, secret: false, name: false })
+  const [forgot, setForgot] = useState(false)
   const sheet = useRef<HTMLFormElement>(null)
 
   // Keep the focused field visible while the on-screen keyboard opens or closes.
@@ -606,6 +608,14 @@ export function GateView({
           </button>
         </div>
 
+        {!usingPhone && login ? (
+          <p className="gate-switch gate-forgot">
+            <button type="button" onClick={() => setForgot(true)}>
+              {tr('رمزت را فراموش کردی؟', 'Forgot your password?')}
+            </button>
+          </p>
+        ) : null}
+
         {usingPhone ? null : (
         <p className="gate-switch">
           {login ? tr('حساب نداری؟ ', 'No account? ') : tr('قبلاً حساب ساخته‌ای؟ ', 'Already have an account? ')}
@@ -623,6 +633,180 @@ export function GateView({
           </p>
         ) : null}
       </form>
+      <ForgotPassword
+        open={forgot}
+        smsReady={smsReady}
+        initialPhone={normalizePhone(identifier) ?? ''}
+        onClose={() => setForgot(false)}
+        onEnter={(token, name, refresh) => {
+          setForgot(false)
+          onEnter(token, name, false, refresh)
+        }}
+      />
     </div>
+  )
+}
+
+/** A new password through a texted code: number, then code and the new password. */
+function ForgotPassword({
+  open,
+  smsReady,
+  initialPhone,
+  onClose,
+  onEnter,
+}: {
+  open: boolean
+  smsReady: boolean | null
+  initialPhone: string
+  onClose: () => void
+  onEnter: (token: string, name: string, refresh: string | null) => void
+}) {
+  const [phone, setPhone] = useState(initialPhone)
+  const [sent, setSent] = useState(false)
+  const [code, setCode] = useState('')
+  const [secret, setSecret] = useState('')
+  const [wait, setWait] = useState(0)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [wasOpen, setWasOpen] = useState(false)
+  if (open !== wasOpen) {
+    setWasOpen(open)
+    if (open) {
+      setPhone(initialPhone)
+      setSent(false)
+      setCode('')
+      setSecret('')
+      setError('')
+    }
+  }
+
+  useEffect(() => {
+    if (wait <= 0) return
+    const timer = window.setTimeout(() => setWait((left) => left - 1), 1000)
+    return () => window.clearTimeout(timer)
+  }, [wait])
+
+  const number = normalizePhone(phone)
+
+  async function sendCode() {
+    if (!number) {
+      setError(tr('شمارهٔ موبایل حسابت را کامل بنویس؛ مثل ۰۹۱۲۱۲۳۴۵۶۷', 'Enter your account’s full mobile number, e.g. 09121234567'))
+      return
+    }
+    const { response, payload } = await post('/api/identity/phone/code', { phone: number })
+    if (response.status === 429) {
+      const after = Number(response.headers.get('Retry-After') ?? 0)
+      if (!sent && after > 0 && after <= 60) {
+        setSent(true)
+        setWait(after)
+        return
+      }
+      throw new Error(errorText(payload, tr('درخواست کد زیاد بود؛ کمی بعد دوباره امتحان کن.', 'Too many code requests. Try again in a little while.')))
+    }
+    if (!response.ok) throw new Error(errorText(payload, tr('ارسال پیامک انجام نشد.', 'Could not send the text.')))
+    setSent(true)
+    setWait(Number(payload.resend_after ?? 60))
+  }
+
+  async function reset() {
+    const clean = LATIN_DIGITS(code.trim())
+    if (!/^\d{5}$/.test(clean)) {
+      setError(tr('کد ۵ رقمی پیامک را بنویس.', 'Type the 5-digit code from the text.'))
+      return
+    }
+    if (secret.length < 8) {
+      setError(tr('رمز تازه دست‌کم ۸ نویسه باشد.', 'The new password needs at least 8 characters.'))
+      return
+    }
+    const { response, payload } = await post('/api/identity/password/reset', { phone: number, code: clean, new_password: secret })
+    if (!response.ok || !payload.access_token || !payload.display_name) {
+      throw new Error(errorText(payload, tr('عوض کردن رمز انجام نشد.', 'Could not change the password.')))
+    }
+    onEnter(payload.access_token, payload.display_name, payload.refresh_token ?? null)
+  }
+
+  async function submit(event: FormEvent) {
+    event.preventDefault()
+    if (busy) return
+    setError('')
+    setBusy(true)
+    try {
+      if (sent) await reset()
+      else await sendCode()
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : tr('انجام نشد', 'Failed'))
+    }
+    setBusy(false)
+  }
+
+  return (
+    <BottomSheet open={open} onClose={onClose} title={tr('بازیابی رمز', 'Reset your password')}>
+      {smsReady === false ? (
+        <div className="sheet-form">
+          <p className="quiet">
+            {tr(
+              'بازیابی رمز با کد پیامکی انجام می‌شود که فعلاً روی این سرور فعال نیست. اگر رمزت یادت نیست، از صفحهٔ پشتیبانی پروژه پیام بده.',
+              'Password reset works by text message, which is not switched on for this server yet. Message the project’s support page if you cannot remember your password.',
+            )}
+          </p>
+          <a className="btn btn-accent btn-block" href="https://github.com/MoeinSp/SmartPantry/issues" target="_blank" rel="noreferrer">
+            {tr('صفحهٔ پشتیبانی', 'Support page')}
+          </a>
+          <Button tone="ghost" block onClick={onClose}>
+            {tr('بستن', 'Close')}
+          </Button>
+        </div>
+      ) : (
+        <form className="sheet-form gate-reset" onSubmit={(event) => void submit(event)}>
+          <p className="quiet">
+            {sent
+              ? tr('کدی که پیامک شد و رمز تازه را بنویس؛ بعد مستقیم وارد حسابت می‌شوی.', 'Type the texted code and your new password; you will be signed straight in.')
+              : tr('شمارهٔ موبایلی که به حسابت وصل است را بنویس تا کد برایت پیامک شود. حساب‌هایی که فقط ایمیل دارند هنوز از این راه بازیابی نمی‌شوند.', 'Enter the mobile number on your account and we will text you a code. Email-only accounts cannot be reset this way yet.')}
+          </p>
+          <label className="field">
+            <span>{tr('شمارهٔ موبایل', 'Mobile number')}</span>
+            <input
+              value={phone}
+              onChange={(event) => setPhone(event.target.value)}
+              inputMode="tel"
+              autoComplete="tel"
+              dir="ltr"
+              disabled={sent}
+              placeholder="09121234567"
+            />
+          </label>
+          {sent ? (
+            <>
+              <label className="field">
+                <span>{tr('کد پیامک', 'Texted code')}</span>
+                <input value={code} onChange={(event) => setCode(event.target.value)} inputMode="numeric" autoComplete="one-time-code" dir="ltr" maxLength={5} />
+              </label>
+              <label className="field">
+                <span>{tr('رمز تازه (دست‌کم ۸ نویسه)', 'New password (8+ characters)')}</span>
+                <input value={secret} onChange={(event) => setSecret(event.target.value)} type="password" autoComplete="new-password" dir="ltr" />
+              </label>
+              <button
+                type="button"
+                className="gate-resend"
+                disabled={wait > 0 || busy}
+                onClick={() => {
+                  setError('')
+                  setBusy(true)
+                  sendCode()
+                    .catch((caught: unknown) => setError(caught instanceof Error ? caught.message : tr('انجام نشد', 'Failed')))
+                    .finally(() => setBusy(false))
+                }}
+              >
+                {wait > 0 ? tr(`ارسال دوباره تا ${localDigits(String(wait))} ثانیه`, `Resend in ${wait}s`) : tr('ارسال دوبارهٔ کد', 'Send the code again')}
+              </button>
+            </>
+          ) : null}
+          {error ? <Status>{error}</Status> : null}
+          <Button type="submit" tone="accent" block disabled={busy}>
+            {busy ? tr('در حال بررسی…', 'Checking…') : sent ? tr('ذخیرهٔ رمز تازه و ورود', 'Save and sign in') : tr('فرستادن کد', 'Send code')}
+          </Button>
+        </form>
+      )}
+    </BottomSheet>
   )
 }

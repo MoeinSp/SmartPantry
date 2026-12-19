@@ -129,6 +129,7 @@ export const adminKeys = {
   assistant: ['admin', 'assistant'] as const,
   system: ['admin', 'system'] as const,
   release: ['admin', 'release'] as const,
+  priceSync: ['admin', 'price-sync'] as const,
 }
 
 export const useOverview = () =>
@@ -175,6 +176,32 @@ export const useAssistantSettings = () =>
 export const useSystemInfo = () =>
   useQuery({ queryKey: adminKeys.system, queryFn: () => readJson<SystemInfo>('/api/admin/system'), refetchInterval: 30_000 })
 
+export type PriceFeed = {
+  store_id: number
+  store_name: string
+  url: string
+  enabled: boolean
+  last_run_at: string | null
+  last_status: string | null
+  last_count: number
+}
+
+export type PriceSyncStatus = {
+  prices: number
+  stale: number
+  stale_days: number
+  from_admin: number
+  from_purchases: number
+  from_feeds: number
+  feeds: PriceFeed[]
+  runs: { ran_at: string; trigger: string; from_purchases: number; from_feeds: number; note: string | null }[]
+}
+
+export type PriceRunResult = { ran: boolean; from_purchases: number; from_feeds: number; notes: string[] }
+
+export const usePriceSync = () =>
+  useQuery({ queryKey: adminKeys.priceSync, queryFn: () => readJson<PriceSyncStatus>('/api/admin/price-sync') })
+
 /** The release manifest the app checks for updates; on the web it is next to the page. */
 export const useRelease = () =>
   useQuery({
@@ -212,6 +239,19 @@ export function useAdminActions() {
     }),
     deleteStore: useMutation({
       mutationFn: (id: number) => writeJson<unknown>(`/api/admin/stores/${id}`, {}, 'DELETE'),
+      onSuccess,
+    }),
+    runPriceSync: useMutation({
+      mutationFn: () => writeJson<PriceRunResult>('/api/admin/price-sync/run', {}),
+      onSuccess,
+    }),
+    setPriceFeed: useMutation({
+      mutationFn: ({ storeId, url, enabled }: { storeId: number; url: string; enabled: boolean }) =>
+        writeJson<PriceSyncStatus>(`/api/admin/price-sync/feeds/${storeId}`, { url, enabled }, 'PUT'),
+      onSuccess,
+    }),
+    deletePriceFeed: useMutation({
+      mutationFn: (storeId: number) => writeJson<PriceSyncStatus>(`/api/admin/price-sync/feeds/${storeId}`, {}, 'DELETE'),
       onSuccess,
     }),
     savePrices: useMutation({

@@ -2,12 +2,11 @@ import { memo, startTransition, Suspense, useCallback, useEffect, useLayoutEffec
 import { LazyMotion, MotionConfig } from 'motion/react'
 import { useLocation, useNavigate } from 'react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { checkForUpdate, installRelease, lookForUpdate, type Release } from './update'
 import { endSession, saveSession, TOKEN_KEY } from './lib/api'
 import { forgetPrefsSync, startPrefsSync, syncPrefs } from './lib/prefsSync'
 import { startLiveSync } from './lib/liveSync'
 import type { Tab, View } from './lib/types'
-import { IconBag, IconBook, IconChevronLeft, IconDownload, IconFridge, IconGear, IconHome, IconSearch, IconShield, type Icon } from './lib/icons'
+import { IconBag, IconBook, IconChevronLeft, IconFridge, IconGear, IconHome, IconSearch, IconShield, type Icon } from './lib/icons'
 import { loadPrefs, savePrefs, subscribePrefs, usePrefs, type MotionChoice } from './prefs'
 import { pathFromUrl, pathOf, stateOf, viewOf } from './lib/routes'
 import { fetchMe, keys, type Me } from './lib/queries'
@@ -16,9 +15,8 @@ import { clearOutbox, flush } from './lib/outbox'
 import { hideSplash, isNative, setupNative, tap } from './lib/native'
 import { GateView } from './views/GateView'
 import { HomeView } from './views/HomeView'
-import { Button, Status } from './components/ui'
 import { IconButton } from './components/controls'
-import { Dialog, ToastProvider } from './components/overlays'
+import { ToastProvider } from './components/overlays'
 import { NetworkBar } from './components/NetworkBar'
 import { SearchSheet } from './components/SearchSheet'
 import { PullToRefresh } from './components/PullToRefresh'
@@ -103,45 +101,6 @@ function useMotionChoice(): MotionChoice {
   const [choice, setChoice] = useState<MotionChoice>(() => loadPrefs().motion)
   useEffect(() => subscribePrefs(() => setChoice(loadPrefs().motion)), [])
   return choice
-}
-
-function UpdateOffer({
-  release,
-  busy,
-  error,
-  onInstall,
-  onLater,
-}: {
-  release: Release
-  busy: boolean
-  error: string
-  onInstall: () => void
-  onLater: () => void
-}) {
-  return (
-    <Dialog
-      open
-      onClose={busy ? () => {} : onLater}
-      title={tr('به‌روزرسانی آماده است', 'Update available')}
-      actions={
-        <>
-          <Button tone="plain" onClick={onLater} disabled={busy}>
-            {tr('فعلاً نه', 'Not now')}
-          </Button>
-          <Button tone="accent" onClick={onInstall} disabled={busy}>
-            <IconDownload size={16} />
-            {busy ? tr('در حال دریافت', 'Downloading') : tr('نصب', 'Install')}
-          </Button>
-        </>
-      }
-    >
-      <p className="brand">
-        {tr('نسخهٔ', 'Version')} {release.versionName}
-      </p>
-      <p>{release.notes}</p>
-      {error ? <Status>{error}</Status> : null}
-    </Dialog>
-  )
 }
 
 const tabItems: {
@@ -375,10 +334,6 @@ function Shell() {
     setWhoState(name)
     writeWho(name)
   })
-  const [release, setRelease] = useState<Release | null>(null)
-  const [updateDismissed, setUpdateDismissed] = useState(false)
-  const [installing, setInstalling] = useState(false)
-  const [installError, setInstallError] = useState('')
   const onboarded = usePrefs().onboarded
   const [searching, setSearching] = useState(false)
   const screen = useRef<HTMLDivElement>(null)
@@ -432,26 +387,6 @@ function Shell() {
     tap('light')
     setView(item.go)
   })
-
-  useEffect(() => {
-    // Check on launch and again whenever the app comes back to the foreground,
-    // so a release published while the app sat in the background still shows.
-    let active = true
-    const look = () => {
-      void lookForUpdate().then((found) => {
-        if (active && found) setRelease((current) => (current?.versionCode === found.versionCode ? current : found))
-      })
-    }
-    look()
-    const onVisible = () => {
-      if (document.visibilityState === 'visible') look()
-    }
-    document.addEventListener('visibilitychange', onVisible)
-    return () => {
-      active = false
-      document.removeEventListener('visibilitychange', onVisible)
-    }
-  }, [])
 
   // The drawer, then search, then history: the Android back button closes the top-most thing.
   useEffect(() => setupNative({ onBack, onUrl }), [onBack, onUrl])
@@ -563,40 +498,10 @@ function Shell() {
     void forget()
     setWho('')
     setView({ name: 'home' }, true)
-    setUpdateDismissed(false)
     setSession('out')
   })
   const openGallery = useStable(() => setView({ name: 'gallery' }))
   const openHousehold = useStable(() => setView({ name: 'household' }))
-  const askUpdate = useStable(async () => {
-    // Throws when the check fails, so Settings shows an error instead of "up to date".
-    const found = await checkForUpdate()
-    if (!found) return tr('همین نسخه آخر است.', 'You have the latest version.')
-    setInstallError('')
-    setRelease(found)
-    setUpdateDismissed(false)
-    return ''
-  })
-
-  const updateOffer =
-    release && !updateDismissed ? (
-      <UpdateOffer
-        release={release}
-        busy={installing}
-        error={installError}
-        onLater={() => setUpdateDismissed(true)}
-        onInstall={() => {
-          setInstallError('')
-          setInstalling(true)
-          installRelease(release.apkUrl)
-            .catch((err: unknown) => {
-              setInstallError(err instanceof Error && err.message ? err.message : tr('نصب انجام نشد', 'Install failed'))
-            })
-            .finally(() => setInstalling(false))
-        }}
-      />
-    ) : null
-
   if (session !== 'in' && !gateOpen) {
     return (
       <main className="gate-frame landing-frame">
@@ -608,7 +513,6 @@ function Shell() {
             }}
           />
         </Suspense>
-        {updateOffer}
       </main>
     )
   }
@@ -619,7 +523,6 @@ function Shell() {
         <div className="screen gate-screen">
           <GateView onEnter={enter} onBack={isNative ? undefined : () => setGateOpen(false)} />
         </div>
-        {updateOffer}
       </main>
     )
   }
@@ -715,14 +618,12 @@ function Shell() {
               onLogout={logout}
               onOpenGallery={openGallery}
               onOpenHousehold={openHousehold}
-              onAskUpdate={askUpdate}
             />
           </Suspense>
         ) : null}
       </SettingsDrawer>
 
       <SearchSheet open={searching} onClose={() => setSearching(false)} onOpen={setView} />
-      {updateOffer}
     </main>
   )
 }
@@ -733,7 +634,6 @@ const SettingsScreen = memo(function SettingsScreen(props: {
   onLogout: () => void
   onOpenGallery: () => void
   onOpenHousehold: () => void
-  onAskUpdate: () => Promise<string>
 }) {
   return (
     <>

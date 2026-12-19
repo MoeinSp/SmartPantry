@@ -266,3 +266,10 @@ body:has(main.admin-frame) {
   .admin-facts dd { margin-bottom: 8px; }
   .admin-price input { width: 96px; }
 }
+
+/* Automatic price updates, above the store's price table. */
+.admin-sync { margin-bottom: 14px; display: grid; gap: 10px; }
+.admin-sync > .btn { justify-self: start; }
+.admin-sync-feed { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.admin-sync-feed > .float { flex: 1 1 260px; min-width: 0; margin: 0; }
+.admin-sync-last { flex-basis: 100%; color: var(--muted); font-size: calc(11.5px * var(--t)); }

@@ -7,6 +7,55 @@
 - Admin panel at `/admin` (web), for accounts with `identity.users.is_admin` (migration 0012; nobody is an admin by default). Dashboard of sign-ups and usage; stores and their prices, edited per kilo / litre / piece, with CSV download and upload; the shared ingredient catalog; and users (search, make admin, delete with everything they own). New `admin` module, `/api/admin/*`; an admin cannot remove their own admin access or delete their own account. `/api/identity/me` now says `is_admin`, and Settings shows a link to the panel for admins.
 - Admin panel, phase two: the shared recipe book («کاتالوگ غذا»: add, edit, delete dishes every user sees, `/api/admin/recipes`); an admins list with «افزودن مدیر» (find an account by mobile in any form or by email, tick to make admin; `GET /api/admin/users?admins=true`); assistant settings (rules, an OpenAI-compatible model with a connection test, or the server env; stored in `admin.settings`, migration 0013; the key is never sent back); SMS status and the Android release file; and a system page (version, database size and migration, connections, uptime). The assistant now reads its model connection on every turn and falls back to the rules if the model fails. Admins get a shield button on the top bar.
 
+## 1.6.0 (versionCode 12)
+
+### For the store build (Myket / Bazaar)
+- The app no longer updates itself: the update check, the update dialog, the
+  update channel setting and the native `UpdateInstaller` plugin are gone, and
+  so is the `REQUEST_INSTALL_PACKAGES` permission. New versions come from the
+  store. A small `AppInfo` plugin still reports the installed version.
+  Apps up to 1.5.1 keep reading `app-release.json` as before.
+
+### Accounts
+- Forgot password: «رمزت را فراموش کردی؟» on the sign-in form sends a code to
+  the account's mobile and sets a new password
+  (`POST /api/identity/password/reset`); every other signed-in device is
+  signed out. Without SMS on the server it explains how to get help.
+- Delete account: «تنظیمات ← حذف حساب» deletes the account and everything it
+  owns after the password (or typing «حذف» for accounts with no password)
+  (`POST /api/identity/me/delete`). The privacy page says so.
+
+### Prices that keep themselves current
+- Once a day (`PRICE_SYNC_HOURS`, default 24; 0 turns it off) and on demand
+  from the admin panel, each store price follows the median of what shoppers
+  paid there in the last 45 days; with fewer than three receipts a price more
+  than three times off is ignored. A store can also have a price-list link
+  (CSV in the panel's download format), fetched every run. Each price
+  remembers its source; the panel shows how many came from where, how many
+  are older than 30 days, the last runs and each link's last result.
+  Migration 0014 (`shopping.store_prices.source`, `shopping.price_feeds`,
+  `shopping.price_runs`); `/api/admin/price-sync`. One run at a time across
+  workers (Postgres advisory lock).
+
+### Shops near me
+- «فروشگاه‌های نزدیک من» in Compare stores: supermarkets within 3 km from
+  OpenStreetMap, nearest by road with distance and minutes by car or on foot
+  (OSRM), a Route button that opens a maps app on the phone (`geo:`) or
+  OpenStreetMap directions on the web, and the open list's cost at shops that
+  belong to a known store chain. `GET /api/shopping/nearby`. The map search
+  only sees the position rounded to about 1 km (cached 12 hours) and nothing
+  is stored. Android asks for approximate location only.
+
+### Operations
+- Nightly database backup: `apps/api/ops/backup.sh` (pg_dump, checked with
+  `pg_restore --list`, 14 days kept, one log line per run) and
+  `ops/install-backup.sh` for the cron entry; see `apps/api/ops/README.md`.
+  Not installed on the server yet.
+
+### Fixes
+- The pantry's daily usage chart counted today's use under yesterday between
+  midnight and 03:30 Iran time (UTC timestamps against a local date).
+
 ## 1.5.1 (versionCode 11)
 
 ### Web

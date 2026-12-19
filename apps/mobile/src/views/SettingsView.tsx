@@ -11,7 +11,6 @@ import {
   type AccentChoice,
   type AppStyle,
   type CalendarChoice,
-  type Channel,
   type ConsumeOrder,
   type Currency,
   type Density,
@@ -37,7 +36,6 @@ const dietOptions = (): { id: Diet; label: string }[] => [
   { id: 'halal', label: tr('حلال', 'Halal') },
 ]
 import {
-  IconDownload,
   IconGear,
   IconLeaf,
   IconLogout,
@@ -46,6 +44,7 @@ import {
   IconType,
 } from '../lib/icons'
 import { Choice, Swatches, Toggle, Status, Button, FloatField } from '../components/ui'
+import { Dialog } from '../components/overlays'
 
 const swatchDemo: Record<AccentChoice, string> = {
   pomegranate: 'linear-gradient(160deg, #e0664a, #8c2a16)',
@@ -60,14 +59,12 @@ export function SettingsView({
   onLogout,
   onOpenGallery,
   onOpenHousehold,
-  onAskUpdate,
 }: {
   who: string
   onRename: (name: string) => void
   onLogout: () => void
   onOpenGallery: () => void
   onOpenHousehold?: () => void
-  onAskUpdate: () => Promise<string>
 }) {
   const prefs = usePrefs()
   const [name, setName] = useState(who)
@@ -76,7 +73,6 @@ export function SettingsView({
   const [note, setNote] = useState('')
   const [error, setError] = useState('')
   const [version, setVersion] = useState('1.2')
-  const [checking, setChecking] = useState(false)
 
   const client = useQueryClient()
   const navigate = useNavigate()
@@ -532,39 +528,10 @@ export function SettingsView({
         <h2>
           <IconRefresh size={13} /> {tr('برنامه', 'App')}
         </h2>
-        <div className="card setting-form">
-          <p className="quiet">{tr('کانال به‌روزرسانی', 'Update channel')}</p>
-          <Choice<Channel>
-            value={prefs.channel}
-            label={tr("کانال به‌روزرسانی", 'Update channel')}
-            onChange={(channel) => patch({ channel })}
-            options={[
-              { id: 'stable', label: tr('پایدار', 'Stable') },
-              { id: 'beta', label: tr('آزمایشی', 'Beta') },
-            ]}
-          />
-        </div>
         <div className="version-row">
           <span>{tr('نسخهٔ نصب‌شده', 'Installed version')}</span>
           <b>{version}</b>
         </div>
-        <Button tone="ghost" block
-          disabled={checking}
-          onClick={() => {
-            setChecking(true)
-            setError('')
-            setNote('')
-            void onAskUpdate()
-              .then((message) => {
-                if (message) setNote(message)
-              })
-              .catch(() => setError(tr('بررسی نسخه انجام نشد.', 'Version check failed.')))
-              .finally(() => setChecking(false))
-          }}
-        >
-          <IconDownload size={16} />
-          {checking ? tr('در حال بررسی', 'Checking') : tr('بررسی به‌روزرسانی', 'Check for updates')}
-        </Button>
         <Button tone="plain" block onClick={onOpenGallery}>
           <IconPalette size={16} />
           {tr('نمونهٔ اجزای طراحی', 'Design component gallery')}
@@ -573,7 +540,75 @@ export function SettingsView({
           <IconLogout size={17} />
           {tr('خروج از حساب', 'Sign out')}
         </button>
+        <DeleteAccount hasPassword={hasPassword} onDeleted={onLogout} />
       </section>
     </div>
+  )
+}
+
+/** Closing the account for good: the password, or the word «حذف» for accounts made by SMS code. */
+function DeleteAccount({ hasPassword, onDeleted }: { hasPassword: boolean; onDeleted: () => void }) {
+  const [open, setOpen] = useState(false)
+  const [secret, setSecret] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const word = 'حذف'
+
+  function close() {
+    if (busy) return
+    setOpen(false)
+    setSecret('')
+    setError('')
+  }
+
+  async function confirm() {
+    setBusy(true)
+    setError('')
+    try {
+      await writeJson('/api/identity/me/delete', hasPassword ? { password: secret } : { confirm: secret })
+      setOpen(false)
+      onDeleted()
+    } catch (caught) {
+      setError(caught instanceof Error && caught.message ? caught.message : tr('حذف حساب انجام نشد.', 'Could not delete the account.'))
+    }
+    setBusy(false)
+  }
+
+  return (
+    <>
+      <button type="button" className="delete-account" onClick={() => setOpen(true)}>
+        {tr('حذف حساب', 'Delete account')}
+      </button>
+      <Dialog
+        open={open}
+        onClose={close}
+        title={tr('حذف همیشگی حساب', 'Delete your account')}
+        actions={
+          <>
+            <Button tone="ghost" onClick={close} disabled={busy}>
+              {tr('انصراف', 'Cancel')}
+            </Button>
+            <Button tone="ink" disabled={busy || !secret.trim()} onClick={() => void confirm()}>
+              {busy ? tr('در حال حذف…', 'Deleting…') : tr('حذف همیشگی', 'Delete for good')}
+            </Button>
+          </>
+        }
+      >
+        <p>
+          {tr(
+            'حساب و همهٔ داده‌هایت (موجودی، دستورها، خریدها، برنامهٔ هفته و خانوارهایی که ساخته‌ای) برای همیشه پاک می‌شود و برگشت ندارد.',
+            'Your account and everything in it (stock, recipes, purchases, meal plans and the households you made) is deleted for good. This cannot be undone.',
+          )}
+        </p>
+        <FloatField
+          label={hasPassword ? tr('رمز حساب', 'Your password') : tr(`برای تأیید بنویس «${word}»`, `Type “${word}” to confirm`)}
+          type={hasPassword ? 'password' : 'text'}
+          autoComplete={hasPassword ? 'current-password' : 'off'}
+          value={secret}
+          onChange={(event) => setSecret(event.target.value)}
+        />
+        {error ? <Status>{error}</Status> : null}
+      </Dialog>
+    </>
   )
 }

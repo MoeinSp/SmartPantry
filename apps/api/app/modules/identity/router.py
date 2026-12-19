@@ -54,6 +54,18 @@ class PasswordIn(BaseModel):
     new_password: str
 
 
+class ResetIn(BaseModel):
+    phone: str
+    code: str
+    new_password: str
+
+
+class DeleteAccountIn(BaseModel):
+    # The account's password; accounts made by SMS code send confirm="حذف" instead.
+    password: str | None = None
+    confirm: str | None = None
+
+
 class ProfileIn(BaseModel):
     display_name: str
 
@@ -223,3 +235,24 @@ def pref_changes(
     limit: int = Query(default=20, ge=1, le=100),
 ) -> list[PrefChangeOut]:
     return _prefs(request).changes(user_id, limit)
+
+
+@router.post("/password/reset", response_model=SessionOut)
+def reset_password(body: ResetIn, request: Request) -> SessionOut:
+    """Forgotten password: the code from POST /phone/code, and a new password."""
+    try:
+        return _service(request).reset_password(body.phone, body.code, body.new_password)
+    except (BadRequestError, ConflictError) as exc:
+        _http(exc)
+        raise
+
+
+@router.post("/me/delete")
+def delete_account(body: DeleteAccountIn, request: Request, user_id: int = Depends(current_user)) -> dict:
+    """Close the signed-in account for good, with its stock, recipes and purchases."""
+    try:
+        _service(request).delete_account(user_id, body.password, body.confirm)
+    except (BadRequestError, ConflictError) as exc:
+        _http(exc)
+        raise
+    return {"ok": True}
