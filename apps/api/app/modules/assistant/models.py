@@ -189,7 +189,7 @@ def _summarise(messages: list[dict[str, Any]]) -> str:
             rows = result["recipes"]
             if not rows:
                 return "با موجودی فعلی دستور مناسبی پیدا نکردم."
-            lines = [f"• {row['title']} ({row['match']}٪ مواد را داری)" for row in rows]
+            lines = [f"• {row['title']} ({round(float(row['match']))}٪ مواد را داری)" for row in rows]
             return "با موجودیات این‌ها را می‌توانی بپزی:\n" + "\n".join(lines)
         if "stocks" in result:
             rows = result["stocks"]

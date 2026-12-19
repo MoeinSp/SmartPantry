@@ -7,7 +7,7 @@ import { useToast } from '../components/toast'
 import { askAssistant, confirmProposal, invalidatePlan, rejectProposal, useAssistantInfo, type ChatLine } from '../lib/planner'
 import type { Proposal, View } from '../lib/types'
 import { tr } from '../lib/i18n'
-import { localizedRecord } from '../lib/format'
+import { localDigits, localizedRecord } from '../lib/format'
 
 type Turn = ChatLine & { key: number; proposals?: Proposal[] }
 
@@ -124,7 +124,7 @@ export function AssistantView({ onOpen }: { onOpen: (view: View) => void }) {
 
         {turns.map((turn) => (
           <div key={turn.key} className={`as-turn ${turn.role}`}>
-            <p className="as-bubble">{turn.content}</p>
+            <p className="as-bubble">{turn.role === 'assistant' ? localDigits(turn.content) : turn.content}</p>
             {turn.proposals?.map((proposal) => {
               const pending = proposal.status === 'pending'
               const open = resultView(proposal)

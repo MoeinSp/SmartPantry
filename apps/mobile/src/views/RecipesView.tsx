@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { difficultyLabel, toman } from '../lib/format'
+import { difficultyLabel, localDigits, toman } from '../lib/format'
 import { IconClock, IconFlame, IconHeart, IconPlus, IconSliders, IconSparkle, IconStar } from '../lib/icons'
 import { Button, Ring, Segment, Toggle } from '../components/ui'
 import { Badge, Chip, IconButton } from '../components/controls'
@@ -110,7 +110,7 @@ export function RecipesView({ onOpen }: { onOpen: (view: View) => void }) {
               <Ring value={featured.match_percentage} size="sm" />
             </span>
             <h2>{featured.title}</h2>
-            {featured.reasons.length > 0 ? <span className="rf-why">{featured.reasons.join(' · ')}</span> : null}
+            {featured.reasons.length > 0 ? <span className="rf-why">{localDigits(featured.reasons.join(' · '))}</span> : null}
             <span className="rf-foot">
               <span className="rf-chip">
                 <IconClock size={11} /> {toman(featured.prep_time_min + featured.cook_time_min)} {tr('دقیقه', 'min')}
@@ -132,7 +132,7 @@ export function RecipesView({ onOpen }: { onOpen: (view: View) => void }) {
             <button key={item.recipe_id} type="button" className="rx-tile" onPointerDown={() => prefetchRecipe(item.recipe_id)} onClick={() => onOpen({ name: 'recipe', id: item.recipe_id })}>
               <Ring value={item.match_percentage} size="sm" />
               <strong>{item.title}</strong>
-              <small>{item.reasons[0] ?? meta(item)}</small>
+              <small>{item.reasons[0] ? localDigits(item.reasons[0]) : meta(item)}</small>
             </button>
           ))}
         </div>
