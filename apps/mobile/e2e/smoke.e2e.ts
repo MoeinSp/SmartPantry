@@ -15,6 +15,10 @@ test('a new user can register and gets past the sign-in gate', async ({ page }) 
   await page.locator('input[autocomplete="name"]').fill('تست')
   await page.locator('input[type="email"]').fill(email)
   await page.locator('input[autocomplete="new-password"]').fill('e2e-password-123')
+  // Without accepting the privacy policy the account is not made.
+  await page.locator('button.gate-submit').click()
+  await expect(page.locator('form.gate-sheet')).toHaveCount(1)
+  await page.locator('.gate-consent input').check()
   await page.locator('button.gate-submit').click()
 
   await expect(page.locator('form.gate-sheet')).toHaveCount(0, { timeout: 15_000 })

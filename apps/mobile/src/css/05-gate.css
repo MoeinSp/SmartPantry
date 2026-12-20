@@ -330,6 +330,36 @@
 
 /* Forgotten password: a quiet link under the sign-in button, and the sheet's resend link. */
 .gate-switch.gate-forgot { margin-top: 14px; }
+.gate-consent {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 14px 0 0;
+  color: var(--gate-ink);
+  font-size: calc(12.5px * var(--t));
+  line-height: 1.7;
+  cursor: pointer;
+}
+.gate-consent input { width: 18px; height: 18px; margin-top: 2px; flex: none; accent-color: var(--accent); }
+.gate-consent button,
+.gate-legal button {
+  border: 0;
+  background: none;
+  padding: 0 2px;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.gate-legal {
+  margin: 18px 0 0;
+  text-align: center;
+  color: var(--gate-ink);
+  opacity: .7;
+  font-size: calc(11.5px * var(--t));
+}
 .gate-resend {
   justify-self: start;
   padding: 4px 0;

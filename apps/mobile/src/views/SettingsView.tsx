@@ -26,6 +26,7 @@ import {
 import { NumberStepper, Select } from '../components/controls'
 import { useLocations } from '../lib/pantry'
 import { tr } from '../lib/i18n'
+import { PrivacySheet } from '../components/PrivacySheet'
 
 const dietOptions = (): { id: Diet; label: string }[] => [
   { id: 'vegetarian', label: tr('گیاه‌خوار', 'Vegetarian') },
@@ -540,6 +541,7 @@ export function SettingsView({
           <IconLogout size={17} />
           {tr('خروج از حساب', 'Sign out')}
         </button>
+        <PrivacyLink />
         <DeleteAccount hasPassword={hasPassword} onDeleted={onLogout} />
       </section>
     </div>
@@ -547,6 +549,18 @@ export function SettingsView({
 }
 
 /** Closing the account for good: the password, or the word «حذف» for accounts made by SMS code. */
+function PrivacyLink() {
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <button type="button" className="privacy-link" onClick={() => setOpen(true)}>
+        {tr('سیاست حریم خصوصی', 'Privacy policy')}
+      </button>
+      <PrivacySheet open={open} onClose={() => setOpen(false)} />
+    </>
+  )
+}
+
 function DeleteAccount({ hasPassword, onDeleted }: { hasPassword: boolean; onDeleted: () => void }) {
   const [open, setOpen] = useState(false)
   const [secret, setSecret] = useState('')

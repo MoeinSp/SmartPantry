@@ -3,10 +3,13 @@ import { api, errorText } from '../lib/api'
 import { IconArrowLeft, IconEye, IconEyeOff, IconKey, IconLock, IconMail, IconPhone, IconUser } from '../lib/icons'
 import { Button, Status } from '../components/ui'
 import { BottomSheet } from '../components/overlays'
+import { PrivacySheet } from '../components/PrivacySheet'
 import { tr } from '../lib/i18n'
 import { localDigits } from '../lib/format'
 
 type Mode = 'login' | 'register'
+
+const NEED_CONSENT = () => tr('برای ساختن حساب، سیاست حریم خصوصی را بخوان و تیکش را بزن.', 'To create an account, read the privacy policy and tick the box.')
 /** How to sign in: a texted code to a mobile number, or email/number + password. */
 type Method = 'phone' | 'password'
 /** The steps of signing in by code. */
@@ -145,6 +148,8 @@ export function GateView({
   const [busy, setBusy] = useState(false)
   const [touched, setTouched] = useState({ email: false, secret: false, name: false })
   const [forgot, setForgot] = useState(false)
+  const [agreed, setAgreed] = useState(false)
+  const [privacy, setPrivacy] = useState(false)
   const sheet = useRef<HTMLFormElement>(null)
 
   // Keep the focused field visible while the on-screen keyboard opens or closes.
@@ -247,6 +252,10 @@ export function GateView({
       setError(tr('نامت را بنویس تا حساب ساخته شود.', 'Add your name to create the account.'))
       return
     }
+    if (step === 'name' && !agreed) {
+      setError(NEED_CONSENT())
+      return
+    }
     const body: Record<string, string> = { phone: phoneNumber ?? phone, code: LATIN_DIGITS(code.trim()) }
     if (step === 'name') body.display_name = name.trim()
     const { response, payload } = await post('/api/identity/phone/verify', body)
@@ -279,6 +288,10 @@ export function GateView({
     setTouched({ email: true, secret: true, name: true })
     if (!ready) {
       setError(tr('چند مورد هنوز کامل نیست؛ راهنمای زیر هر خانه را ببین.', 'A few things are still missing. Check the hint under each field.'))
+      return
+    }
+    if (!login && !agreed) {
+      setError(NEED_CONSENT())
       return
     }
     setError('')
@@ -585,6 +598,19 @@ export function GateView({
         </div>
         )}
 
+        {(usingPhone ? step === 'name' : !login) ? (
+          <label className="gate-consent">
+            <input type="checkbox" checked={agreed} onChange={(event) => setAgreed(event.target.checked)} />
+            <span>
+              {tr('', 'I have read and accept the ')}
+              <button type="button" onClick={() => setPrivacy(true)}>
+                {tr('سیاست حریم خصوصی', 'privacy policy')}
+              </button>
+              {tr(' را خواندم و می‌پذیرم', '')}
+            </span>
+          </label>
+        ) : null}
+
         {error ? <Status>{error}</Status> : null}
 
         <div className="gate-actions">
@@ -632,7 +658,13 @@ export function GateView({
             </button>
           </p>
         ) : null}
+        <p className="gate-legal">
+          <button type="button" onClick={() => setPrivacy(true)}>
+            {tr('حریم خصوصی', 'Privacy')}
+          </button>
+        </p>
       </form>
+      <PrivacySheet open={privacy} onClose={() => setPrivacy(false)} />
       <ForgotPassword
         open={forgot}
         smsReady={smsReady}

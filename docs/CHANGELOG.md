@@ -10,6 +10,9 @@
 ## 1.6.0 (versionCode 12)
 
 ### For the store build (Myket / Bazaar)
+- The privacy policy opens inside the app (sign-in screen and Settings), and
+  creating an account needs a tick on "I have read and accept the privacy
+  policy", as Myket's privacy rules ask.
 - The app no longer updates itself: the update check, the update dialog, the
   update channel setting and the native `UpdateInstaller` plugin are gone, and
   so is the `REQUEST_INSTALL_PACKAGES` permission. New versions come from the

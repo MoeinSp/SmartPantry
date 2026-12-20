@@ -1062,3 +1062,21 @@
   text-underline-offset: 3px;
 }
 .delete-account:hover { color: var(--warn); }
+.privacy-link {
+  display: block;
+  margin: 14px auto 0;
+  padding: 8px 12px;
+  color: var(--muted);
+  font-size: calc(12.5px * var(--t));
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.privacy-frame {
+  display: block;
+  width: 100%;
+  height: min(70vh, 640px);
+  border: 0;
+  border-radius: var(--r-md);
+  background: #fff;
+}
