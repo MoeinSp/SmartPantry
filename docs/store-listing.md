@@ -21,7 +21,7 @@
 
 ### ب) افزودن برنامه
 
-1. در پنل «افزودن برنامه» ← فایل `apps/mobile/release-myket/smartpantry-1.6.0.apk` را بکش و رها کن. شناسهٔ `com.smartpantry.app` با همین فایل ثبت می‌شود.
+1. در پنل «افزودن برنامه» ← فایل `apps/mobile/release-myket/smartpantry-1.6.0-13.apk` را بکش و رها کن. شناسهٔ `com.smartpantry.app` با همین فایل ثبت می‌شود.
 2. نوع: برنامه (نه بازی). دسته‌بندی: **غذا و نوشیدنی** (یک دسته فقط).
 3. آیکون: `apps/mobile/store-assets/icon-512.png`.
 4. عنوان فارسی و انگلیسی، توضیح کوتاه و کامل: از بخش‌های پایین همین فایل کپی کن.
@@ -89,7 +89,7 @@
 
 | مورد | فایل |
 |---|---|
-| APK امضاشده (۱.۶.۰، versionCode 12) | `apps/mobile/release-myket/smartpantry-1.6.0.apk` (فایل ساخته‌شده؛ در git نیست) |
+| APK امضاشده (۱.۶.۰، versionCode 13) | `apps/mobile/release-myket/smartpantry-1.6.0-13.apk` (فایل ساخته‌شده؛ در git نیست) |
 | آیکون ۵۱۲×۵۱۲ | `apps/mobile/store-assets/icon-512.png` |
 | اسکرین‌شات‌ها (۱۰۸۰×۱۹۲۰، ۸ عدد) | `apps/mobile/store-assets/screenshots/` |
 
