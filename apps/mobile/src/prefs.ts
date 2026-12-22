@@ -44,6 +44,7 @@ export type Prefs = {
   // Notifications
   notifyExpiry: boolean
   notifyShopping: boolean
+  /** Kept for the server copy; needs push messages, so settings does not offer it yet. */
   notifyHousehold: boolean
   notifyWeekly: boolean
   quietFrom: string

@@ -10,7 +10,7 @@ type AppInfoPlugin = {
 
 const AppInfo = registerPlugin<AppInfoPlugin>('AppInfo')
 
-export const APP_VERSION_NAME = '1.6.0'
+export const APP_VERSION_NAME = '1.6.1'
 
 export async function installedVersion(): Promise<string> {
   if (!Capacitor.isNativePlatform()) return APP_VERSION_NAME

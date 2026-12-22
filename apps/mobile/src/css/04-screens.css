@@ -1080,3 +1080,13 @@
   border-radius: var(--r-md);
   background: #fff;
 }
+/* Reminders: the offer on home and the permission line in settings. */
+.notice-prompt { display: grid; gap: 8px; padding: 15px; margin-block: 14px; }
+.notice-prompt strong { font-size: calc(14px * var(--t)); }
+.notice-prompt p,
+.notice-status { margin: 0; color: var(--muted); font-size: calc(12.5px * var(--t)); line-height: 1.8; }
+.notice-prompt-actions { display: flex; gap: 8px; margin-top: 4px; }
+.notice-status { padding-block: 10px; }
+.notice-status p { margin: 0 0 8px; }
+.quiet-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding-bottom: 10px; }
+.quiet-row .field input { min-width: 0; padding-inline: 8px; font-size: 13.5px; }

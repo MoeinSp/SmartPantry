@@ -18,6 +18,7 @@ import { HomeView } from './views/HomeView'
 import { IconButton } from './components/controls'
 import { ToastProvider } from './components/overlays'
 import { NetworkBar } from './components/NetworkBar'
+import { clearNotices, NoticeSync } from './lib/notifications'
 import { SearchSheet } from './components/SearchSheet'
 import { PullToRefresh } from './components/PullToRefresh'
 import { SettingsDrawer } from './components/SettingsDrawer'
@@ -379,6 +380,7 @@ function Shell() {
     const path = pathFromUrl(url)
     if (path) void navigate(path)
   })
+  const openPath = useStable((path: string) => void navigate(path))
   const selectTab = useStable((item: (typeof tabItems)[number]) => {
     if (tabOf(shown) === item.id && shown.name === item.go.name && !drawerOpen) {
       screen.current?.scrollTo({ top: 0, behavior: 'smooth' })
@@ -394,6 +396,11 @@ function Shell() {
   useEffect(() => {
     hideSplash()
   }, [])
+
+  // Covers signing out, a refused session and a deleted account alike.
+  useEffect(() => {
+    if (session === 'out') clearNotices()
+  }, [session])
 
   useEffect(() => {
     const onDrop = () => setSession('out')
@@ -554,6 +561,7 @@ function Shell() {
   return (
     <main>
       <NetworkBar />
+      {isNative ? <NoticeSync onOpen={openPath} /> : null}
       <div className="screen" ref={screen} onScroll={rootShown ? rememberScroll : undefined}>
         <PullToRefresh target={screen} onRefresh={refresh} />
         <header className="topbar">

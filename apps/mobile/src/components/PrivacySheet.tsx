@@ -6,7 +6,7 @@ export function PrivacySheet({ open, onClose }: { open: boolean; onClose: () => 
   return (
     <BottomSheet open={open} onClose={onClose} title={tr('سیاست حریم خصوصی', 'Privacy policy')}>
       {open ? (
-        <iframe className="privacy-frame" src={`${import.meta.env.BASE_URL}privacy.html`} title={tr('سیاست حریم خصوصی', 'Privacy policy')} />
+        <iframe className="privacy-frame" src="/privacy.html" title={tr('سیاست حریم خصوصی', 'Privacy policy')} />
       ) : null}
     </BottomSheet>
   )

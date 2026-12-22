@@ -27,6 +27,7 @@ import { NumberStepper, Select } from '../components/controls'
 import { useLocations } from '../lib/pantry'
 import { tr } from '../lib/i18n'
 import { PrivacySheet } from '../components/PrivacySheet'
+import { NoticeStatus } from '../components/NoticePrompt'
 
 const dietOptions = (): { id: Diet; label: string }[] => [
   { id: 'vegetarian', label: tr('گیاه‌خوار', 'Vegetarian') },
@@ -448,31 +449,26 @@ export function SettingsView({
           <IconGear size={13} /> {tr('اعلان‌ها', 'Notifications')}
         </h2>
         <div className="card setting-form" style={{ paddingBlock: 2 }}>
+          <NoticeStatus />
           <Toggle
             on={prefs.notifyExpiry}
             label={tr("انقضای نزدیک", 'Expiring soon')}
-            hint={tr("وقتی قلمی به پایان تاریخش نزدیک می‌شود.", 'When an item nears its expiry date.')}
+            hint={tr("صبحِ روزی که قلمی به تاریخش نزدیک است.", 'On the morning an item nears its expiry date.')}
             onChange={(notifyExpiry) => patch({ notifyExpiry })}
           />
           <Toggle
             on={prefs.notifyShopping}
-            label={tr("فهرست خرید", 'Shopping list')}
-            hint={tr("وقتی قلمی زیر آستانه می‌رود یا فهرست عوض می‌شود.", 'When an item drops below its threshold or the list changes.')}
+            label={tr("یادآور خرید", 'Shopping reminder')}
+            hint={tr("عصر، وقتی قلم تازه‌ای رو به تمام شدن است.", 'In the evening, when something new is running low.')}
             onChange={(notifyShopping) => patch({ notifyShopping })}
-          />
-          <Toggle
-            on={prefs.notifyHousehold}
-            label={tr("فعالیت خانوار", 'Household activity')}
-            hint={tr("تغییراتی که اعضای دیگر می‌دهند.", 'Changes made by other members.')}
-            onChange={(notifyHousehold) => patch({ notifyHousehold })}
           />
           <Toggle
             on={prefs.notifyWeekly}
             label={tr("خلاصهٔ هفتگی", 'Weekly summary')}
-            hint={tr("مصرف، دورریز و برنامهٔ هفتهٔ بعد.", 'Usage, waste and next week\'s plan.')}
+            hint={tr("جمعه صبح: مصرف و دورریز هفته.", "Friday morning: the week's usage and waste.")}
             onChange={(notifyWeekly) => patch({ notifyWeekly })}
           />
-          <div className="filter-row">
+          <div className="quiet-row">
             <label className="field">
               <span>{tr('ساعت سکوت از', 'Quiet hours from')}</span>
               <input

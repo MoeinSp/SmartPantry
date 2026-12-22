@@ -2,6 +2,7 @@ import { relativeFreshness, shapeFor, tintForName, toman, unitLabel, difficultyL
 import { IconAlert, IconBag, IconChevronLeft, IconFridge, IconLeaf, IconSparkle, IconClock, IconBook, IconSearch, IconCalendar, IconChat } from '../lib/icons'
 import { Ring, BlockHead, Meter, Button } from '../components/ui'
 import { QueryState } from '../components/QueryState'
+import { NoticePrompt } from '../components/NoticePrompt'
 import { useLines, useRecipes, useStocks } from '../lib/queries'
 import { prefetchRecipe } from '../lib/recipes'
 import { expiringSoon, expiryLabel } from '../lib/dates'
@@ -137,6 +138,8 @@ export function HomeView({ who, onOpen }: { who: string; onOpen: (view: View) =>
               </button>
             </div>
           </div>
+
+          {prefs.notifyExpiry && stocks.some((stock) => stock.expires_on) ? <NoticePrompt /> : null}
 
           <div className="bento">
             {best ? (

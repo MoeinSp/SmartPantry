@@ -7,6 +7,21 @@
 - Admin panel at `/admin` (web), for accounts with `identity.users.is_admin` (migration 0012; nobody is an admin by default). Dashboard of sign-ups and usage; stores and their prices, edited per kilo / litre / piece, with CSV download and upload; the shared ingredient catalog; and users (search, make admin, delete with everything they own). New `admin` module, `/api/admin/*`; an admin cannot remove their own admin access or delete their own account. `/api/identity/me` now says `is_admin`, and Settings shows a link to the panel for admins.
 - Admin panel, phase two: the shared recipe book («کاتالوگ غذا»: add, edit, delete dishes every user sees, `/api/admin/recipes`); an admins list with «افزودن مدیر» (find an account by mobile in any form or by email, tick to make admin; `GET /api/admin/users?admins=true`); assistant settings (rules, an OpenAI-compatible model with a connection test, or the server env; stored in `admin.settings`, migration 0013; the key is never sent back); SMS status and the Android release file; and a system page (version, database size and migration, connections, uptime). The assistant now reads its model connection on every turn and falls back to the rules if the model fails. Admins get a shield button on the top bar.
 
+## 1.6.1 (versionCode 14)
+
+- Notifications work. Settings had the switches but nothing was ever sent; now
+  the Android app plans them on the phone itself (`lib/notifications.ts`,
+  `@capacitor/local-notifications`), so they arrive with the app closed and
+  offline: one morning message for what nears its date (the warning days, the
+  day before and the day itself), one evening reminder when something new runs
+  low, and an optional Friday summary. Quiet hours are kept, a tap opens the
+  right screen, and signing out clears everything planned.
+- Permission is asked from a button on home or in settings, never at start-up.
+  No exact-alarm permission: reminders may be a few minutes late.
+- The "household activity" switch is hidden until there are push messages.
+- Fixed: opening a deep link cold (`/join/CODE`, `/recipes/3`) loaded a blank
+  page on the web, because assets were looked up relative to the link.
+
 ## 1.6.0 (versionCode 13)
 
 ### For the store build (Myket / Bazaar)

@@ -7,6 +7,9 @@ const config: CapacitorConfig = {
   android: {
     allowMixedContent: true,
   },
+  plugins: {
+    LocalNotifications: { smallIcon: 'ic_stat_pantry', iconColor: '#D9449C' },
+  },
   server: {
     androidScheme: 'https',
   },
